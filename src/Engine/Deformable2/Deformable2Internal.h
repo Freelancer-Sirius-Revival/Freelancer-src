@@ -399,6 +399,15 @@ public:
     void DestroyBody();
 
     void DestroyBoneInstances();
+
+    // The holder whose bones the engine is creating, or null.
+    static FLODHolder* GetBoneLinkTarget() { return s_BoneLinkTarget; }
+
+private:
+    // Sets s_BoneLinkTarget while it exists.
+    class BoneLinkScope;
+
+    static FLODHolder* s_BoneLinkTarget;
 };
 
 enum IkNodeKind : unsigned char
@@ -550,6 +559,8 @@ public:
 
     CDeformInstance();
 
+    static void SetSkinInterval(float seconds) { s_SkinInterval = seconds; }
+
     bool ConnectParts(DeformPartTable const* parts, void* forwardSink, void* sinkContext);
 
     void Teardown();
@@ -614,6 +625,8 @@ private:
     void* m_DefaultSinkContext;   // for a Play without one
     float m_BaseHeight;
     float m_RootHeightOffset;     // height above m_BaseHeight after the last animation
+    // Seconds between two skinnings, 0 for each draw.
+    static float s_SkinInterval;
     // Seconds until the next skinning. The start value is random.
     float m_TimeUntilSkin;
 };
@@ -621,21 +634,21 @@ private:
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
 
 // Deformable.cpp. The module's interfaces: the component constructor zeroes them,
-// InitializeFromDescriptor sets g_Engine and Initialize the others. A held interface keeps its
+// InitializeFromDescriptor sets Engine and Initialize the others. A held interface keeps its
 // reference until the component releases its render caches; a borrowed one is released right
 // after its query and stays valid while EngBase lives.
-extern IEngine* g_Engine;                    // borrowed
-extern IMaterialLibrary* g_MaterialLibrary;  // held
-extern IRenderPipeline* g_Pipeline;          // held
-extern IRPVertexBuffer* g_VertexBuffer;      // held
-extern IRPIndexBuffer* g_IndexBuffer;        // held
-extern IAnimation2* g_Animation;             // borrowed
-extern IChannel* g_Channel;                  // borrowed
-extern IRenderer2* g_Renderer;               // borrowed
-extern float g_DeformRate; // seconds between two skinnings, 0 for each draw
-
-// Skeleton.cpp. The holder that gets the bone instances the engine creates, or null.
-extern FLODHolder* g_BoneLinkHolder;
+struct DeformServices
+{
+    IEngine* Engine = nullptr;                   // borrowed
+    IMaterialLibrary* MaterialLibrary = nullptr; // held
+    IRenderPipeline* Pipeline = nullptr;         // held
+    IRPVertexBuffer* VertexBuffer = nullptr;     // held
+    IRPIndexBuffer* IndexBuffer = nullptr;       // held
+    IAnimation2* Animation = nullptr;            // borrowed
+    IChannel* Channel = nullptr;                 // borrowed
+    IRenderer2* Renderer = nullptr;              // borrowed
+};
+extern DeformServices g_Services;
 
 // MeshArchetype.cpp.
 extern const char* const PARENT_NODE;

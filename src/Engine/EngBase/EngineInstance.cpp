@@ -9,6 +9,7 @@
 #include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "Decomp/TextOrEmpty.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -352,10 +353,9 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
     if (instance->Callbacks == nullptr)
     {
         char message[0x100];
-        std::snprintf(message, sizeof(message),
-                      "Engine: destroy_instance: instance 0x%08lx is already destroyed; the call "
-                      "is ignored",
-                      (unsigned long)(uintptr_t)instance);
+        FormatToBuffer(message, "Engine: destroy_instance: instance 0x%08lx is already destroyed; "
+                       "the call is ignored",
+                       (unsigned long)(uintptr_t)instance);
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
         return GR_GENERIC;
     }
@@ -604,8 +604,8 @@ void CEngineObject::ReportMissingPart(ArchetypeHandle const* handle, const char*
     NameKey name;
     const char* archetype = GetArchetypeName(&name, ToIndex(handle))->Name;
     char message[0x2000];
-    _snprintf(message, sizeof(message), "Unable to find %s part '%s' in archetype '%s'",
-              role, part, TextOrEmpty(archetype));
+    FormatToBuffer(message, "Unable to find %s part '%s' in archetype '%s'",
+                   role, part, TextOrEmpty(archetype));
     FdumpAt(FDUMP_WARNING, __FILE__, line, message);
 }
 

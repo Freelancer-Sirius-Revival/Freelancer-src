@@ -24,6 +24,8 @@ public:
     HDC GetHDC() const { return m_DeviceContext; }
 
 private:
+    void DeleteDeviceFont();
+
     HDC m_DeviceContext;
     HFONT m_Font;
     LOGFONTA m_LogFont;

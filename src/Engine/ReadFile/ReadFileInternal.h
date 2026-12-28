@@ -17,6 +17,7 @@
 #include <deque>
 #include <list>
 #include <map>
+#include <string>
 #include <vector>
 
 // The file or archive cannot be opened, or a SearchPath has no folders. GetFileSystemError has the

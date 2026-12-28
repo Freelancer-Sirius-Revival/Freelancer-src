@@ -877,10 +877,10 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext const* context)
     const Transform* const boneLocal =
         &bone->LocalTransform;
     Vector axis = {boneLocal->rotation.e[0][2], boneLocal->rotation.e[1][2], boneLocal->rotation.e[2][2]};
-    const InstanceIndex parent = g_Engine->GetInstanceParent(bone->Instance);
+    const InstanceIndex parent = g_Services.Engine->GetInstanceParent(bone->Instance);
     if (parent != INVALID_INSTANCE_INDEX)
     {
-        const Matrix* const orientation = g_Engine->GetInstanceOrientation(parent);
+        const Matrix* const orientation = g_Services.Engine->GetInstanceOrientation(parent);
         axis = InverseRotateVector(*orientation, axis);
     }
     float u;

@@ -69,6 +69,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RP9.cpp" />
+    <ClCompile Include="DeviceCaps.cpp" />
+    <ClCompile Include="Draw.cpp" />
+    <ClCompile Include="TextureFormats.cpp" />
+    <ClCompile Include="Transforms.cpp" />
     <ClCompile Include="StateCache.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="VertexConvert.cpp" />

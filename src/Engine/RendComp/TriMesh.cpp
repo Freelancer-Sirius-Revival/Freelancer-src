@@ -4,6 +4,7 @@
 
 #include "RendCompInternal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
 #include "DACOM/ProfileValue.h"
@@ -18,6 +19,7 @@
 #include <cstring>
 #include <list>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
@@ -120,10 +122,10 @@ public:
     // dt is in seconds. The last frame is only the end point of the interpolation.
     void AdvanceUVAnimation(float dt)
     {
-        if (m_UVTrack == nullptr)
+        if (m_UVTrack.Base == nullptr)
             return;
         const TriMeshUVAnim* uv = &m_MeshLive->GetUVAnim();
-        float* dest = (float*)m_UVTrack->Base;
+        float* dest = (float*)m_UVTrack.Base;
         if (uv->LookupCount == 0)
             return;
         const double sum = (double)dt + (double)m_Clock;
@@ -136,8 +138,8 @@ public:
         const unsigned long count = uv->LookupCount;
         if (uv->Interpolate != 0)
         {
-            const float* a = uv->Frames + count * frame * 2;
-            const float* b = uv->Frames + (count * frame + count) * 2;
+            const float* a = uv->Frames.get() + count * frame * 2;
+            const float* b = a + count * 2;
             for (unsigned long index = 0; index < count; ++index)
             {
                 const long slot = uv->Lookup[index];
@@ -156,7 +158,7 @@ public:
             ((double)m_Clock - (double)dt) * (double)uv->Fps);
         if (frame == previous)
             return;
-        const float* a = uv->Frames + count * frame * 2;
+        const float* a = uv->Frames.get() + count * frame * 2;
         for (unsigned long index = 0; index < count; ++index)
         {
             const long slot = uv->Lookup[index];
@@ -171,7 +173,7 @@ private:
     CHookFacet m_HookFacet;
     CAnimFacet m_AnimFacet;
     CTriMeshArch* m_MeshLive;
-    RpVertexStream* m_UVTrack;     // the animated texture coordinates, or null
+    RpVertexStream m_UVTrack = {};  // the animated texture coordinates; empty without an animation
     float m_Clock;                  // seconds in the animation
     InstanceIndex m_InstID;
 
@@ -181,7 +183,6 @@ public:
         : m_HookFacet(this)
         , m_AnimFacet(this)
         , m_MeshLive(nullptr)
-        , m_UVTrack(nullptr)
         , m_Clock(0.0f)
         , m_InstID(INVALID_INSTANCE_INDEX)
     {
@@ -200,29 +201,16 @@ public:
     {
         m_MeshLive = nullptr;
         m_InstID = INVALID_INSTANCE_INDEX;
-        DeleteUVTrack();
+        TriMeshStreamFree(&m_UVTrack);
         return 0;
     }
 
     // A copy of the texture coordinates of the mesh, when it has an animation.
     void CreateUVTrack()
     {
-        DeleteUVTrack();
+        TriMeshStreamFree(&m_UVTrack);
         if (m_MeshLive->GetUVAnim().LookupCount > 0)
-        {
-            m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&m_MeshLive->Vertices.Tex[0], m_UVTrack, m_MeshLive->Vertices.SrcCount);
-        }
-    }
-
-    void DeleteUVTrack()
-    {
-        if (m_UVTrack != nullptr)
-        {
-            TriMeshStreamFree(m_UVTrack);
-            delete m_UVTrack;
-            m_UVTrack = nullptr;
-        }
+            TriMeshStreamCopy(&m_MeshLive->Vertices.Tex[0], &m_UVTrack, m_MeshLive->Vertices.SrcCount);
     }
 
     // Animated texture coordinates replace those of the archetype during the call, so the batcher
@@ -239,10 +227,11 @@ public:
         RpVertexSrcDesc* desc = &arch->Vertices;
         unsigned long drawFlags = flags | MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES;
         RpVertexStream savedUV0 = {};
-        if (m_UVTrack != nullptr)
+        const bool animated = m_UVTrack.Base != nullptr;
+        if (animated)
         {
             savedUV0 = desc->Tex[0];
-            desc->Tex[0] = *m_UVTrack;
+            desc->Tex[0] = m_UVTrack;
             drawFlags &= ~(unsigned long)MATERIAL_SUBMIT_KEEP_VERTICES;
         }
 
@@ -264,13 +253,12 @@ public:
         context.World = world;
         context.View = cameraView;
         context.VertexListing = &lock.Listing;
-        for (size_t index = 0; index < arch->GetGroups().size(); ++index)
+        for (const std::unique_ptr<TriMeshGroup>& group : arch->GetGroups())
         {
-            TriMeshGroup const* group = arch->GetGroups()[index];
             if (group->Vertices != group->SharedVertices)
                 context.VertexListing = nullptr;
             context.SourceVertices = group->Vertices;
-            context.Indices = group->Indices;
+            context.Indices = group->Indices.get();
             IMaterial* material = group->Material;
             context.MaterialContext = group->MaterialContext;
             context.ReplacedMaterial = nullptr;
@@ -289,7 +277,7 @@ public:
                 context.VertexListing = nullptr;
         }
 
-        if (m_UVTrack != nullptr)
+        if (animated)
             desc->Tex[0] = savedUV0;
         return 1;
     }
@@ -469,7 +457,7 @@ public:
     {
         ForEachInstance([](InstanceIndex instID, CTriMeshAnim* /*Anim*/) {
             char line[0x2000];
-            _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n", (int)instID);
+            FormatToBuffer(line, "TriMesh: dtor: instance %d dangling\n", (int)instID);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
         });
     }
@@ -550,12 +538,11 @@ public:
     // Retail: 0x06c21450
     void* DACOM_API Claim(IFileSystem* file) override
     {
-        CTriMeshArch* arch = new CTriMeshArch();
+        std::unique_ptr<CTriMeshArch> arch = std::make_unique<CTriMeshArch>();
         if (arch->Load(file, g_Services.Pipeline, g_Services.VBManager,
-                       g_Services.MaterialLibrary, m_Tristrips) >= 0)
-            return arch;
-        delete arch;
-        return nullptr;
+                       g_Services.MaterialLibrary, m_Tristrips) < 0)
+            return nullptr;
+        return arch.release();
     }
 
     // Retail: 0x06c21510

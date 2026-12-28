@@ -5,6 +5,7 @@
 
 #include "RendCompInternal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "RenderPlugin.h"
@@ -22,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
@@ -128,7 +130,7 @@ public:
             for (unsigned long index = 0; index < sides; ++index)
             {
                 char nodeName[0x80];
-                std::sprintf(nodeName, "M%d", (int)index);
+                FormatToBuffer(nodeName, "M%d", (int)index);
                 if (!SphereReadName(file, nodeName, &m_MaterialNames[index]))
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "SphereMeshArchetype: load: material name not found! invalid sphere file?");
@@ -907,9 +909,7 @@ public:
         if (!IsValidHandle(handle))
             return false;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
-        CSphereAnim* anim = new (std::nothrow) CSphereAnim();
-        if (anim == nullptr)
-            return false;
+        std::unique_ptr<CSphereAnim> anim = std::make_unique<CSphereAnim>();
         anim->Init(sphere, instID);
         // A negative radius is not scaled.
         Vector center = {0.0f, 0.0f, 0.0f};
@@ -919,20 +919,17 @@ public:
         g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
         // A model can name the sphere in several levels of detail. The first one keeps the
         // instance.
-        if (AddInstance(instID, anim) != anim)
-            delete anim;
+        if (AddInstance(instID, anim.get()) == anim.get())
+            anim.release();
         return true;
     }
 
     void* DACOM_API Claim(IFileSystem* file) override
     {
-        CSphereHandle* handle = new (std::nothrow) CSphereHandle();
-        if (handle == nullptr)
+        std::unique_ptr<CSphereHandle> handle = std::make_unique<CSphereHandle>();
+        if (handle->Load(file, g_Services.MaterialLibrary) < 0)
             return nullptr;
-        if (handle->Load(file, g_Services.MaterialLibrary) >= 0)
-            return handle;
-        delete handle;
-        return nullptr;
+        return handle.release();
     }
 
     // Retail: 0x06c29b90

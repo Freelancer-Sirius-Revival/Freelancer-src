@@ -82,6 +82,7 @@
     <ClCompile Include="MaterialRegex.cpp" />
     <ClCompile Include="MaterialBatcher.cpp" />
     <ClCompile Include="TextureLibrary.cpp" />
+    <ClCompile Include="TextureFiles.cpp" />
     <ClCompile Include="MaterialAnimation.cpp" />
   </ItemGroup>
   <ItemGroup>

@@ -8,8 +8,9 @@
 #include "Decomp/EngineSettings.h"
 #include "ReadFile/ReadFile.h"
 
-#include <cstdlib>
+#include <algorithm>
 #include <cstring>
+#include <vector>
 #include <mmsystem.h>
 #include <mmreg.h>
 #include <msacm.h>
@@ -96,91 +97,90 @@ namespace
         }
     };
 
-    // Decodes the whole sound and gives the PCM to the sink, without the first trimSamples samples
-    // and with at most factSamples. A value that is not positive has no effect.
+    // Gives decoded PCM to the sink, without the first trimSamples samples and with at most
+    // factSamples. A value that is not positive has no effect.
+    bool ConsumeDecodedPcm(const WAVEFORMATEX& format, const unsigned char* pcm, unsigned long byteCount,
+                           int trimSamples, int factSamples, CWavSink* sink)
+    {
+        const int frameBytes = ((int)format.wBitsPerSample * (int)format.nChannels) / 8;
+        if (trimSamples > 0)
+        {
+            const unsigned long skip = (unsigned long)(frameBytes * trimSamples);
+            if (skip < byteCount)
+            {
+                pcm += skip;
+                byteCount -= skip;
+            }
+        }
+        if (factSamples > 0)
+            byteCount = std::min<unsigned long>(byteCount, (unsigned long)(frameBytes * factSamples));
+
+        unsigned short fmt8[FMT8_WORDS];
+        fmt8[FMT8_CHANNELS] = format.nChannels;
+        fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(format.wBitsPerSample >> 3);
+        fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)format.nSamplesPerSec;
+        fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
+        return sink->Consume(fmt8, pcm, byteCount) != 0;
+    }
+
+    // Decodes the source of header, which has the size of the source and the estimated size of the
+    // output, into decoded. False when the decoder fails or stops before the end of the source.
+    bool ConvertAcmStream(HACMSTREAM acm, ACMSTREAMHEADER& header, std::vector<unsigned char>& decoded)
+    {
+        header.cbDstLength += ACM_DECODE_SLACK_BYTES;
+        decoded.resize(header.cbDstLength);
+        header.pbDst = decoded.data();
+        if (acmStreamPrepareHeader(acm, &header, 0) != 0)
+            return false;
+
+        const bool converted = acmStreamConvert(acm, &header, ACM_STREAMCONVERTF_END) == 0;
+        const bool complete = header.cbSrcLength == header.cbSrcLengthUsed;
+        const unsigned long decodedBytes = header.cbDstLengthUsed;
+        acmStreamUnprepareHeader(acm, &header, 0);
+        if (!converted || decodedBytes == 0)
+        {
+            FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: failed to decompress sound.\n");
+            return false;
+        }
+        if (!complete)
+        {
+            FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: did not decode entire sound.\n");
+            return false;
+        }
+        if (decodedBytes == decoded.size())
+            FdumpWavLib(FDUMP_WARNING, __LINE__, "WavLib: possible incomplete ACM decode.\n");
+        decoded.resize(decodedBytes);
+        return true;
+    }
+
+    // Decodes the whole sound and gives the PCM to the sink (see ConsumeDecodedPcm).
     // Retail: 0x06ee86c0
     bool WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
                                   unsigned long trimSamples, unsigned long factSamples, CWavSink* sink)
     {
         if (s_WavLibDriver == nullptr)
             WavLibInitAcmDriver();
-        ACMSTREAMHEADER header;
-        memset(&header, 0, sizeof(header));
-        WAVEFORMATEX dst;
+        WAVEFORMATEX dst = {};
         dst.wFormatTag = WAVE_FORMAT_PCM;
-        bool ok = false;
-        HACMSTREAM acm = nullptr;
         if (acmFormatSuggest(s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, sizeof(dst),
                              ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
             return false;
+        HACMSTREAM acm = nullptr;
         if (acmStreamOpen(&acm, s_WavLibDriver, const_cast<WAVEFORMATEX*>(src), &dst, nullptr, 0, 0,
                           ACM_STREAMOPENF_NONREALTIME) != 0)
             return false;
-        header.cbStruct = sizeof(header);
-        header.cbSrcLength = dataSize;
-        if (dataSize < src->nBlockAlign)
-            header.cbSrcLength = src->nBlockAlign;
-        header.cbSrcLengthUsed = 0;
-        header.cbDstLength = 0;
-        if (acmStreamSize(acm, header.cbSrcLength, &header.cbDstLength, ACM_STREAMSIZEF_SOURCE) == 0)
-        {
-            header.cbDstLength += ACM_DECODE_SLACK_BYTES;
-            header.cbDstLengthUsed = 0;
-            header.pbSrc = const_cast<unsigned char*>(data);
-            header.pbDst = static_cast<unsigned char*>(malloc(header.cbDstLength));
-            if (header.pbDst != nullptr && acmStreamPrepareHeader(acm, &header, 0) == 0)
-            {
-                if (acmStreamConvert(acm, &header, ACM_STREAMCONVERTF_END) != 0 ||
-                    header.cbDstLengthUsed == 0)
-                    FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: failed to decompress sound.\n");
-                else if (header.cbSrcLength != header.cbSrcLengthUsed)
-                    FdumpWavLib(FDUMP_ERROR, __LINE__, "WavLib: did not decode entire sound.\n");
-                else
-                {
-                    unsigned long used = header.cbDstLengthUsed;
-                    if (used == header.cbDstLength)
-                        FdumpWavLib(FDUMP_WARNING, __LINE__, "WavLib: possible incomplete ACM decode.\n");
-                    const int frameBytes =
-                        ((int)dst.wBitsPerSample * (int)dst.nChannels) / 8;
-                    const unsigned char* pcm = header.pbDst;
-                    const int trim = (int)trimSamples;
-                    if (trim > 0)
-                    {
-                        const unsigned long skip = (unsigned long)(frameBytes * trim);
-                        if (skip < used)
-                        {
-                            pcm += skip;
-                            used -= skip;
-                        }
-                    }
-                    const int fact = (int)factSamples;
-                    if (fact > 0)
-                    {
-                        const unsigned long cap = (unsigned long)(frameBytes * fact);
-                        if (used > cap)
-                            used = cap;
-                    }
-                    unsigned short fmt8[FMT8_WORDS];
-                    fmt8[FMT8_CHANNELS] = dst.nChannels;
-                    fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(dst.wBitsPerSample >> 3);
-                    fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)dst.nSamplesPerSec;
-                    fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
-                    ok = sink->Consume(fmt8, pcm, used);
-                }
-            }
-        }
-        if (acm == nullptr)
-            return ok;
 
-        if (header.cbStruct != 0)
-            acmStreamUnprepareHeader(acm, &header, 0);
-        if (header.pbDst != nullptr)
-        {
-            free(header.pbDst);
-            header.pbDst = nullptr;
-        }
+        ACMSTREAMHEADER header = {};
+        header.cbStruct = sizeof(header);
+        header.pbSrc = const_cast<unsigned char*>(data);
+        header.cbSrcLength = std::max<unsigned long>(dataSize, (unsigned long)src->nBlockAlign);
+        std::vector<unsigned char> decoded;
+        const bool converted =
+            acmStreamSize(acm, header.cbSrcLength, &header.cbDstLength, ACM_STREAMSIZEF_SOURCE) == 0 &&
+            ConvertAcmStream(acm, header, decoded);
         acmStreamClose(acm, 0);
-        return ok;
+        return converted && ConsumeDecodedPcm(dst, decoded.data(), (unsigned long)decoded.size(),
+                                              (int)trimSamples, (int)factSamples, sink);
     }
 } // namespace
 

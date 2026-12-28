@@ -190,8 +190,6 @@ struct IFileSystem;
 
 const unsigned long ANIM_FAILED = 0xFFFFFFFF;
 const unsigned long INVALID_CHANNEL_KEY = 0xFFFFFFFF;
-// EngineJointBlock::Type without a joint, and the type for an unknown joint name.
-const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
 
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);

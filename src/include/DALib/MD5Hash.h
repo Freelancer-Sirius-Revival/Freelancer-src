@@ -41,6 +41,6 @@ protected:
     unsigned long m_State[4];
     unsigned long m_BitCountLow;
     unsigned long m_BitCountHigh;
-    unsigned char m_Buffer[64];
+    unsigned char m_Buffer[64] = {};
     char m_StringValue[128];
 };

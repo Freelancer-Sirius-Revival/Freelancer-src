@@ -165,7 +165,6 @@ struct CMixerLeaf : CMixerNode
 // A fade between the two nodes before it, from the older to the newer.
 struct CMixerBlend : CMixerNode
 {
-    // The pose members stay unset until SetPoseCurve.
     CMixerBlend(float duration, unsigned char flags)
         : CMixerNode(BLEND_NODE)
         , Time(0.0f)
@@ -182,11 +181,11 @@ struct CMixerBlend : CMixerNode
     // MIXER_FLAG_POSE: carry the root's position through the blend.
     unsigned char Flags;
     // The bound instance's position when the blend was attached.
-    Vector PoseStart;
+    Vector PoseStart = {};
     // The predecessor's displacement over the blend, per unit of time.
-    Vector PoseRate;
+    Vector PoseRate = {};
     // The new leaf's displacement over the blend, per unit of time, minus PoseRate.
-    Vector PoseCtrl;
+    Vector PoseCtrl = {};
 
     // Both arguments are displacements over the whole blend.
     void SetPoseCurve(const Vector* rate, const Vector& predicted);
@@ -206,7 +205,7 @@ struct CMixerOverlay : CMixerNode
 {
 private:
     unsigned long m_Count;    // number of floats in use: 1, 2, 3, 4 or 7; 0 = none
-    float m_Values[MIX_KIND_POS_QUAT];
+    float m_Values[MIX_KIND_POS_QUAT] = {};
 
 public:
     explicit CMixerOverlay(const ChannelBinding* desc);
@@ -252,12 +251,12 @@ using MixerKeyMap = std::map<long, MixerDescMap>;
 // One playing instance of an animation.
 struct AnimPlayback
 {
-    AnimNameEntry* Name;
-    EngineInstance* Root;                // INVALID_INSTANCE until BindTracks
+    AnimNameEntry* Name = nullptr;
+    EngineInstance* Root = nullptr;      // INVALID_INSTANCE until BindTracks
     // Owned. One per track, without those that BindTracks could not bind.
     std::vector<CTypedChannel*> Typed;
-    CTypedChannel* LongestTyped;          // null when no channel is bound
-    CAnimScript* Script;                  // with a reference
+    CTypedChannel* LongestTyped = nullptr; // null when no channel is bound
+    CAnimScript* Script = nullptr;        // with a reference
 
     // Inner is the entry of Root in the mixer map (MixerFindKey).
     void WriteOverlayPos(const Vector* pos, MixerDescMap* inner);

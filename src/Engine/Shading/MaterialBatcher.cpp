@@ -25,8 +25,7 @@ namespace
 // Retail: 0x06eca5d0
 void CMaterialBatcher::ResetScratch()
 {
-    delete[] m_ScratchBuffer;
-    m_ScratchBuffer = nullptr;
+    m_ScratchBuffer.reset();
     m_ExtraScratch.clear();
     m_BufferSize = 0;
     m_ScratchOffset = 0;
@@ -39,7 +38,7 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
     ResetScratch();
     if (size != 0)
     {
-        m_ScratchBuffer = new unsigned char[size];
+        m_ScratchBuffer.reset(new unsigned char[size]);
         m_BufferSize = size;
     }
     m_ScratchOffset = 0;
@@ -51,7 +50,7 @@ void* CMaterialBatcher::AllocateScratch(unsigned long size)
 {
     if (size > m_BufferSize - m_ScratchOffset)
         return AllocateExtraScratch(size);
-    void* const memory = m_ScratchBuffer + m_ScratchOffset;
+    void* const memory = m_ScratchBuffer.get() + m_ScratchOffset;
     m_ScratchOffset += size;
     return memory;
 }
@@ -273,7 +272,6 @@ CMaterialBatcher::CMaterialBatcher()
       m_Pipeline(nullptr),
       m_RpVertexBuffer(nullptr),
       m_RpIndexBuffer(nullptr),
-      m_ScratchBuffer(nullptr),
       m_BufferSize(0),
       m_Bin1SortOrder(0),
       m_SelectedBin(nullptr),

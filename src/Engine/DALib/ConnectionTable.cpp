@@ -4,6 +4,7 @@
 // Decomp-only: no retail counterpart.
 
 #include "ConnectionTable.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 
@@ -180,8 +181,8 @@ std::string ConnectionAddressKey(const std::string& address)
                         words[5] == IPV4_MAPPED_WORD;
     if (mapped)
     {
-        snprintf(buffer, sizeof(buffer), "%lu.%lu.%lu.%lu", words[6] >> 8, words[6] & 0xff, words[7] >> 8,
-                 words[7] & 0xff);
+        FormatToBuffer(buffer, "%lu.%lu.%lu.%lu", words[6] >> 8, words[6] & 0xff, words[7] >> 8,
+                       words[7] & 0xff);
         return buffer;
     }
 
@@ -194,7 +195,7 @@ std::string ConnectionAddressKey(const std::string& address)
     {
         if (index > 0)
             key += ':';
-        snprintf(buffer, sizeof(buffer), "%lx", words[index]);
+        FormatToBuffer(buffer, "%lx", words[index]);
         key += buffer;
     }
     key += "::";

@@ -309,8 +309,6 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc const* desc)
             continue;
 
         FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Activate thread.");
-        // The handle is closed but m_WorkerThread keeps the stale value.
-        CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
         {
             m_DirectSound->Release();

@@ -1,4 +1,5 @@
-// How the effects draw: the batch lists, the draw contexts and the particle vertex.
+// How the effects draw: the shared state of the draws, the batch lists, the draw context and the
+// particle vertex.
 //
 // Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
 // relies on.
@@ -9,19 +10,17 @@
 
 #include "AlchemyInternal.h"
 
-#include <vector>
-
 struct ICamera;
 
 namespace AlchemyImpl
 {
     struct AlchemyVertex;
 
-    // The vertices and indices of one billboard class for one draw. Begin locks the dynamic
-    // buffers, the Submit functions write into them, End unlocks them and Draw draws. All contexts
-    // share g_DrawVBHandle.
-    struct AlDrawContext
+    // The vertices and indices of one draw. Begin locks the dynamic buffers, the Submit functions
+    // write into them, End unlocks them and Draw draws.
+    class AlDrawContext
     {
+    public:
         bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
         unsigned long End();
         Genresult Draw();
@@ -29,23 +28,17 @@ namespace AlchemyImpl
         void SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
         void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
 
-        unsigned long GetRequestedVerts() const { return m_RequestedVerts; }
-
     private:
-        unsigned long m_Prim;
-    public:
-        unsigned short VertCount;
-    private:
-        unsigned short m_IndexCount;
-        bool m_InBegin;
-    public:
-        AlchemyVertex* LockedVerts;
-    private:
-        unsigned short* m_LockedIndices;
-        unsigned long m_RequestedVerts;
-        unsigned long m_RequestedIndices;
-        unsigned int m_VBOffset;
-        unsigned int m_IBOffset;
+        unsigned long m_Prim = 0;
+        unsigned long m_VertCount = 0;
+        unsigned long m_IndexCount = 0;
+        bool m_InBegin = false;
+        AlchemyVertex* m_LockedVerts = nullptr;
+        unsigned short* m_LockedIndices = nullptr;
+        unsigned long m_RequestedVerts = 0;
+        unsigned long m_RequestedIndices = 0;
+        unsigned int m_VBOffset = 0;
+        unsigned int m_IBOffset = 0;
     };
 
     struct AlchemyVertex
@@ -74,24 +67,10 @@ namespace AlchemyImpl
         BATCH_LIST_RECT = 1,
         BATCH_LIST_PERP = 2,
         BATCH_LIST_BEAM = 3,
+        BATCH_LIST_COUNT = 4,
         BATCH_LIST_NONE = 0xFFFFFFFF
     };
-    extern const unsigned long BATCH_LIST_COUNT;
-    extern const char MSG_END_BEFORE_BEGIN[];
-    extern const char MSG_MORE_VERTS[];
-    extern const char MSG_MORE_INDICES[];
-    extern const char MSG_END_BEFORE_DRAW[];
-    extern unsigned long g_MaxVertices;
 
-    extern bool g_InDraw;
-    extern IDAComponent* g_PipelineOuter;
-    extern IRenderPipeline* g_RenderPipeline;
-    extern ITextureLibrary2* g_TextureLibrary;
-    extern IRPVertexBuffer* g_RpVertexBuffer;
-    extern IRPIndexBuffer* g_RpIndexBuffer;
-    extern IRPDraw* g_RpDraw;
-    extern void* g_VBHandle;
-    extern ICamera* g_DrawCookie;
     // What CopyCounters copies out. The effects never raise the first and the third counter.
     enum DrawCounter
     {
@@ -104,31 +83,34 @@ namespace AlchemyImpl
         DRAW_COUNTER_DUST = 8,
         DRAW_COUNTER_COUNT = ALCHEMY_DRAW_COUNTER_COUNT
     };
-    extern unsigned long g_DrawCounters[DRAW_COUNTER_COUNT];
-    extern bool g_UseDynamicVB;
-    extern bool g_CopyToDynamicVB;
+
+    // What all effects draw with. CAlchemy fills it in.
+    struct EffectDrawState
+    {
+        // Borrowed from the component that Alchemy is a part of.
+        IRenderPipeline* Pipeline = nullptr;
+        ITextureLibrary2* TextureLibrary = nullptr;
+        IRPVertexBuffer* VertexBuffer = nullptr;
+        IRPIndexBuffer* IndexBuffer = nullptr;
+        IRPDraw* Draw = nullptr;
+
+        // The dynamic vertex buffer of all draws, and the size of the largest draw.
+        void* VBHandle = nullptr;
+        unsigned long MaxVertices = 0;
+        unsigned long MaxIndices = 0;
+
+        // The camera of the draw in progress.
+        ICamera* Camera = nullptr;
+        bool InDraw = false;
+        // The client sets it from BATCH_PARTICLES.
+        bool UseMaterialBatcher = false;
+        unsigned long Counters[DRAW_COUNTER_COUNT] = {};
+    };
+    extern EffectDrawState g_DrawState;
 
     // The appearances that EndDraw draws together, one list per class. The lists hold no
     // references. BeginDraw empties them when the batcher is on.
-    extern std::vector<IGenericFx*> g_BatchLists[];
-
-    extern AlDrawContext g_BeamDrawContext;
-    extern AlDrawContext g_DustDrawContext;
-    extern AlDrawContext g_BasicDrawContext;
-    extern AlDrawContext g_OrientedDrawContext;
-    extern AlDrawContext g_PerpDrawContext;
-    extern AlDrawContext g_RectDrawContext;
-    extern void* g_DrawVBHandle;
-
-    void ComputeDrawBufferHints();
-
-    Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle);
-    Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle);
-    Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle);
-    Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex);
-    Genresult CallDrawIndexed(IRPDraw* draw, unsigned long prim, unsigned int minIndex,
-                              unsigned int numVerts, unsigned int startIndex, unsigned int count);
     void ClearBatchLists();
-    Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
+    Genresult EnqueueAppearanceToList(AppearanceBatchList list, IDAComponent* appearance);
     void FlushAppearanceBatches();
 }

@@ -10,7 +10,7 @@
 #include <cstring>
 #include <new>
 
-FLODHolder* g_BoneLinkHolder = nullptr;
+FLODHolder* FLODHolder::s_BoneLinkTarget = nullptr;
 
 // Retail: 0x065f1030
 void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
@@ -35,11 +35,11 @@ void Skeleton::DestroyHandles()
     int index = 0;
     while (index < BoneCount)
     {
-        g_Engine->ReleaseHandle(
+        g_Services.Engine->ReleaseHandle(
             Bones[index].Archetype);
         index += 1;
     }
-    g_Engine->ReleaseHandle(EngineHandle);
+    g_Services.Engine->ReleaseHandle(EngineHandle);
 }
 
 // While the engine reads the skeleton, it searches files in fs.
@@ -75,7 +75,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 {
                     NameKey boneName = MakeNameKey(findData.cFileName);
                     bone->Archetype = (int)((ptrdiff_t)(
-                        g_Engine->CreateArchetypeHandle(&boneName, child)));
+                        g_Services.Engine->CreateArchetypeHandle(&boneName, child)));
                     BoneCount += 1;
                 }
             }
@@ -86,11 +86,11 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     }
 
     IDAComponent* saved = nullptr;
-    g_Engine->GetSearchPath(&saved);
-    g_Engine->SetFilesystem(fs);
+    g_Services.Engine->GetSearchPath(&saved);
+    g_Services.Engine->SetFilesystem(fs);
     NameKey skelName = MakeNameKey(name);
-    EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
-    g_Engine->SetFilesystem(saved);
+    EngineHandle = g_Services.Engine->CreateArchetypeHandle(&skelName, fs);
+    g_Services.Engine->SetFilesystem(saved);
     saved->Release();
     return EngineHandle != INVALID_ARCHETYPE_INDEX;
 }
@@ -138,15 +138,15 @@ void FLODHolder::DestroyBoneInstances()
     {
         CBoneRuntime& slot = m_BoneSlots[bone];
         if (slot.Instance != INVALID_INSTANCE_INDEX &&
-            g_Engine->GetInstanceParent(slot.Instance) == INVALID_INSTANCE_INDEX)
+            g_Services.Engine->GetInstanceParent(slot.Instance) == INVALID_INSTANCE_INDEX)
         {
-            g_Engine->DestroyInstance(slot.Instance);
+            g_Services.Engine->DestroyInstance(slot.Instance);
             slot.Instance = INVALID_INSTANCE_INDEX;
         }
     }
     if (m_BoneSlots[0].Instance != INVALID_INSTANCE_INDEX)
     {
-        g_Engine->DestroyInstance(m_BoneSlots[0].Instance);
+        g_Services.Engine->DestroyInstance(m_BoneSlots[0].Instance);
         m_BoneSlots[0].Instance = INVALID_INSTANCE_INDEX;
     }
 }
@@ -159,7 +159,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
     flags = (unsigned char)(((index == 0) ^ flags) & BONE_FLAG_TRACK_SETTERS ^ flags);
     slot->Flags = flags;
     slot->Source = &m_Skeleton->Bones[index];
-    g_Engine->SetInstanceTransform(boneInst, slot);
+    g_Services.Engine->SetInstanceTransform(boneInst, slot);
     return slot;
 }
 
@@ -194,18 +194,14 @@ CBoneRuntime::CBoneRuntime()
     LocalTransform = Transform();
 }
 
-// Types local to this file.
-namespace
+class FLODHolder::BoneLinkScope
 {
-    class BoneLinkScope
-    {
-    public:
-        explicit BoneLinkScope(FLODHolder* holder) { g_BoneLinkHolder = holder; }
-        ~BoneLinkScope() { g_BoneLinkHolder = nullptr; }
-        BoneLinkScope(const BoneLinkScope&) = delete;
-        BoneLinkScope& operator=(const BoneLinkScope&) = delete;
-    };
-} // namespace
+public:
+    explicit BoneLinkScope(FLODHolder* holder) { s_BoneLinkTarget = holder; }
+    ~BoneLinkScope() { s_BoneLinkTarget = nullptr; }
+    BoneLinkScope(const BoneLinkScope&) = delete;
+    BoneLinkScope& operator=(const BoneLinkScope&) = delete;
+};
 
 // The engine creates the bones of the skeleton with the root. Bones that it left out are created
 // here. True also when the root cannot be created.
@@ -220,11 +216,9 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
             m_Skeleton = nullptr;
         }
         m_Skeleton = skel;
-        if (skel != nullptr)
-            skel->AddRef();
+        skel->AddRef();
     }
 
-    skel = m_Skeleton;
     // Drawing and the release of the part need a root bone.
     if (skel->BoneCount == 0)
         return false;
@@ -233,7 +227,7 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     {
         // Calls CDeformable::CreateInstance for each bone.
         BoneLinkScope link(this);
-        rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
+        rootInst = g_Services.Engine->CreateInstance(skel->EngineHandle, nullptr);
     }
     if (rootInst == INVALID_INSTANCE_INDEX)
         return true;
@@ -244,7 +238,7 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
         if (m_BoneSlots[boneIndex].Instance == INVALID_INSTANCE_INDEX)
         {
             ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Archetype;
-            InstanceIndex boneInst = g_Engine->CreateInstance(archHandle, nullptr);
+            InstanceIndex boneInst = g_Services.Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
             slot->Flags = (unsigned char)(slot->Flags | (unsigned int)BONE_FLAG_TRACK_SETTERS);
         }

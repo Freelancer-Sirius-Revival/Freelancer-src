@@ -7,14 +7,14 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
+    // Constants and variables local to this file.
     namespace
     {
         // The bin of translucent materials.
         constexpr unsigned long TRANSLUCENT_BATCH_BIN = 1;
-    } // namespace
 
-    CFALMaterial g_DefaultALMaterial;
+        CFALMaterial s_DefaultMaterial;
+    } // namespace
 
     // ---- CFALBatchedMaterialFacet ----
 

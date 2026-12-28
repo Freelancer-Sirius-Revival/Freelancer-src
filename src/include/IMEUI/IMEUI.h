@@ -12,6 +12,12 @@
 #endif
 #include <windows.h>
 
+#include <list>
+
+// C4251: every module compiles the std:: members from this header with the same STL.
+#pragma warning(push)
+#pragma warning(disable : 4251)
+
 #if defined(IMEUI_EXPORTS)
 #define IMEUI_API __declspec(dllexport)
 #else
@@ -49,10 +55,9 @@ class IMEUI_API CInputBox
 {
 public:
     CInputBox();
-    CInputBox(const CInputBox& other);
     virtual ~CInputBox();
-
-    CInputBox& operator=(const CInputBox& other);
+    CInputBox(const CInputBox&) = delete;
+    CInputBox& operator=(const CInputBox&) = delete;
 
     virtual void OnSetFocus();
     virtual void OnKillFocus();
@@ -115,10 +120,7 @@ struct IMEUI_API IMEInputBox : public CInputBox
 {
 public:
     IMEInputBox(const LOGFONTA* logFont = NULL);
-    IMEInputBox(const IMEInputBox& other);
     virtual ~IMEInputBox();
-
-    IMEInputBox& operator=(const IMEInputBox& other);
 
     virtual void OnSetFocus() override;
     virtual void OnKillFocus() override;
@@ -187,14 +189,6 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 };
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
-// A node of the ring of input boxes in IMEFocus.
-struct IMEBoxNode
-{
-    IMEBoxNode* Next;
-    IMEBoxNode* Prev;
-    IMEInputBox* Box;
-};
-
 // A corner of the IME symbol, a fan of sixteen vertices.
 struct IMEToolbarVertex
 {
@@ -205,16 +199,14 @@ struct IMEToolbarVertex
     unsigned Color;
 };
 
-#pragma pack(push, 4)
 // The registered input boxes, the active one, and the drawing of the IME symbol.
 struct IMEUI_API IMEFocus
 {
 public:
     IMEFocus(HWND wnd = NULL);
-    IMEFocus(const IMEFocus& other);
     virtual ~IMEFocus() noexcept(false);
-
-    IMEFocus& operator=(const IMEFocus& other);
+    IMEFocus(const IMEFocus&) = delete;
+    IMEFocus& operator=(const IMEFocus&) = delete;
 
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
     // Reads x, y and Color of layout. A count above 1 draws underlines.
@@ -253,13 +245,11 @@ public:
     static IMEFocus* GetSingleton();
 
 private:
-    friend struct IMEListConstructionGuard;
-
-    IMEBoxNode* m_ListHead;
-    int m_NumBoxes;
-    IMEInputBox* m_ActiveInputBox;
-    bool m_RevertLevel3Drawing;
-    bool m_UIInitOk;
-    bool m_IMEAvailable;
+    std::list<IMEInputBox*> m_Boxes; // in the order of their registration, not owned
+    IMEInputBox* m_ActiveInputBox = nullptr;
+    bool m_RevertLevel3Drawing = false;
+    bool m_UIInitOk = false;
+    bool m_IMEAvailable = false;
 };
-#pragma pack(pop)
+
+#pragma warning(pop)

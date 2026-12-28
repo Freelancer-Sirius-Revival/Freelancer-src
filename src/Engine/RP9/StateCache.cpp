@@ -4,6 +4,7 @@
 
 #include "RP9Internal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>
@@ -97,9 +98,8 @@ namespace
             const unsigned int newSize = size + LIGHT_INDEX_POOL_GROWTH;
             s_LightIndexPool.resize(newSize, 0);
             char text[0x2000];
-            _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
-                      (int)newSize);
-            text[sizeof(text) - 1] = '\0';
+            FormatToBuffer(text, " exceeded 64 allocated lights. now at: %d",
+                           (int)newSize);
             Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
         }
         if (s_LightIndexUsed >= s_LightIndexNext)

@@ -79,8 +79,6 @@ typedef std::map<long, HardpointList> HardpointMap;
 // The transform of an instance whose creator does not supply one.
 struct CInstanceTransform : IEngineInstance
 {
-    CInstanceTransform() { m_InstanceFlags = 0; } // InitializeInstance sets the rest
-
     void DACOM_API InitializeInstance(long inst) override;
     void DACOM_API CreateInstance(long inst) override;
     void DACOM_API DestroyInstance(long inst) override;
@@ -99,10 +97,11 @@ struct CInstanceTransform : IEngineInstance
     bool DACOM_API JointChanged(long inst) override;
 
 private:
-    Transform m_Xform;
-    float m_Radius;
-    Vector m_Center;
-    unsigned long m_InstanceFlags;
+    // InitializeInstance sets the transform, the radius and the centre.
+    Transform m_Xform = {};
+    float m_Radius = 0.0f;
+    Vector m_Center = {};
+    unsigned long m_InstanceFlags = 0;
 
 public:
     void Free();
@@ -182,8 +181,6 @@ extern EngBaseFreeList g_InstancePool;
 extern EngBaseFreeList g_TransformPool;
 extern EngBaseFreeList g_ArchetypeHandlePool;
 
-extern Transform g_IdentityTransform;
-
 // The block of a destroyed instance can be in use again, which these tests do not notice.
 inline bool IsValidInstance(EngineInstance const* instance)
 {
@@ -197,7 +194,7 @@ inline bool IsValidArchetype(ArchetypeHandle const* handle)
 
 inline void InitIdentity3X4(Transform* dest)
 {
-    *dest = g_IdentityTransform;
+    *dest = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
 }
 
 // Engine component lists, archetype map and root-instance cache.

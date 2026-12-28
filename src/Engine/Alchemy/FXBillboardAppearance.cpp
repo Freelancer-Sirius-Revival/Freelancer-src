@@ -336,44 +336,46 @@ namespace AlchemyImpl
         BASIC_ANIMATED_RAMPS, CountOf(BASIC_ANIMATED_RAMPS),
         0, BASIC_PROPERTY_ROWS,
         &BuildBasicDescriptorRamps, &CAppearanceRampDescriptor::FrameRamp,
-        &g_PoolBasic, &g_BasicDrawContext, BATCH_LIST_BASIC, true};
+        &g_ParticlePools[POOL_BASIC], BATCH_LIST_BASIC, true};
     const BillboardClass RECT_CLASS = {
         RECT_FLAGS, CountOf(RECT_FLAGS),
         RECT_SINGLE_RAMPS, CountOf(RECT_SINGLE_RAMPS),
         COMMON_TEX_FRAME_ANIMATED_RAMPS, CountOf(COMMON_TEX_FRAME_ANIMATED_RAMPS),
         0, RECT_PROPERTY_ROWS,
         &BuildRectDescriptorRamps, &CAppearanceRampDescriptor::CommonTexFrameRamp,
-        &g_PoolRect, &g_RectDrawContext, BATCH_LIST_RECT, false};
+        &g_ParticlePools[POOL_RECT], BATCH_LIST_RECT, false};
     const BillboardClass PERP_CLASS = {
         PERP_FLAGS, CountOf(PERP_FLAGS),
         PERP_SINGLE_RAMPS, CountOf(PERP_SINGLE_RAMPS),
         AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS),
         0, PERP_PROPERTY_ROWS,
         &BuildPerpDescriptorRamps, &CAppearanceRampDescriptor::AxisOverrideRamp,
-        &g_PoolPerp, &g_PerpDrawContext, BATCH_LIST_PERP, false};
+        &g_ParticlePools[POOL_PERP], BATCH_LIST_PERP, false};
     const BillboardClass ORIENTED_CLASS = {
         ORIENTED_FLAGS, CountOf(ORIENTED_FLAGS),
         ORIENTED_SINGLE_RAMPS, CountOf(ORIENTED_SINGLE_RAMPS),
         COMMON_TEX_FRAME_ANIMATED_RAMPS, CountOf(COMMON_TEX_FRAME_ANIMATED_RAMPS),
         ORIENTED_PARTICLE_TRANSFORM_HASH, ORIENTED_PROPERTY_ROWS,
         &BuildOrientedDescriptorRamps, &CAppearanceRampDescriptor::CommonTexFrameRamp,
-        &g_PoolOriented, &g_OrientedDrawContext, BATCH_LIST_NONE, false};
+        &g_ParticlePools[POOL_ORIENTED], BATCH_LIST_NONE, false};
     const BillboardClass DUST_CLASS = {
         DUST_FLAGS, CountOf(DUST_FLAGS),
         PERP_SINGLE_RAMPS, CountOf(PERP_SINGLE_RAMPS),
         AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS),
         0, DUST_PROPERTY_ROWS,
         &BuildPerpDescriptorRamps, &CAppearanceRampDescriptor::AxisOverrideRamp,
-        &g_PoolDust, &g_DustDrawContext, BATCH_LIST_NONE, true};
+        &g_ParticlePools[POOL_DUST], BATCH_LIST_NONE, true};
     const BillboardClass BEAM_CLASS = {
         BEAM_FLAGS, CountOf(BEAM_FLAGS),
         BEAM_SINGLE_RAMPS, CountOf(BEAM_SINGLE_RAMPS),
         AXIS_OVERRIDE_ANIMATED_RAMPS, CountOf(AXIS_OVERRIDE_ANIMATED_RAMPS),
         BEAM_TRANSFORM_HASH, BEAM_PROPERTY_ROWS,
         &BuildBeamDescriptorRamps, nullptr,
-        &g_PoolBeam, &g_BeamDrawContext, BATCH_LIST_BEAM, false};
+        &g_ParticlePools[POOL_BEAM], BATCH_LIST_BEAM, false};
 
     const char TEX_NAME_UNKNOWN[] = "???";
+
+    AlDrawContext CFXBillboardAppearance::s_DrawContext;
 
     // ---- CFXBillboardPropertySet ----
 
@@ -580,7 +582,7 @@ namespace AlchemyImpl
         if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        if (g_Defaults.UseMaterialBatcher && m_Class->BatchList != BATCH_LIST_NONE)
+        if (g_DrawState.UseMaterialBatcher && m_Class->BatchList != BATCH_LIST_NONE)
         {
             EnqueueAppearanceToList(m_Class->BatchList, this);
             return GR_OK;
@@ -600,7 +602,7 @@ namespace AlchemyImpl
     // Retail: 0x06217940
     Genresult DACOM_API CFXBillboardAppearance::BeginBatchedDraw(unsigned long verts, unsigned long indices)
     {
-        return m_Class->DrawContext->Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
+        return s_DrawContext.Begin(D3DPT_TRIANGLELIST, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // Retail: 0x06217a60
@@ -614,26 +616,26 @@ namespace AlchemyImpl
     // Retail: 0x062193b0
     Genresult DACOM_API CFXBillboardAppearance::EndBatchedDraw()
     {
-        if (m_Class->DrawContext->End() == 0)
+        if (s_DrawContext.End() == 0)
             return GR_OK;
-        ++g_DrawCounters[DRAW_COUNTER_BATCHES];
+        ++g_DrawState.Counters[DRAW_COUNTER_BATCHES];
         ApplyDrawState();
-        m_Class->DrawContext->Draw();
+        s_DrawContext.Draw();
         return GR_OK;
     }
 
     void CFXBillboardAppearance::ApplyDrawState()
     {
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
-        g_RenderPipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
+        g_DrawState.Pipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
 
         Transform modelview;
         if (m_Class->CameraSpaceVertices)
             TransformSetIdentity(modelview);
         else
-            modelview = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
-        g_RenderPipeline->SetModelview(&modelview);
+            modelview = MultiplyTransforms(*g_DrawState.Camera->GetViewTransform(), m_NodeWorldXform);
+        g_DrawState.Pipeline->SetModelview(&modelview);
     }
 
     // Retail: 0x06219520
@@ -659,7 +661,7 @@ namespace AlchemyImpl
     {
         Transform inverse;
         InvertAffineTransform(m_NodeWorldXform, inverse);
-        return TransformPoint(inverse, *g_DrawCookie->GetPosition());
+        return TransformPoint(inverse, *g_DrawState.Camera->GetPosition());
     }
 
     void CFXBillboardAppearance::UpdateTexture(float dt)
@@ -683,7 +685,7 @@ namespace AlchemyImpl
         if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != FXTextureWrapper::NO_HANDLE)
         {
             const int lastFrame = m_Texture.GetFrameCount() - 1;
-            m_Texture.FetchFrame(g_TextureLibrary, (int)((double)lastFrame * position));
+            m_Texture.FetchFrame(g_DrawState.TextureLibrary, (int)((double)lastFrame * position));
         }
     }
 

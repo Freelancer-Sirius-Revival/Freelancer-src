@@ -7,6 +7,7 @@
 #include "ReadFile/ReadFile.h"
 #include "Render/Slots.h"
 #include "Image.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -556,8 +557,7 @@ namespace
             }
         }
         char text[0x2000];
-        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
-        text[sizeof(text) - 1] = '\0';
+        FormatToBuffer(text, "couldnt find appropriate extension for %s", fileName);
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
         return false;
     }
@@ -718,10 +718,9 @@ namespace
     void FdumpTextureMapping(const char* format, IFileSystem const* fileSystem, const char* name, int line)
     {
         char text[0x2000];
-        _snprintf(text, sizeof(text), format,
-                  (unsigned int)((uintptr_t)fileSystem),
-                  name != nullptr ? name : "<null>");
-        text[sizeof(text) - 1] = '\0';
+        FormatToBuffer(text, format,
+                       (unsigned int)((uintptr_t)fileSystem),
+                       name != nullptr ? name : "<null>");
         Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, __FILE__);
     }
 } // namespace

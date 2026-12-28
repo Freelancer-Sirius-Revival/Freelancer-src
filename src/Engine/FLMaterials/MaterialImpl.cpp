@@ -101,11 +101,9 @@ void FlmStoreText(char** slot, const ShadingPropertyValue* value)
     if (value->Text == nullptr)
         return;
 
-    char* copy = static_cast<char*>(std::malloc(std::strlen(value->Text) + 1));
-    if (copy == nullptr)
+    *slot = _strdup(value->Text);
+    if (*slot == nullptr)
         throw std::bad_alloc();
-    *slot = copy;
-    std::strcpy(copy, value->Text);
 }
 
 void FlmStoreComponent(IDAComponent** slot, IDAComponent* component)

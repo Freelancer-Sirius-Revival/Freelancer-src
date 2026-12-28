@@ -183,12 +183,13 @@ namespace AlchemyImpl
                 FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                         "This node has empty name. Alchemy give new name for this node.");
                 currentName = "unnamed";
-                unsigned long suffix = 0;
+                std::string numberedName;
+                int suffix = 0;
                 while (Find(library->HashNodeName(currentName)) != nullptr)
                 {
                     ++suffix;
-                    std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
-                    currentName = g_ResolvedName;
+                    numberedName = "unnamed#" + std::to_string(suffix);
+                    currentName = numberedName.c_str();
                 }
                 set.Pointer->SetPropName(NODE_NAME_HASH, currentName);
                 set.Pointer->GetPropName(NODE_NAME_HASH, &currentName);

@@ -21,13 +21,13 @@
 #include <stddef.h>
 
 #include <map>
+#include <string>
 #include <vector>
 
 static const unsigned int RP9_ABILITY_COUNT = 20;
 // The slot BROKEN_MULTITEXTURE holds the usable number of texture stages.
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 static const char* const RP9_DEFAULT_SECTION = RP8_DEFAULT_SECTION;
-static const unsigned int RP9_PROFILE_TEXT_SIZE = 0x80;
 
 struct Rp9Property
 {
@@ -52,7 +52,7 @@ struct Rp9AdapterMode
     unsigned long PfIndices[2];
 };
 
-// The record of GetDeviceInfo.
+// The record of GetDeviceInfo. The modes belong to the pipeline and are freed by ShutdownPipeline.
 struct Rp9Adapter
 {
     Rp9Identifier8 Identifier;
@@ -422,7 +422,11 @@ public:
     D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
     void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
     D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
+    HRESULT FindDisplayMode(const RenderMode& desc, D3DDISPLAYMODE* outDisplay, int* outIndex);
     HRESULT OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
+    HRESULT OpenOrResetDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
+    void StoreDeviceMode(const RenderMode& desc, const D3DPRESENT_PARAMETERS& present, int modeIndex);
+    HRESULT CopyBackBuffer(int width, int height, D3DFORMAT format);
     HRESULT CreateScratchIndexBuffer();
     // In the coordinates of the adapter's monitor.
     void GetOutputClientRect(RECT* outRect);
@@ -464,9 +468,8 @@ public:
     void LoadFormatClasses();
 
 private:
-    // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
-    // Startup(nullptr) reads this.
-    char m_SectionName[RP9_PROFILE_TEXT_SIZE] = {};
+    // The INI section of Startup(nullptr).
+    std::string m_SectionName;
     unsigned long m_CreateFlags;
     unsigned long m_SwapFlags;
     IDirect3D9* m_D3D;
@@ -484,9 +487,10 @@ private:
     // The formats of each texture format class, best first. The key is a FOURCC code.
     std::map<unsigned int, std::vector<unsigned int>> m_FormatClasses;
     std::vector<Rp9Adapter> m_Adapters;
+    std::vector<std::vector<Rp9AdapterMode>> m_AdapterModes; // for each adapter
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
-    char m_MgsdbPath[RP9_PROFILE_TEXT_SIZE] = {};
+    std::string m_MgsdbPath;
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
     // Saved for recovery. ColorBpp reflects the selected format and SwapFlip keeps the request.
@@ -547,3 +551,8 @@ void FdumpHr(const char* format, HRESULT hr, int line, const char* file);
 void FdumpIBCreate(HRESULT hr, unsigned int bytes);
 
 void ReleaseIBGPU(Rp9IB* wrapper);
+
+// 0 for a format id without a descriptor.
+unsigned int PixelFormatBitsPerPixel(unsigned int pfID);
+
+void Rp9Caps8FromCaps9(const D3DCAPS9& caps9, Rp9Caps8* out);

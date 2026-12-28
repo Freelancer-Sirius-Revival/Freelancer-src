@@ -54,6 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SoundManager.cpp" />
+    <ClCompile Include="SoundListener.cpp" />
     <ClCompile Include="WavLib.cpp" />
   </ItemGroup>
   <ItemGroup>

@@ -6,6 +6,7 @@
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
 #include "Decomp/TextOrEmpty.h"
+#include "Decomp/TextBuffer.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cmath>
@@ -253,11 +254,9 @@ namespace
         if (!s_Reported.insert(name).second)
             return;
         char message[0x200];
-        _snprintf(message, sizeof(message),
-                  "%s binds none of its channels to the object it plays on; the animation has no "
-                  "time",
-                  name);
-        message[sizeof(message) - 1] = '\0';
+        FormatToBuffer(message, "%s binds none of its channels to the object it plays on; "
+                       "the animation has no time",
+                       name);
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
     }
 } // namespace
@@ -504,19 +503,16 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     const char* parent = TextOrEmpty(track->ParentName);
                     const char* child = TextOrEmpty(track->ChildName);
                     char message[0x2000];
-                    _snprintf(message, sizeof(message),
-                              "%s failed to map JOINT (parent: %s, child: %s) channel",
-                              Name->Name, parent, child);
-                    message[sizeof(message) - 1] = '\0';
+                    FormatToBuffer(message, "%s failed to map JOINT (parent: %s, child: %s) channel",
+                                   Name->Name, parent, child);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else if (track->ParentCRC != 0)
                 {
                     const char* parent = TextOrEmpty(track->ParentName);
                     char message[0x2000];
-                    _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
-                              Name->Name, parent);
-                    message[sizeof(message) - 1] = '\0';
+                    FormatToBuffer(message, "%s failed to map OBJECT (%s) channel",
+                                   Name->Name, parent);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
             }

@@ -8,6 +8,7 @@
 #include "Material.h"
 #include "MaterialBatcher.h"
 #include "ReadFile/UtfNode.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -95,14 +96,13 @@ Genresult CMaterialLibrary::ClearRuntime()
 Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, const char* typeName)
 {
     char message[0x2000];
-    _snprintf(message, sizeof(message), "Adding material map: %s:%s:%s",
-              key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
+    FormatToBuffer(message, "Adding material map: %s:%s:%s",
+                   key == MAP_RULE_TYPE ? "Type" : "Name", pattern, typeName);
     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
           __FILE__, __LINE__, message);
     MaterialMapRule rule;
     char typeCopy[MATERIAL_NAME_SIZE];
-    std::strncpy(typeCopy, typeName, sizeof(typeCopy));
-    typeCopy[sizeof(typeCopy) - 1] = '\0';
+    CopyToBuffer(typeCopy, typeName);
     rule.Key = key;
     rule.NamePattern = (key == MAP_RULE_NAME);
     rule.Expression = MaterialRegex::Compile(pattern);
@@ -113,7 +113,7 @@ Genresult DACOM_API CMaterialLibrary::AddMapRule(int key, const char* pattern, c
 }
 
 // Retail: 0x06ecd360
-Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, void* /*outTypeSize*/,
+Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, unsigned long outTypeSize,
                                                   char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
@@ -121,7 +121,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
         const MaterialMapRule& rule = m_MapRules[index];
         if (rule.Key == key && std::strcmp(rule.Pattern.c_str(), pattern) == 0)
         {
-            std::strcpy(outType, rule.Type.c_str());
+            CopyToBuffer(outType, outTypeSize, rule.Type.c_str());
             return GR_OK;
         }
     }
@@ -129,7 +129,7 @@ Genresult DACOM_API CMaterialLibrary::FindMapRule(int key, const char* pattern, 
 }
 
 Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* type,
-                                                void* /*outTypeSize*/, char* outType)
+                                                unsigned long outTypeSize, char* outType)
 {
     for (size_t index = 0; index < m_MapRules.size(); ++index)
     {
@@ -139,7 +139,7 @@ Genresult DACOM_API CMaterialLibrary::RemapType(const char* name, const char* ty
         const char* candidate = rule.NamePattern ? name : type;
         if (!MaterialRegex::Search(rule.Expression.get(), candidate))
             continue;
-        std::strcpy(outType, rule.Type.c_str());
+        CopyToBuffer(outType, outTypeSize, rule.Type.c_str());
         return GR_OK;
     }
     return GR_GENERIC;
@@ -194,8 +194,7 @@ MaterialLibraryRecord* CMaterialLibrary::LoadMaterial(IFileSystem* fileSystem, c
         return slot;
     }
     char message[0x2000];
-    std::snprintf(message, sizeof(message),
-        "Unable to load material '%s' as type '%s'\n", name, type);
+    FormatToBuffer(message, "Unable to load material '%s' as type '%s'\n", name, type);
     g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
           __FILE__, __LINE__, message);
     NameKey record = {name, DACOM_CRC::GetCRC32(name)};
@@ -657,16 +656,13 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     // The CRC is that of the full name.
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[MATERIAL_NAME_SIZE];
-    std::strncpy(nameCopy, name, sizeof(nameCopy));
-    nameCopy[sizeof(nameCopy) - 1] = '\0';
+    CopyToBuffer(nameCopy, name);
     _strlwr(nameCopy);
     char typeCopy[MATERIAL_NAME_SIZE];
-    std::strncpy(typeCopy, type, sizeof(typeCopy));
-    typeCopy[sizeof(typeCopy) - 1] = '\0';
-    char selectedType[0x104];
-    if (!remap ||
-        RemapType(nameCopy, typeCopy, (void*)sizeof(selectedType), selectedType) < 0)
-        std::strcpy(selectedType, typeCopy);
+    CopyToBuffer(typeCopy, type);
+    char selectedType[MATERIAL_NAME_SIZE];
+    if (!remap || RemapType(nameCopy, typeCopy, sizeof(selectedType), selectedType) < 0)
+        CopyToBuffer(selectedType, typeCopy);
 
     AggregatedComponentDesc desc = {};
     IDAComponent* inner;
@@ -682,8 +678,7 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
     if (result < 0)
     {
         char message[0x2000];
-        std::snprintf(message, sizeof(message),
-            "Unable to create material '%s' ('%s', '%s')\n", nameCopy, typeCopy, selectedType);
+        FormatToBuffer(message, "Unable to create material '%s' ('%s', '%s')\n", nameCopy, typeCopy, selectedType);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
             __FILE__, __LINE__, message);
         return nullptr;
@@ -716,16 +711,13 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
 
     const unsigned long crc = DACOM_CRC::GetCRC32(name);
     char nameCopy[MATERIAL_NAME_SIZE];
-    std::strncpy(nameCopy, name, sizeof(nameCopy));
-    nameCopy[sizeof(nameCopy) - 1] = '\0';
+    CopyToBuffer(nameCopy, name);
     _strlwr(nameCopy);
     char typeCopy[MATERIAL_NAME_SIZE];
-    std::strncpy(typeCopy, type, sizeof(typeCopy));
-    typeCopy[sizeof(typeCopy) - 1] = '\0';
-    char selectedType[0x104];
-    if (!remap ||
-        RemapType(nameCopy, typeCopy, (void*)sizeof(selectedType), selectedType) < 0)
-        std::strcpy(selectedType, typeCopy);
+    CopyToBuffer(typeCopy, type);
+    char selectedType[MATERIAL_NAME_SIZE];
+    if (!remap || RemapType(nameCopy, typeCopy, sizeof(selectedType), selectedType) < 0)
+        CopyToBuffer(selectedType, typeCopy);
 
     bool wrap = false;
     for (size_t index = 0; index < m_OwnerBatcher->GetRuleList().size(); ++index)
@@ -776,9 +768,8 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
             else
             {
                 char message[0x2000];
-                std::snprintf(message, sizeof(message),
-                    "Unable to set super type for '%s' (%s) [%s]\n",
-                    nameCopy, typeCopy, selectedType);
+                FormatToBuffer(message, "Unable to set super type for '%s' (%s) [%s]\n",
+                               nameCopy, typeCopy, selectedType);
                 g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                     __FILE__, __LINE__, message);
             }

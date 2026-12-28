@@ -172,20 +172,18 @@ void TriMeshGroup::FreeExtraStreams()
 // Retail: 0x06c27910
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
-    delete[] EdgeIndices;
-    EdgeIndices = nullptr;
-    delete[] EdgeAngles;
-    EdgeAngles = nullptr;
+    EdgeIndices.reset();
+    EdgeAngles.reset();
     EdgeCount = 0;
     if (count == 0)
         return;
-    EdgeIndices = new unsigned short[count];
-    std::memcpy(EdgeIndices, indices, count * sizeof(unsigned short));
+    EdgeIndices.reset(new unsigned short[count]);
+    std::memcpy(EdgeIndices.get(), indices, count * sizeof(unsigned short));
     if (angles != nullptr)
     {
         const unsigned long angleCount = count >> 1;
-        EdgeAngles = new float[angleCount];
-        std::memcpy(EdgeAngles, angles, angleCount * sizeof(float));
+        EdgeAngles.reset(new float[angleCount]);
+        std::memcpy(EdgeAngles.get(), angles, angleCount * sizeof(float));
     }
     EdgeCount = count;
 }
@@ -193,12 +191,11 @@ void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, 
 // Retail: 0x06c278b0
 void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
 {
-    delete[] Indices;
-    Indices = nullptr;
+    Indices.reset();
     if (count != 0)
     {
-        Indices = new unsigned short[count];
-        std::memcpy(Indices, source, count * sizeof(unsigned short));
+        Indices.reset(new unsigned short[count]);
+        std::memcpy(Indices.get(), source, count * sizeof(unsigned short));
     }
     MinIndex = 0;
     MaxIndex = 0;
@@ -222,7 +219,7 @@ void TriMeshGroup::Unrebase()
 void TriMeshGroup::Rebase()
 {
     Unrebase();
-    unsigned short* indices = this->Indices;
+    unsigned short* indices = Indices.get();
     const unsigned long count = IndexCount;
     // A damaged model can have no indices.
     if (count == 0)
@@ -251,15 +248,12 @@ void TriMeshGroup::Rebase()
 // Retail: 0x06c27720
 TriMeshGroup::~TriMeshGroup()
 {
-    delete[] EdgeIndices;
-    delete[] EdgeAngles;
     if (Vertices != SharedVertices)
     {
         TriMeshDescFree(Vertices);
         delete Vertices;
     }
     FreeExtraStreams();
-    delete[] Indices;
     if (Material != nullptr)
         Material->Release();
 }
@@ -267,8 +261,8 @@ TriMeshGroup::~TriMeshGroup()
 // Retail: 0x06c27780
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
-    SetIndices(source->IndexCount, source->Indices);
-    SetEdges(source->EdgeCount, source->EdgeIndices, source->EdgeAngles);
+    SetIndices(source->IndexCount, source->Indices.get());
+    SetEdges(source->EdgeCount, source->EdgeIndices.get(), source->EdgeAngles.get());
     MinIndex = source->MinIndex;
     MaxIndex = source->MaxIndex;
     CopyHeader(source);
@@ -302,9 +296,9 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 }
 
 // Retail: 0x06c276e0
-TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
+std::unique_ptr<TriMeshGroup> TriMeshGroupCopy(const TriMeshGroup* source)
 {
-    TriMeshGroup* group = new TriMeshGroup;
+    std::unique_ptr<TriMeshGroup> group = std::make_unique<TriMeshGroup>();
     group->CopyFrom(source);
     return group;
 }
@@ -350,7 +344,7 @@ void TriMeshGroup::ConvertStripToList()
     // A damaged model can have fewer than three indices.
     const unsigned long triangleSlots = (IndexCount > 2) ? IndexCount - 2 : 0;
     std::vector<unsigned short> list(triangleSlots * 3);
-    const unsigned short* strip = Indices;
+    const unsigned short* strip = Indices.get();
     unsigned long written = 0;
     for (unsigned long index = 0; index < triangleSlots; ++index)
     {
@@ -373,8 +367,7 @@ void TriMeshGroup::ConvertStripToList()
         written += 3;
     }
     IndexCount = written;
-    delete[] Indices;
-    Indices = new unsigned short[written];
-    std::memcpy(Indices, list.data(), written * sizeof(unsigned short));
+    Indices.reset(new unsigned short[written]);
+    std::memcpy(Indices.get(), list.data(), written * sizeof(unsigned short));
     Type = D3DPT_TRIANGLELIST;
 }

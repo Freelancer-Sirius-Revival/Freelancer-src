@@ -156,7 +156,7 @@ static int MsvcrtNumericVsnprintf(char* buffer, size_t count, char const* format
             length = (int)(out - output);
             if (length + strlen(suffix) >= sizeof(output))
                 return -1;
-            strcpy(out, suffix);
+            memcpy(out, suffix, strlen(suffix) + 1);
             length += (int)strlen(suffix);
             if ((size_t)length >= count)
             {

@@ -7,6 +7,7 @@
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
@@ -63,7 +64,7 @@ namespace
     struct HardpointConnectContext
     {
         std::map<unsigned long, HardpointInstancePair> Pairs;
-        IHardpoint* Hardpoint;
+        IHardpoint* Hardpoint = nullptr;
     };
 
     // Retail: 0x065f3540
@@ -103,6 +104,8 @@ namespace
     }
 } // namespace
 
+float CDeformInstance::s_SkinInterval = 0.0f;
+
 // Characters start at different times, so that they are not all skinned in the same frame.
 // Retail: 0x065f3650
 CDeformInstance::CDeformInstance()
@@ -113,10 +116,10 @@ CDeformInstance::CDeformInstance()
       m_BaseHeight(0.0f),
       m_RootHeightOffset(0.0f)
 {
-    if (g_DeformRate > 0.0f)
-        m_TimeUntilSkin = (float)(rand()) * g_DeformRate * RAND_TO_UNIT;
+    if (s_SkinInterval > 0.0f)
+        m_TimeUntilSkin = (float)(rand()) * s_SkinInterval * RAND_TO_UNIT;
     else
-        m_TimeUntilSkin = g_DeformRate;
+        m_TimeUntilSkin = s_SkinInterval;
 }
 
 // Connects the parts at hardpoints with the same name and destroys the bones that are not
@@ -141,7 +144,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable const* parts, void* forwardSi
 
     HardpointConnectContext context;
     context.Hardpoint = nullptr;
-    if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&context.Hardpoint)) < 0)
+    if (g_Services.Engine->QueryInterface(IID_IHardpoint, (void**)(&context.Hardpoint)) < 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "Deform: Unable to acquire IID_IHardpoint, unable to continue");
@@ -315,7 +318,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     char baseName[MAX_PATH + 1] = {};
     std::memcpy(baseName, fileName, stemLength);
     char skelName[MAX_PATH + sizeof("skel_") - 1];
-    _snprintf(skelName, sizeof(skelName), "skel_%s", baseName);
+    FormatToBuffer(skelName, "skel_%s", baseName);
 
     IFileSystem* rootFs = OpenPartFile(factory, path);
     if (rootFs == nullptr)
@@ -393,9 +396,9 @@ void CDeformInstance::DestroyUnattachedBones()
         while (bone < lod->GetBindCursor())
         {
             CBoneRuntime* slot = &lod->GetBoneSlots()[bone];
-            if (g_Engine->GetInstanceParent(slot->Instance) == INVALID_INSTANCE_INDEX)
+            if (g_Services.Engine->GetInstanceParent(slot->Instance) == INVALID_INSTANCE_INDEX)
             {
-                g_Engine->DestroyInstance(slot->Instance);
+                g_Services.Engine->DestroyInstance(slot->Instance);
                 slot->Instance = INVALID_INSTANCE_INDEX;
             }
             bone += 1;
@@ -413,7 +416,7 @@ namespace
             node.Event = nullptr;
             return;
         }
-        g_Animation->DestroyScript(node.PlaybackID);
+        g_Services.Animation->DestroyScript(node.PlaybackID);
         node.PlaybackID = NO_IK_PLAYBACK;
     }
 } // namespace
@@ -427,7 +430,7 @@ void CDeformInstance::Teardown()
     {
         InstanceIndex root = RootBone().Instance;
         if (root != INVALID_INSTANCE_INDEX)
-            g_Engine->DestroyInstance(root);
+            g_Services.Engine->DestroyInstance(root);
         int index = m_PartCount;
         while (index > 0)
         {
@@ -487,7 +490,7 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
     if (*outLOD < SPHERE_STRADDLING)
         return;
     const InstanceIndex bone = RootBoneInstance();
-    const int rank = g_Renderer->RenderInstance(
+    const int rank = g_Services.Renderer->RenderInstance(
         camera, bone, 1.0f, flags | DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr, renderArg);
     if (*outLOD == rank)
         return;
@@ -527,14 +530,13 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
                               unsigned long eventFlags, float heading, void* sinkContext)
 {
     SweepExpiredList();
-    int boneHandle = -1;
-    if (m_Parts != nullptr)
-        boneHandle = (int)(
-            (ptrdiff_t)(RootBone().Instance));
+    if (m_Parts == nullptr)
+        return -1;
+    const int boneHandle = (int)((ptrdiff_t)(RootBone().Instance));
     if (sinkContext == nullptr)
         sinkContext = m_DefaultSinkContext;
-    const int handle = (int)(g_Animation->PlayScript(animScript, boneHandle, animName, this,
-                                                     sinkContext));
+    const int handle = (int)(g_Services.Animation->PlayScript(animScript, boneHandle, animName, this,
+                                                                sinkContext));
     if (handle == -1)
         return -1;
 
@@ -545,7 +547,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     if (startTime > 0.0f)
     {
         IRootData* root = nullptr;
-        if (g_Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
+        if (g_Services.Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
         {
             const bool touched = root->Eval(
                 (unsigned long)handle, &vec, eventFlags, startTime, speed, blendDuration, weight,
@@ -561,7 +563,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     }
     float rootHeight = 0.0f;
     float y = 0.0f;
-    if (g_Animation->GetNamedRootHeight(animScript, animName, &rootHeight))
+    if (g_Services.Animation->GetNamedRootHeight(animScript, animName, &rootHeight))
         y = rootHeight + m_BaseHeight;
     else
         y = m_RootHeightOffset + m_BaseHeight;
@@ -576,12 +578,12 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     Transform xform;
     xform.rotation = QuaternionToMatrix(quat);
     xform.translation = pos;
-    const long applied = (long)(g_Animation->EvalPlayback(
+    const long applied = (long)(g_Services.Animation->EvalPlayback(
         (unsigned long)handle, eventFlags, startTime, speed, blendDuration, weight,
         1.0f, &xform));
     if (applied < 0)
     {
-        g_Animation->DestroyScript(handle);
+        g_Services.Animation->DestroyScript(handle);
         return -1;
     }
 
@@ -616,7 +618,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
                                    float blendDuration, float speed, float weight, unsigned long eventFlags, float heading,
                                    InstanceIndex joint)
 {
-    const Vector startPos = *g_Engine->GetInstancePosition(joint);
+    const Vector startPos = *g_Services.Engine->GetInstancePosition(joint);
 
     const int playHandle =
         PlayAnim(animScript, animName, startTime, blendDuration, speed, weight, eventFlags, heading, nullptr);
@@ -630,12 +632,12 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
     InstanceIndex cursor = joint;
     while (cursor != stop)
     {
-        const InstanceIndex parent = g_Engine->GetInstanceParent(cursor);
-        relatives.push_back(g_Engine->GetInstanceRelative(cursor));
+        const InstanceIndex parent = g_Services.Engine->GetInstanceParent(cursor);
+        relatives.push_back(g_Services.Engine->GetInstanceRelative(cursor));
         query.Instance = cursor;
-        const unsigned long channel = g_Animation->FindObject(play, &query);
+        const unsigned long channel = g_Services.Animation->FindObject(play, &query);
         IChannelArchetype* archetype = nullptr;
-        g_Channel->GetObject(channel, (void**)(&archetype));
+        g_Services.Channel->GetObject(channel, (void**)(&archetype));
         unsigned long flags = 0;
         archetype->GetFlags(&flags);
         const unsigned char* keyA = nullptr;
@@ -655,9 +657,9 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
 
     query.Instance = stop;
     query.Kind = BIND_KIND_OBJECT;
-    const unsigned long rootChannel = g_Animation->FindObject(play, &query);
+    const unsigned long rootChannel = g_Services.Animation->FindObject(play, &query);
     IChannelArchetype* rootArchetype = nullptr;
-    g_Channel->GetObject(rootChannel, (void**)(&rootArchetype));
+    g_Services.Channel->GetObject(rootChannel, (void**)(&rootArchetype));
     unsigned long rootFlags = 0;
     rootArchetype->GetFlags(&rootFlags);
     const unsigned char* rootA = nullptr;
@@ -708,7 +710,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
     delta.x = (float)((double)startPos.x - bonePos.x - (double)tail.x);
     delta.y = (float)((double)startPos.y - bonePos.y - (double)tail.y);
     delta.z = (float)((double)diffZ - (double)tail.z);
-    g_Animation->AddOverlayPos(play, &delta);
+    g_Services.Animation->AddOverlayPos(play, &delta);
     return playHandle;
 }
 
@@ -742,7 +744,7 @@ void CDeformInstance::SweepExpiredList()
     std::list<IkListNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
-        const bool ended = it->Kind == IK_NODE_ANIMATION ? g_Animation->FilterObjects(it->PlaybackID)
+        const bool ended = it->Kind == IK_NODE_ANIMATION ? g_Services.Animation->FilterObjects(it->PlaybackID)
                                                          : it->Event->HasLeftMixer();
         if (ended)
         {
@@ -761,7 +763,7 @@ const IkListNode* CDeformInstance::FindAnimationOfChannel(unsigned long channelK
     for (const IkListNode& node : m_Nodes)
     {
         if (node.Kind == IK_NODE_ANIMATION &&
-            g_Animation->HasObject(node.PlaybackID, AsOpaqueDword(channelKey)))
+            g_Services.Animation->HasObject(node.PlaybackID, AsOpaqueDword(channelKey)))
             return &node;
     }
     return nullptr;
@@ -777,7 +779,7 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void const* con
     unsigned long cookie = 0;
     const IkListNode* const node = FindAnimationOfChannel(channelKey);
     if (node != nullptr)
-        g_Animation->GetFirstInstanceField(node->PlaybackID, &cookie);
+        g_Services.Animation->GetFirstInstanceField(node->PlaybackID, &cookie);
     m_ForwardSink->OnKeys(cookie, context, batch);
 }
 
@@ -799,7 +801,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
 
     float rootHeight = 0.0f;
     float height = 0.0f;
-    if (g_Animation->GetPlaybackRootHeight(node->PlaybackID, &rootHeight))
+    if (g_Services.Animation->GetPlaybackRootHeight(node->PlaybackID, &rootHeight))
         height = rootHeight + m_BaseHeight;
     else
         height = m_RootHeightOffset + m_BaseHeight;
@@ -830,8 +832,8 @@ namespace
     {
         while (joint != end)
         {
-            g_Animation->UnregisterHandle((unsigned long)joint);
-            joint = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(joint)));
+            g_Services.Animation->UnregisterHandle((unsigned long)joint);
+            joint = (int)((ptrdiff_t)(g_Services.Engine->GetInstanceParent(joint)));
         }
     }
 
@@ -854,22 +856,22 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
     int cursor = aim.EndPart;
     while (cursor != aim.RootPart)
     {
-        if (g_Animation != nullptr)
+        if (g_Services.Animation != nullptr)
         {
             bool blocked = false;
-            g_Animation->HasHandle((unsigned long)cursor, &blocked);
+            g_Services.Animation->HasHandle((unsigned long)cursor, &blocked);
             if (blocked)
             {
                 UnregisterJoints(aim.EndPart, cursor);
                 FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, START_AIM_BLOCKED);
                 return false;
             }
-            g_Animation->RegisterHandle((unsigned long)cursor);
+            g_Services.Animation->RegisterHandle((unsigned long)cursor);
         }
         chain.push_back(cursor);
         const InstanceIndex cursorInstance = cursor;
-        const int parent = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(cursorInstance)));
-        const EngineJointBlock* relative = g_Engine->GetInstanceRelative(cursorInstance);
+        const int parent = (int)((ptrdiff_t)(g_Services.Engine->GetInstanceParent(cursorInstance)));
+        const EngineJointBlock* relative = g_Services.Engine->GetInstanceRelative(cursorInstance);
         if (relative->Type == JOINT_TYPE_SPHERE)
             *sphereAxis = IsSphereAxisSet(relative->ChildPos);
         cursor = parent;
@@ -936,7 +938,7 @@ namespace
 bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 {
     IHardpoint* hardpoint = nullptr;
-    if (g_Engine->QueryInterface(IID_IHardpoint, (void**)(&hardpoint)) < 0)
+    if (g_Services.Engine->QueryInterface(IID_IHardpoint, (void**)(&hardpoint)) < 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "Deform: Unable to acquire IID_IHardpoint, unable to continue");
@@ -986,7 +988,7 @@ void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
     m_TimeUntilSkin = (float)remaining;
     if (remaining > 0.0)
         return;
-    m_TimeUntilSkin = g_DeformRate;
+    m_TimeUntilSkin = s_SkinInterval;
     int part = 0;
     while (part < m_PartCount)
     {
@@ -1012,9 +1014,9 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
         sampledPos = {0.0f, 0.0f, 0.0f};
         mappedPos = {0.0f, 0.0f, 0.0f};
         double sum = 0.0;
-        if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
+        if (g_Services.Animation->GetPlaybackRootHeight(handle, &rootHeight))
         {
-            g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            g_Services.Animation->TouchMapped(handle, &mappedPos, &sampledPos);
             sum = (double)rootHeight + (double)sampledPos.y;
         }
         else
@@ -1025,12 +1027,12 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
         overlayPos.x = pos.x;
         overlayPos.y = y;
         overlayPos.z = pos.z;
-        g_Animation->SetOverlayPos(handle, &overlayPos);
+        g_Services.Animation->SetOverlayPos(handle, &overlayPos);
         foundAnimation = true;
     }
     if (!foundAnimation)
         vec.y = m_RootHeightOffset + m_BaseHeight;
-    g_Engine->SetInstancePosition(RootBoneInstance(), &vec);
+    g_Services.Engine->SetInstancePosition(RootBoneInstance(), &vec);
 }
 
 void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
@@ -1038,9 +1040,9 @@ void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
     for (const IkListNode& node : m_Nodes)
     {
         if (node.Kind == IK_NODE_ANIMATION)
-            g_Animation->SetOverlayExtra(node.PlaybackID, &orientation);
+            g_Services.Animation->SetOverlayExtra(node.PlaybackID, &orientation);
     }
-    g_Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
+    g_Services.Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
 }
 
 void CDeformInstance::SetHeight(float height)
@@ -1056,13 +1058,13 @@ void CDeformInstance::SetHeight(float height)
         float base = 0.0f;
         float sampledY = 0.0f;
         float currentY = 0.0f;
-        if (g_Animation->GetPlaybackRootHeight(handle, &rootHeight))
+        if (g_Services.Animation->GetPlaybackRootHeight(handle, &rootHeight))
         {
             Vector mappedPos;
             Vector sampledPos;
             mappedPos = {0.0f, 0.0f, 0.0f};
             sampledPos = {0.0f, 0.0f, 0.0f};
-            g_Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            g_Services.Animation->TouchMapped(handle, &mappedPos, &sampledPos);
             base = rootHeight;
             sampledY = sampledPos.y;
             currentY = mappedPos.y;
@@ -1079,7 +1081,7 @@ void CDeformInstance::SetHeight(float height)
         if (std::fabs(delta) > FLT_EPSILON)
         {
             Vector vec = {0.0f, (float)delta, 0.0f};
-            g_Animation->AddOverlayPos(handle, &vec);
+            g_Services.Animation->AddOverlayPos(handle, &vec);
         }
     }
 }

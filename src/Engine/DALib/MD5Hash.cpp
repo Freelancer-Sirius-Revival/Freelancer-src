@@ -3,6 +3,7 @@
 // Retail: DALib.dll, class MD5Hash.
 
 #include "DALib/MD5Hash.h"
+#include "Decomp/TextBuffer.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -222,7 +223,7 @@ bool CMD5Hash::CalcValue()
 // Retail: 0x065c69b0
 const char* CMD5Hash::AsString()
 {
-    sprintf(m_StringValue, "%08x-%08x-%08x-%08x", m_State[0], m_State[1], m_State[2], m_State[3]);
+    FormatToBuffer(m_StringValue, "%08x-%08x-%08x-%08x", m_State[0], m_State[1], m_State[2], m_State[3]);
     return m_StringValue;
 }
 

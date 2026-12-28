@@ -1383,9 +1383,9 @@ Genresult DACOM_API CVisibleCounterMaterial::Submit(MaterialSubmitContext* conte
                                                     unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                     unsigned long flags)
 {
-    g_VisibleSubmissionCount += 1;
-    g_VisibleIndexCount += indexSpan;
-    g_VisibleVertexCount += count;
+    g_VisibleGeometry.Submissions += 1;
+    g_VisibleGeometry.Indices += indexSpan;
+    g_VisibleGeometry.Vertices += count;
     return GR_OK;
 }
 

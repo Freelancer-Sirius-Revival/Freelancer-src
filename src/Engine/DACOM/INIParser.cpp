@@ -401,29 +401,63 @@ namespace
             m_CurrentSection->AddKey(key.c_str(), value);
         }
 
-        // False when no file name follows "@include".
+        // False when no file name follows "@include". A path without a drive or a backslash at its
+        // start is relative to the folder of the file that includes it.
         bool ParseInclude(INILexer& lexer, const char* sourceName)
         {
-            char drive[0x100];
-            char directory[0x100];
-            char fileName[0x104];
-            char extension[0x104];
-            char line[0xc04];
             if (lexer.Next() != INI_TOKEN_WORD)
                 return false;
-            _splitpath(lexer.GetText(), drive, directory, fileName, extension);
-            if (drive[0] == '\0' && directory[0] != '\\')
+            std::string path = lexer.GetText();
+            const bool hasDrive = path.size() > 1 && path[1] == ':';
+            if (!hasDrive && path[0] != '\\')
             {
-                // Relative to the file that includes it.
-                _splitpath(sourceName, drive, directory, fileName, extension);
-                sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
+                const std::string source = sourceName;
+                path.insert(0, source, 0, source.find_last_of("\\/:") + 1);
             }
-            else
-            {
-                std::strcpy(line, lexer.GetText());
-            }
-            ParseFile(line); // a missing file is not an error
+            ParseFile(path.c_str()); // a missing file is not an error
             lexer.Advance();
+            return true;
+        }
+
+        // A line that starts with a word. The lexer has read the word.
+        bool ParseKey(INILexer& lexer, const char* sourceName)
+        {
+            const std::string first = lexer.GetText();
+            std::string tail;
+            const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
+            if (tailResult == INI_TOKEN_NEWLINE)
+            {
+                AddKey(first, tail, nullptr, sourceName);
+                return true;
+            }
+            if (tailResult != INI_TOKEN_EQUALS)
+            {
+                WarnSyntax(sourceName, "a key is followed by neither '=' nor the line end");
+                return false;
+            }
+
+            std::string value;
+            if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, &value) != INI_TOKEN_NEWLINE)
+            {
+                WarnSyntax(sourceName, "a value does not end at the line end");
+                return false;
+            }
+            AddKey(first, tail, value.c_str(), sourceName);
+            return true;
+        }
+
+        // The rest of a line after '['. A name without ']' at the line end is skipped.
+        bool ParseSection(INILexer& lexer, const char* sourceName)
+        {
+            std::string name;
+            const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &name);
+            if (nameResult == INI_TOKEN_CLOSE_BRACKET)
+                m_CurrentSection = AddSection(name.c_str());
+            else if (nameResult != INI_TOKEN_NEWLINE)
+            {
+                WarnSyntax(sourceName, "a section name does not end with ']'");
+                return false;
+            }
             return true;
         }
 
@@ -432,64 +466,28 @@ namespace
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
-            std::string first;
-            std::string tail;
-            std::string value;
-
-            int token = lexer.Next();
-            while (token != INI_TOKEN_END)
+            for (int token = lexer.Next(); token != INI_TOKEN_END; token = lexer.Next())
             {
+                bool parsed = true;
                 switch (token)
                 {
                 case INI_TOKEN_WORD:
-                {
-                    first = lexer.GetText();
-                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
-                    if (tailResult == INI_TOKEN_EQUALS)
-                    {
-                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, &value) != INI_TOKEN_NEWLINE)
-                        {
-                            WarnSyntax(sourceName, "a value does not end at the line end");
-                            return false;
-                        }
-                        AddKey(first, tail, value.c_str(), sourceName);
-                    }
-                    else if (tailResult == INI_TOKEN_NEWLINE)
-                    {
-                        AddKey(first, tail, nullptr, sourceName);
-                    }
-                    else
-                    {
-                        WarnSyntax(sourceName, "a key is followed by neither '=' nor the line end");
-                        return false;
-                    }
+                    parsed = ParseKey(lexer, sourceName);
                     break;
-                }
                 case INI_TOKEN_INCLUDE:
-                    if (!ParseInclude(lexer, sourceName))
-                        return false;
+                    parsed = ParseInclude(lexer, sourceName);
                     break;
                 case INI_TOKEN_OPEN_BRACKET:
-                {
-                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &first);
-                    if (nameResult == INI_TOKEN_CLOSE_BRACKET)
-                    {
-                        m_CurrentSection = AddSection(first.c_str());
-                    }
-                    else if (nameResult != INI_TOKEN_NEWLINE)
-                    {
-                        WarnSyntax(sourceName, "a section name does not end with ']'");
-                        return false;
-                    }
+                    parsed = ParseSection(lexer, sourceName);
                     break;
-                }
                 case INI_TOKEN_NEWLINE:
                     break;
                 default:
                     WarnSyntax(sourceName, "a stray ']' or '=', or a word that is too long");
                     break;
                 }
-                token = lexer.Next();
+                if (!parsed)
+                    return false;
             }
             return true;
         }

@@ -15,7 +15,7 @@ namespace AlchemyImpl
 
         ITextureLibrary2* TexInfoLibrary()
         {
-            return g_TextureLibrary;
+            return g_DrawState.TextureLibrary;
         }
     } // namespace
 
@@ -34,7 +34,7 @@ namespace AlchemyImpl
     // Retail: 0x06244b50
     void FXTextureWrapper::ReleaseHandle()
     {
-        if (m_Handle != NO_HANDLE && g_TextureLibrary != nullptr)
+        if (m_Handle != NO_HANDLE && g_DrawState.TextureLibrary != nullptr)
         {
             TexInfoLibrary()->DecRefByID(m_Handle);
             m_Handle = NO_HANDLE;
@@ -47,7 +47,7 @@ namespace AlchemyImpl
     {
         if (m_TexCRC == key->CRC)
             return;
-        if (m_Handle != NO_HANDLE && g_TextureLibrary != nullptr)
+        if (m_Handle != NO_HANDLE && g_DrawState.TextureLibrary != nullptr)
         {
             TexInfoLibrary()->DecRefByID(m_Handle);
             m_Handle = NO_HANDLE;

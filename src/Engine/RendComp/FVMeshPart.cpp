@@ -8,6 +8,7 @@
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -66,7 +67,6 @@ CFVMeshPart::CFVMeshPart()
     , m_UseCount(0)
     , m_Data(nullptr)
     , m_DataID{}
-    , m_Ref(nullptr)
 {
     m_Mesh.SetOwner(this);
     m_Hook.SetOwner(this);
@@ -89,7 +89,6 @@ CFVMeshPart::~CFVMeshPart()
         }
         m_Data->Release();
     }
-    delete m_Ref;
 }
 
 // The caller gets no reference.
@@ -139,7 +138,7 @@ unsigned long DACOM_API CFVMeshPart::Release()
 // Retail: 0x06c30900
 VmeshRef* DACOM_API CFVMeshPart::GetRef() const
 {
-    return m_Ref;
+    return m_Ref.get();
 }
 
 // Retail: 0x06c30910
@@ -164,7 +163,7 @@ int CFVMeshPart::SelectFacegroup(int index)
         return -1;
     if (m_Data == nullptr)
     {
-        ReportMissingMeshData(m_Ref);
+        ReportMissingMeshData(m_Ref.get());
         return -1;
     }
     m_Cursor = index;
@@ -197,7 +196,7 @@ int CFVMeshPart::TriangleCount() const
 {
     if (m_Data == nullptr)
     {
-        ReportMissingMeshData(m_Ref);
+        ReportMissingMeshData(m_Ref.get());
         return 0;
     }
     int total = 0;
@@ -214,10 +213,7 @@ int CFVMeshPart::TriangleCount() const
 int CFVMeshPart::Claim(IFileSystem* file)
 {
     VmeshRef ref;
-    if (ReadUtfValue(file, "VMeshRef", &ref))
-        m_Ref = new VmeshRef(ref);
-
-    if (m_Ref == nullptr)
+    if (!ReadUtfValue(file, "VMeshRef", &ref))
     {
         char path[PATH_CHARS];
         path[0] = '\0';
@@ -229,6 +225,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
                 __FILE__, __LINE__, path);
         return -1;
     }
+    m_Ref = std::make_unique<VmeshRef>(ref);
     m_DataID = VMeshDataIDForPart(file, m_Ref->CRC);
     m_Hook.HookUpMaterials();
     return 0;
@@ -243,7 +240,7 @@ int CFVMeshPart::HookUp()
         VmeshData* const data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return -1;
-        if (!IsRefInMeshData(m_Ref, data->Header))
+        if (!IsRefInMeshData(m_Ref.get(), data->Header))
         {
             ReportRefOutsideMeshData(data);
             return -1;
@@ -279,7 +276,7 @@ int CFVMeshPart::HookUp()
         else
         {
             char message[0x2000];
-            std::sprintf(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
+            FormatToBuffer(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
             *slot = previous;
             failed = true;

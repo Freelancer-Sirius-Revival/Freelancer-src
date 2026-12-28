@@ -36,7 +36,7 @@ namespace AlchemyImpl
     // Retail: 0x0622c500
     Genresult DACOM_API CFXOrientedAppearance::DrawOrEnqueue()
     {
-        ++g_DrawCounters[DRAW_COUNTER_ORIENTED];
+        ++g_DrawState.Counters[DRAW_COUNTER_ORIENTED];
         return CFXBillboardAppearance::DrawOrEnqueue();
     }
 
@@ -85,7 +85,7 @@ namespace AlchemyImpl
             const Vector up = yAxis * height;
             const Vector corners[] = {position + right + up, position - right + up, position + right - up,
                                       position - right - up};
-            SubmitQuad(g_OrientedDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
+            SubmitQuad(s_DrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
         }
     }
 

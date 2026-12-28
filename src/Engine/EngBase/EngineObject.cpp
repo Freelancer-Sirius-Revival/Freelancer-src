@@ -12,6 +12,7 @@
 #include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "Decomp/TextOrEmpty.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -23,8 +24,13 @@
 #include <map>
 #include <new>
 
-Transform g_IdentityTransform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                 {0.0f, 0.0f, 0.0f}};
+// Variables local to this file.
+namespace
+{
+    // The answer for an instance that does not exist.
+    Transform s_IdentityTransform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                     {0.0f, 0.0f, 0.0f}};
+} // namespace
 
 // Retail: 0x0661f550
 CEngineObject::CEngineObject()
@@ -114,9 +120,9 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
             m_Components.push_back({name, componentInner});
         }
 
-        char notice[0x1FF0];
-        std::sprintf(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
-                     name, TextOrEmpty(value), status);
+        char notice[FDUMP_TEXT_SIZE];
+        FormatToBuffer(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
+                       name, TextOrEmpty(value), status);
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, notice);
     }
 }
@@ -142,11 +148,10 @@ void CEngineObject::InitializeAggregates()
             continue;
         }
 
-        char warning[0x1FF0];
-        std::sprintf(warning,
-                     "ENGINE::load_engine_components: initialization of '%s' failed, removing "
-                     "from aggregate\n",
-                     node->Name.c_str());
+        char warning[FDUMP_TEXT_SIZE];
+        FormatToBuffer(warning, "ENGINE::load_engine_components: initialization of '%s' failed, "
+                       "removing from aggregate\n",
+                       node->Name.c_str());
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
         m_Components.erase(node);
         node = m_Components.begin();
@@ -464,7 +469,7 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanc
 {
     EngineInstance const* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
-        return &g_IdentityTransform.translation;
+        return &s_IdentityTransform.translation;
     return &instance->Callbacks->GetPosition(ToIndex(instance));
 }
 
@@ -483,7 +488,7 @@ const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inst
 {
     EngineInstance const* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
-        return &g_IdentityTransform.rotation;
+        return &s_IdentityTransform.rotation;
     return &instance->Callbacks->GetOrientation(ToIndex(instance));
 }
 
@@ -501,7 +506,7 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex ins
 {
     EngineInstance const* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
-        return &g_IdentityTransform;
+        return &s_IdentityTransform;
     return &instance->Callbacks->GetTransform(ToIndex(instance));
 }
 
@@ -510,14 +515,14 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex ins
 float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused) const
 {
     (void)unused;
-    return &g_IdentityTransform.translation.x;
+    return &s_IdentityTransform.translation.x;
 }
 
 // Retail: 0x06621c30
 float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused) const
 {
     (void)unused;
-    return &g_IdentityTransform.translation.x;
+    return &s_IdentityTransform.translation.x;
 }
 
 // Retail: 0x06621c40

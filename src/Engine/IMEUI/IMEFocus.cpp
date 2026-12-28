@@ -7,8 +7,11 @@
 #include "IMEUIFont.h"
 #include "IMEUICore.h"
 #include <ctfutb.h>
+#include <algorithm>
 #include <cstring>
 #include <cwchar>
+#include <iterator>
+#include <vector>
 
 // Variables local to this file.
 namespace
@@ -72,32 +75,6 @@ namespace
         APPEARANCE_STRING_COMPOSITION_COLOR = 16,
     };
 } // namespace
-
-// Destroys the list when an exception leaves the constructor or the destructor.
-struct IMEListConstructionGuard
-{
-    explicit IMEListConstructionGuard(IMEFocus* owner) : Owner(owner), Complete(false) {}
-    ~IMEListConstructionGuard()
-    {
-        if (Complete)
-            return;
-        IMEBoxNode* node = Owner->m_ListHead->Next;
-        while (node != Owner->m_ListHead)
-        {
-            IMEBoxNode* next = node->Next;
-            node->Prev->Next = next;
-            next->Prev = node->Prev;
-            delete node;
-            --Owner->m_NumBoxes;
-            node = next;
-        }
-        delete Owner->m_ListHead;
-        Owner->m_ListHead = nullptr;
-        Owner->m_NumBoxes = 0;
-    }
-    IMEFocus* Owner;
-    bool Complete;
-};
 
 // Helpers local to this file.
 namespace
@@ -209,36 +186,15 @@ namespace
         UINT count = GetKeyboardLayoutList(0, NULL);
         if (count == 0)
             return false;
-        HKL* layouts = new HKL[count];
-        count = GetKeyboardLayoutList(count, layouts);
-        bool hasIME = false;
-        for (UINT index = 0; index < count; ++index)
-        {
-            if (ImmIsIME(layouts[index]))
-            {
-                hasIME = true;
-                break;
-            }
-        }
-        delete[] layouts;
-        return hasIME;
+        std::vector<HKL> layouts(count);
+        layouts.resize(GetKeyboardLayoutList(count, layouts.data()));
+        return std::any_of(layouts.begin(), layouts.end(), [](HKL layout) { return ImmIsIME(layout) != FALSE; });
     }
 } // namespace
 
 // Retail: 0x067112c0
 IMEFocus::IMEFocus(HWND window)
 {
-    IMEBoxNode* dummy = new IMEBoxNode();
-    dummy->Next = dummy;
-    dummy->Prev = dummy;
-    dummy->Box = NULL;
-    m_ListHead = dummy;
-    m_NumBoxes = 0;
-    IMEListConstructionGuard constructionGuard(this);
-    m_ActiveInputBox = NULL;
-    m_RevertLevel3Drawing = false;
-    m_IMEAvailable = false;
-
     g_DrawRect = StaticDrawRect;
     g_DrawFan = StaticDrawFan;
     g_SendChar = StaticSendChar;
@@ -257,87 +213,14 @@ IMEFocus::IMEFocus(HWND window)
     RECT rc;
     GetClientRect(window, &rc);
     IMEUI_SetScreenSize(rc.right, rc.bottom);
-    constructionGuard.Complete = true;
-}
-
-// The copy has its own list of the same boxes.
-IMEFocus::IMEFocus(const IMEFocus& other)
-{
-    IMEBoxNode* dummy = new IMEBoxNode();
-    dummy->Next = dummy;
-    dummy->Prev = dummy;
-    dummy->Box = NULL;
-    m_ListHead = dummy;
-    m_NumBoxes = 0;
-    for (IMEBoxNode const* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
-    {
-        IMEBoxNode* node = new IMEBoxNode{dummy, dummy->Prev, source->Box};
-        dummy->Prev->Next = node;
-        dummy->Prev = node;
-        ++m_NumBoxes;
-    }
-    m_ActiveInputBox = other.m_ActiveInputBox;
-    m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
-    m_UIInitOk = other.m_UIInitOk;
-    m_IMEAvailable = other.m_IMEAvailable;
-
 }
 
 // Retail: 0x067111d0
 IMEFocus::~IMEFocus() noexcept(false)
 {
-    IMEListConstructionGuard destructionGuard(this);
     SetFocus(nullptr, false);
-    IMEBoxNode* node = m_ListHead->Next;
-    while (node != m_ListHead)
-    {
-        IMEBoxNode* next = node->Next;
-        node->Prev->Next = next;
-        next->Prev = node->Prev;
-        delete node;
-        node = next;
-    }
     s_IMEFocusSingleton = nullptr;
     RestoreLanguageBar();
-    delete m_ListHead;
-    destructionGuard.Complete = true;
-}
-
-IMEFocus& IMEFocus::operator=(const IMEFocus& other)
-{
-    if (this != &other)
-    {
-        IMEBoxNode* node = m_ListHead->Next;
-        IMEBoxNode const* source = other.m_ListHead->Next;
-        while (node != m_ListHead && source != other.m_ListHead)
-        {
-            node->Box = source->Box;
-            node = node->Next;
-            source = source->Next;
-        }
-        while (node != m_ListHead)
-        {
-            IMEBoxNode* next = node->Next;
-            node->Prev->Next = next;
-            next->Prev = node->Prev;
-            delete node;
-            --m_NumBoxes;
-            node = next;
-        }
-        while (source != other.m_ListHead)
-        {
-            IMEBoxNode* added = new IMEBoxNode{m_ListHead, m_ListHead->Prev, source->Box};
-            m_ListHead->Prev->Next = added;
-            m_ListHead->Prev = added;
-            ++m_NumBoxes;
-            source = source->Next;
-        }
-    }
-    m_ActiveInputBox = other.m_ActiveInputBox;
-    m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
-    m_UIInitOk = other.m_UIInitOk;
-    m_IMEAvailable = other.m_IMEAvailable;
-    return *this;
 }
 
 // Retail: 0x06711650
@@ -422,12 +305,8 @@ void IMEFocus::Draw(void* context)
 {
     if (m_RevertLevel3Drawing)
         IMEUI_Render(true, false);
-    IMEBoxNode const* node = m_ListHead->Next;
-    while (node != m_ListHead)
-    {
-        node->Box->Draw(context);
-        node = node->Next;
-    }
+    for (IMEInputBox* const box : m_Boxes)
+        box->Draw(context);
     IMEUI_Render(!m_RevertLevel3Drawing, true);
 }
 
@@ -469,16 +348,9 @@ IMEInputBox* IMEFocus::GetFocus() const
 // Retail: 0x06711540
 IMEInputBox* IMEFocus::GetInputBox(int index) const
 {
-    if (index < 0)
+    if (index < 0 || index >= NumInputBoxes())
         return NULL;
-    IMEBoxNode const* node = m_ListHead->Next;
-    while (node != m_ListHead)
-    {
-        if (--index < 0)
-            return node->Box;
-        node = node->Next;
-    }
-    return NULL;
+    return *std::next(m_Boxes.begin(), index);
 }
 
 // Retail: 0x06711430
@@ -496,7 +368,7 @@ bool IMEFocus::HasRevertedLevel3Drawing() const
 // Retail: 0x06711460
 bool IMEFocus::IgnoreHotKey(const MSG* message) const
 {
-    return m_NumBoxes != 0 && IMEUI_IgnoreHotKey(message);
+    return !m_Boxes.empty() && IMEUI_IgnoreHotKey(message);
 }
 
 // Retail: 0x06711ed0
@@ -508,7 +380,7 @@ bool IMEFocus::IsIMEAvailable() const
 // Retail: 0x06711530
 int IMEFocus::NumInputBoxes() const
 {
-    return m_NumBoxes;
+    return (int)m_Boxes.size();
 }
 
 // The first box gets the focus.
@@ -520,70 +392,27 @@ IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
     if (m_ActiveInputBox == NULL)
         SetFocus(inputBox, false);
 
-    IMEBoxNode* head = m_ListHead;
-    IMEBoxNode* prev = head->Prev;
-    IMEBoxNode* node = new IMEBoxNode();
-    node->Next = head;
-    node->Prev = prev;
-    head->Prev = node;
-    prev->Next = node;
-    node->Box = inputBox;
-    ++m_NumBoxes;
+    m_Boxes.push_back(inputBox);
     return inputBox;
 }
 
 IMEInputBox* IMEFocus::RemoveInputBox(int index)
 {
-    if (index < 0)
-        return NULL;
-    IMEBoxNode const* head = m_ListHead;
-    IMEBoxNode* node = head->Next;
-    while (node != head)
-    {
-        IMEInputBox* box = node->Box;
-        if (--index < 0)
-        {
-            if (m_ActiveInputBox == box)
-            {
-                if (box != NULL)
-                    box->OnKillFocus();
-                m_ActiveInputBox = NULL;
-            }
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            delete node;
-            --m_NumBoxes;
-            return box;
-        }
-        node = node->Next;
-    }
-    return NULL;
+    return RemoveInputBox(GetInputBox(index));
 }
 
 IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
 {
-    if (inputBox == NULL || m_ListHead == NULL)
+    const auto found = std::find(m_Boxes.begin(), m_Boxes.end(), inputBox);
+    if (inputBox == NULL || found == m_Boxes.end())
         return NULL;
-    IMEBoxNode const* head = m_ListHead;
-    IMEBoxNode* node = head->Next;
-    while (node != head)
+    if (m_ActiveInputBox == inputBox)
     {
-        if (node->Box == inputBox)
-        {
-            if (m_ActiveInputBox == inputBox)
-            {
-                inputBox->OnKillFocus();
-                m_ActiveInputBox = NULL;
-            }
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            delete node;
-            --m_NumBoxes;
-            return inputBox;
-        }
-        node = node->Next;
+        inputBox->OnKillFocus();
+        m_ActiveInputBox = NULL;
     }
-    return NULL;
+    m_Boxes.erase(found);
+    return inputBox;
 }
 
 // Retail: 0x06711450
@@ -604,7 +433,7 @@ bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM me
 {
     BOOL handled = FALSE;
     int result = 0;
-    if (m_NumBoxes != 0)
+    if (!m_Boxes.empty())
     {
         result = IMEUI_ProcessMessage(window, message, messageParam, messageData, &handled);
         if (!handled)

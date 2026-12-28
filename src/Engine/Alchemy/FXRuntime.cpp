@@ -6,6 +6,11 @@
 
 namespace AlchemyImpl
 {
+    IAlchemy* CFXRuntime::s_Alchemy = nullptr;
+    void* CFXRuntime::s_Unknown = nullptr;
+    IFxEffectLibrary* CFXRuntime::s_EffectLibrary = nullptr;
+    IFxMeshFactory* CFXRuntime::s_MeshFactory = nullptr;
+
     // Retail: 0x062043a0
     IDAComponent* CFXRuntime::FindInterface(const char* iid)
     {
@@ -19,61 +24,61 @@ namespace AlchemyImpl
     // Retail: 0x0623b670
     Genresult DACOM_API CFXRuntime::BindAlchemy(IAlchemy* alchemy)
     {
-        g_RuntimeAlchemy = alchemy;
+        s_Alchemy = alchemy;
         return GR_OK;
     }
     // Retail: 0x0623b680
     Genresult DACOM_API CFXRuntime::BindUnknown(void* value)
     {
-        g_RuntimeUnknown = value;
+        s_Unknown = value;
         return GR_OK;
     }
     // Retail: 0x0623b690
     Genresult DACOM_API CFXRuntime::BindEffectLibrary(IFxEffectLibrary* library)
     {
-        g_RuntimeEffectLibrary = library;
+        s_EffectLibrary = library;
         return GR_OK;
     }
     // Retail: 0x0623b6b0
     Genresult DACOM_API CFXRuntime::GetAlchemy(void** out) const
     {
-        if (g_RuntimeAlchemy == nullptr)
+        if (s_Alchemy == nullptr)
             return GR_GENERIC;
-        g_RuntimeAlchemy->AddRef();
-        *out = g_RuntimeAlchemy;
+        s_Alchemy->AddRef();
+        *out = s_Alchemy;
         return GR_OK;
     }
     // Retail: 0x0623b6e0
     Genresult DACOM_API CFXRuntime::GetUnknown(void** out) const
     {
-        if (g_RuntimeUnknown == nullptr)
+        if (s_Unknown == nullptr)
             return GR_GENERIC;
-        static_cast<IDAComponent*>(g_RuntimeUnknown)->AddRef();
-        *out = g_RuntimeUnknown;
+        static_cast<IDAComponent*>(s_Unknown)->AddRef();
+        *out = s_Unknown;
         return GR_OK;
     }
     // Retail: 0x0623b710
     Genresult DACOM_API CFXRuntime::GetEffectLibrary(void** out) const
     {
-        if (g_RuntimeEffectLibrary == nullptr)
+        if (s_EffectLibrary == nullptr)
             return GR_GENERIC;
-        g_RuntimeEffectLibrary->AddRef();
-        *out = g_RuntimeEffectLibrary;
+        s_EffectLibrary->AddRef();
+        *out = s_EffectLibrary;
         return GR_OK;
     }
     // Retail: 0x0623b6a0
     Genresult DACOM_API CFXRuntime::BindMeshFactory(IFxMeshFactory* factory)
     {
-        g_FXMeshFactory = factory;
+        s_MeshFactory = factory;
         return GR_OK;
     }
     // Retail: 0x0623b740
     Genresult DACOM_API CFXRuntime::GetMeshFactory(void** out) const
     {
-        if (g_FXMeshFactory == nullptr)
+        if (s_MeshFactory == nullptr)
             return GR_GENERIC;
-        g_FXMeshFactory->AddRef();
-        *out = g_FXMeshFactory;
+        s_MeshFactory->AddRef();
+        *out = s_MeshFactory;
         return GR_OK;
     }
 

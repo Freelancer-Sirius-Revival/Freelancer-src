@@ -43,19 +43,15 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
 // Registers the FLAppearance component (FLAppearance.cpp).
 void FlmRegisterAppearance();
 
-// The visible geometry counters: CVisibleCounterMaterial::Submit adds to them.
-extern unsigned long g_VisibleSubmissionCount;
-extern unsigned long g_VisibleIndexCount;
-extern unsigned long g_VisibleVertexCount;
-void FlmVisibleCounterReset();
-// The result of IFLAppearance::CountVisibleGeometry: the three counters in this order.
+// The result of IFLAppearance::CountVisibleGeometry.
 struct VisibleGeometryCounts
 {
-    unsigned long Submissions;
-    unsigned long Indices;
-    unsigned long Vertices;
+    unsigned long Submissions = 0;
+    unsigned long Indices = 0;
+    unsigned long Vertices = 0;
 };
-void FlmVisibleCounterCopy(VisibleGeometryCounts* out);
+// CVisibleCounterMaterial::Submit adds to it.
+extern VisibleGeometryCounts g_VisibleGeometry;
 
 // The engine that g_FLAppearance was created in; borrowed.
 extern IEngine* g_FlmEngineOuter;

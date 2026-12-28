@@ -63,7 +63,7 @@ namespace AlchemyImpl
 
     void CFXBasicAppearance::FillGeometry()
     {
-        ++g_DrawCounters[DRAW_COUNTER_BASIC];
+        ++g_DrawState.Counters[DRAW_COUNTER_BASIC];
         if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) != 0)
             FillQuadGeometry();
         else
@@ -81,7 +81,7 @@ namespace AlchemyImpl
 
         const bool frameLookup = UsesParticleFrames();
         const bool streak = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
-        Transform const viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        Transform const viewWorld = MultiplyTransforms(*g_DrawState.Camera->GetViewTransform(), m_NodeWorldXform);
         TextureFrame frame;
         LoadSpriteFrame(&frame);
         int lastFrame = -1;
@@ -111,7 +111,7 @@ namespace AlchemyImpl
                 const Vector across = {-along.y * aspect, along.x * aspect, 0.0f};
                 const Vector corners[] = {tail - along - across, center + along - across, tail - along + across,
                                           center + along + across};
-                SubmitQuad(g_BasicDrawContext, corners, diffuse, frame, QuadTextureOrder::V_CHANGES_FIRST);
+                SubmitQuad(s_DrawContext, corners, diffuse, frame, QuadTextureOrder::V_CHANGES_FIRST);
             }
             else
             {
@@ -121,7 +121,7 @@ namespace AlchemyImpl
                 const Vector right = {cosine * aspect, -sine * aspect, 0.0f};
                 const Vector corners[] = {center + up + right, center + up - right, center - up + right,
                                           center - up - right};
-                SubmitQuad(g_BasicDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
+                SubmitQuad(s_DrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
             }
         }
     }
@@ -132,7 +132,7 @@ namespace AlchemyImpl
     void CFXBasicAppearance::FillTriangleGeometry()
     {
         const bool frameLookup = UsesParticleFrames();
-        Transform const viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        Transform const viewWorld = MultiplyTransforms(*g_DrawState.Camera->GetViewTransform(), m_NodeWorldXform);
         TextureFrame frame;
         LoadSpriteFrame(&frame);
         float u[3];
@@ -163,10 +163,10 @@ namespace AlchemyImpl
             for (int corner = 0; corner < 3; ++corner)
             {
                 const Vector& pos = corners[corner];
-                indices[corner] = g_BasicDrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u[2 - corner],
-                                                                  v[2 - corner]);
+                indices[corner] = s_DrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u[2 - corner],
+                                                             v[2 - corner]);
             }
-            g_BasicDrawContext.SubmitTriangleIndices(indices[2], indices[1], indices[0]);
+            s_DrawContext.SubmitTriangleIndices(indices[2], indices[1], indices[0]);
         }
     }
 

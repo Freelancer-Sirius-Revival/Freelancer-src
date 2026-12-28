@@ -55,6 +55,9 @@ struct TextureGroup
 
 class CTextureLibrary;
 
+// The group of a file without textures.
+constexpr int NO_TEXTURE_GROUP = -1;
+
 class CTextureLibrary final
     : public CAggregatedComponent<CTextureLibrary, ITextureLibrary2, IAggregateComponent>
 {

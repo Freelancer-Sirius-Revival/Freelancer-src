@@ -53,12 +53,12 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     {
         mesh->Release();
         NameKey archName = MakeNameKey(name);
-        ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
+        ArchetypeIndex handle = g_Services.Engine->CreateArchetypeHandle(&archName, meshFs);
         IVMeshPart* meshPart = nullptr;
-        if (g_Engine->QueryEngineComponent(handle, IID_IVMeshLibrary,
+        if (g_Services.Engine->QueryEngineComponent(handle, IID_IVMeshLibrary,
                                            reinterpret_cast<void**>(&meshPart)) < 0)
         {
-            g_Engine->ReleaseHandle(handle);
+            g_Services.Engine->ReleaseHandle(handle);
         }
         else
         {

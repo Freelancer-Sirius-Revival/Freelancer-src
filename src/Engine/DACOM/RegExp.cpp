@@ -621,8 +621,36 @@ namespace
     // A negative char would fail the range assertion of isalnum.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
-    // Tries alternatives in order and shortens repetitions when the rest does not match. A capture
-    // is set only when the rest of the pattern matches.
+    // Tries the alternatives of the pattern in order. branch is the first one.
+    bool RegMatchBranch(char* branch)
+    {
+        for (char* scan = branch; scan != nullptr && scan[0] == REG_OP_BRANCH; scan = RegNext(scan))
+        {
+            const char* const save = s_RegInput;
+            if (RegMatch(RegOperand(scan)))
+                return true;
+            s_RegInput = save;
+        }
+        return false;
+    }
+
+    // Repeats the operand of a "*" or "+" node as often as possible and takes repetitions back
+    // until the rest of the pattern matches.
+    bool RegMatchRepeat(char* node, char* next)
+    {
+        const char nextCh = next[0] == REG_OP_EXACTLY ? *RegOperand(next) : '\0';
+        const int minimum = node[0] == REG_OP_STAR ? 0 : 1;
+        const char* const save = s_RegInput;
+        for (int number = RegRepeat(RegOperand(node)); number >= minimum; --number)
+        {
+            s_RegInput = save + number;
+            if ((nextCh == '\0' || *s_RegInput == nextCh) && RegMatch(next))
+                return true;
+        }
+        return false;
+    }
+
+    // A capture is set only when the rest of the pattern matches.
     // Retail: 0x065b55f0
     bool RegMatch(char* program)
     {
@@ -706,42 +734,13 @@ namespace
             }
             else if (op == REG_OP_BRANCH)
             {
-                if (next[0] != REG_OP_BRANCH)
-                {
-                    next = RegOperand(scan); // only one alternative
-                }
-                else
-                {
-                    do
-                    {
-                        const char* save = s_RegInput;
-                        if (RegMatch(RegOperand(scan)))
-                            return true;
-                        s_RegInput = save;
-                        scan = RegNext(scan);
-                    } while (scan != nullptr && scan[0] == REG_OP_BRANCH);
-                    return false;
-                }
+                if (next[0] == REG_OP_BRANCH)
+                    return RegMatchBranch(scan);
+                next = RegOperand(scan); // only one alternative
             }
             else if (op == REG_OP_STAR || op == REG_OP_PLUS)
             {
-                char nextCh = '\0';
-                if (next[0] == REG_OP_EXACTLY)
-                    nextCh = *RegOperand(next);
-                const int minimum = op == REG_OP_STAR ? 0 : 1;
-                const char* save = s_RegInput;
-                int number = RegRepeat(RegOperand(scan));
-                while (number >= minimum)
-                {
-                    if (nextCh == '\0' || *s_RegInput == nextCh)
-                    {
-                        if (RegMatch(next))
-                            return true;
-                    }
-                    --number;
-                    s_RegInput = save + number;
-                }
-                return false;
+                return RegMatchRepeat(scan, next);
             }
             else if (op == REG_OP_END)
             {
@@ -831,7 +830,7 @@ namespace
     {
     public:
         // Retail: 0x065b5a30
-        CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr) {}
+        CRegExp() = default;
 
         // Retail: 0x065b5a50
         ~CRegExp()
@@ -937,10 +936,10 @@ namespace
             m_CaptureBuffer = nullptr;
         }
 
-        char* m_CaptureBuffer;
-        RegexpProgram* m_Program;
-        int m_MatchResult;         // set by Search
-        const char* m_Subject;
+        char* m_CaptureBuffer = nullptr;
+        RegexpProgram* m_Program = nullptr;
+        int m_MatchResult = 0;     // set by Search
+        const char* m_Subject = nullptr;
     };
 } // namespace
 

@@ -9,11 +9,9 @@
 #include "LuaProfile/LuaProfile.h"
 #include "System/System.h"
 
-#include <new>
+#include <list>
 #include <stddef.h>
-#include <stdint.h>
 #include <string.h>
-
 
 // Constants local to this file.
 namespace
@@ -38,19 +36,18 @@ struct ISystemComponent : IDAComponent
 
 // A component. Object, SystemComponent and Aggregate hold no reference; Inner keeps the component
 // alive.
-struct ComponentNode
+struct SystemComponentEntry
 {
-    ComponentNode* Next;
-    IDAComponent* Inner;
-    IDAComponent* Object;
-    ISystemComponent* SystemComponent;
-    IAggregateComponent* Aggregate;
+    IDAComponent* Inner = nullptr;
+    IDAComponent* Object = nullptr;
+    ISystemComponent* SystemComponent = nullptr;
+    IAggregateComponent* Aggregate = nullptr;
 };
 
 class CSystemContainer final : public CAggregatedComponent<CSystemContainer, ISystemContainer>
 {
 public:
-    CSystemContainer();
+    CSystemContainer() = default;
     ~CSystemContainer();
 
     // ISystemContainer, also as IAggregateComponent and as ISystemComponent.
@@ -65,15 +62,13 @@ public:
     Genresult DACOM_API UnloadSystemComponents() override;
     Genresult DACOM_API AddComponent(ComponentDesc* desc) override;
 
-    // Appends the node to the component list and probes its system and aggregate faces.
-    void LinkAndProbeNode(ComponentNode* node);
-
 private:
     void LoadComponentLine(char* line);
+    // Creates the component of desc and adds it to the list. Changes Outer and InnerOut of desc.
+    Genresult CreateComponent(AggregatedComponentDesc* desc);
 
-    ComponentNode* m_Head;
-    ComponentNode* m_Tail;
-    bool m_Loaded;
+    std::list<SystemComponentEntry> m_Components;
+    bool m_Loaded = false;
 };
 
 class CSystemContainerFactory final : public CComponentFactoryOf<CSystemContainer, ISystemContainer>
@@ -88,35 +83,28 @@ public:
 ICOManager* g_Dacom = nullptr;
 HMODULE g_Module = nullptr;
 
-// Helpers local to this file.
-namespace
+Genresult CSystemContainer::CreateComponent(AggregatedComponentDesc* desc)
 {
-    void ReleaseNodeInner(ComponentNode* node)
+    SystemComponentEntry entry;
+    desc->Outer = static_cast<ISystemContainer*>(this);
+    desc->InnerOut = &entry.Inner;
+    const Genresult result = g_Dacom->CreateInstance(desc, reinterpret_cast<void**>(&entry.Object));
+    if (result != GR_OK)
     {
-        if (node->Inner != nullptr)
-        {
-            node->Inner->Release();
-            node->Inner = nullptr;
-        }
+        if (entry.Inner != nullptr)
+            entry.Inner->Release();
+        return result;
     }
 
-} // namespace
-
-void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
-{
-    if (m_Tail != nullptr)
-        m_Tail->Next = node;
-    else
-        m_Head = node;
-    m_Tail = node;
-
-    if (node->Inner->QueryInterface(IID_ISystemComponent,
-                                    reinterpret_cast<void**>(&node->SystemComponent)) == GR_OK)
-        node->SystemComponent->Release();
-
-    if (node->Inner->QueryInterface(IID_IAggregateComponent,
-                                    reinterpret_cast<void**>(&node->Aggregate)) == GR_OK)
-        node->Aggregate->Release();
+    m_Components.push_back(entry);
+    SystemComponentEntry& added = m_Components.back();
+    if (added.Inner->QueryInterface(IID_ISystemComponent,
+                                    reinterpret_cast<void**>(&added.SystemComponent)) == GR_OK)
+        added.SystemComponent->Release();
+    if (added.Inner->QueryInterface(IID_IAggregateComponent,
+                                    reinterpret_cast<void**>(&added.Aggregate)) == GR_OK)
+        added.Aggregate->Release();
+    return GR_OK;
 }
 
 IDAComponent* CSystemContainer::FindInterface(const char* iid)
@@ -132,20 +120,12 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
     if (CAggregatedComponent::NonDelegatingQueryInterface(iid, out) == GR_OK)
         return GR_OK;
 
-    ComponentNode const* node = m_Head;
-    while (node != nullptr)
+    for (const SystemComponentEntry& entry : m_Components)
     {
-        Genresult result = node->Inner->QueryInterface(iid, out);
-        if (result == GR_OK)
-            return result;
-        node = node->Next;
+        if (entry.Inner->QueryInterface(iid, out) == GR_OK)
+            return GR_OK;
     }
     return GR_INTERFACE_UNSUPPORTED;
-}
-
-CSystemContainer::CSystemContainer()
-    : m_Head(nullptr), m_Tail(nullptr), m_Loaded(false)
-{
 }
 
 // Retail: 0x06f11130
@@ -160,48 +140,37 @@ CSystemContainer::~CSystemContainer()
 Genresult DACOM_API CSystemContainer::Initialize()
 {
     Genresult result = GR_OK;
-    ComponentNode* previous = nullptr;
-    ComponentNode* node = m_Head;
-    while (node != nullptr)
+    std::list<SystemComponentEntry>::iterator it = m_Components.begin();
+    while (it != m_Components.end())
     {
-        if (node->Aggregate != nullptr)
+        if (it->Aggregate != nullptr)
         {
-            result = node->Aggregate->Initialize();
+            result = it->Aggregate->Initialize();
             if (result != GR_OK)
             {
-                if (previous != nullptr)
-                    previous->Next = node->Next;
-                else
-                    m_Head = node->Next;
-                if (node == m_Tail)
-                    m_Tail = previous;
-                ReleaseNodeInner(node);
-                delete node;
+                IDAComponent* const failed = it->Inner;
+                m_Components.erase(it);
+                failed->Release();
                 if (HasOuter())
                     return result;
-                node = m_Head;
-                previous = nullptr;
+                it = m_Components.begin();
                 continue;
             }
         }
-        previous = node;
-        node = node->Next;
+        ++it;
     }
     return result;
 }
 
-// Returns the result of the last component. Without components it is not a valid result.
+// Returns the result of the last component with an ISystemComponent, GR_OK without one.
 // Retail: 0x06f115e0
 Genresult DACOM_API CSystemContainer::Shutdown()
 {
-    Genresult result = (Genresult)((intptr_t)(static_cast<ISystemContainer*>(this)));
-    ComponentNode const* node = m_Head;
-    while (node != nullptr)
+    Genresult result = GR_OK;
+    for (const SystemComponentEntry& entry : m_Components)
     {
-        result = (Genresult)((intptr_t)node->SystemComponent);
-        if (node->SystemComponent != nullptr)
-            result = node->SystemComponent->Shutdown();
-        node = node->Next;
+        if (entry.SystemComponent != nullptr)
+            result = entry.SystemComponent->Shutdown();
     }
     return result;
 }
@@ -228,13 +197,7 @@ void CSystemContainer::LoadComponentLine(char* line)
         } while (*extra == ' ' || *extra == '\t');
     }
 
-    ComponentNode* node = new ComponentNode;
-    node->Inner = nullptr;
-    node->Next = nullptr;
-
     desc.InterfaceName = name;
-    desc.Outer = static_cast<ISystemContainer*>(this);
-    desc.InnerOut = &node->Inner;
     desc.Value = extra;
 
     char* token = strchr(name, ' ');
@@ -244,19 +207,7 @@ void CSystemContainer::LoadComponentLine(char* line)
     if (token != nullptr)
         *token = '\0';
 
-    const char* status = nullptr;
-    if (g_Dacom->CreateInstance(&desc,
-                               reinterpret_cast<void**>(&node->Object)) != GR_OK)
-    {
-        status = STATUS_FAILED_TEXT;
-        ReleaseNodeInner(node);
-        delete node;
-    }
-    else
-    {
-        status = STATUS_OK_TEXT;
-        LinkAndProbeNode(node);
-    }
+    const char* const status = CreateComponent(&desc) == GR_OK ? STATUS_OK_TEXT : STATUS_FAILED_TEXT;
 
     char scratch[FDUMP_SCRATCH_SIZE];
     g_Fdump((int)FDUMP_NOTICE, FDUMP_PREFIX, __FILE__, __LINE__,
@@ -295,15 +246,11 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 // Retail: 0x06f11190
 Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
 {
-    while (m_Head != nullptr)
+    while (!m_Components.empty())
     {
-        ComponentNode* node = m_Head;
-        ComponentNode* next = node->Next;
-        ReleaseNodeInner(node);
-        delete node;
-        m_Head = next;
+        m_Components.front().Inner->Release();
+        m_Components.pop_front();
     }
-    m_Tail = nullptr;
     m_Loaded = false;
     return GR_OK;
 }
@@ -318,25 +265,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
     IDAComponent* savedOuter = systemDesc->Outer;
     IDAComponent** savedInnerOut = systemDesc->InnerOut;
 
-    ComponentNode* node = new (std::nothrow) ComponentNode;
-    if (node == nullptr)
-        return GR_OUT_OF_MEMORY;
-    node->Inner = nullptr;
-    node->Next = nullptr;
-
-    systemDesc->Outer = static_cast<ISystemContainer*>(this);
-    systemDesc->InnerOut = &node->Inner;
-    Genresult result = g_Dacom->CreateInstance(desc, reinterpret_cast<void**>(&node->Object));
-    if (result != GR_OK)
-    {
-        systemDesc->Outer = savedOuter;
-        systemDesc->InnerOut = savedInnerOut;
-        ReleaseNodeInner(node);
-        delete node;
-        return result;
-    }
-
-    LinkAndProbeNode(node);
+    const Genresult result = CreateComponent(systemDesc);
     systemDesc->Outer = savedOuter;
     systemDesc->InnerOut = savedInnerOut;
     return result;

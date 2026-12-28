@@ -9,6 +9,8 @@
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 
+#include <memory>
+
 class CFVMeshPart;
 
 class CFVMeshPartMesh : public IMeshRead
@@ -17,7 +19,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -43,7 +45,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -58,7 +60,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -78,7 +80,7 @@ public:
     void IncrementUseCount() { m_UseCount += 1; }
     void DecrementUseCount() { m_UseCount -= 1; }
     VmeshData* GetData() const { return m_Data; }
-    const VmeshRef* Ref() const { return m_Ref; }
+    const VmeshRef* Ref() const { return m_Ref.get(); }
     const RpVertexSrcDesc* VertexDesc() const { return &m_VertexDesc; }
 
     bool HasSelection() const { return m_Cursor >= 0; }
@@ -97,8 +99,8 @@ private:
     int m_UseCount;               // number of instances
     VmeshData* m_Data;
     VmeshDataID m_DataID;
-    VmeshRef* m_Ref;             // owned
-    RpVertexSrcDesc m_VertexDesc;
+    std::unique_ptr<VmeshRef> m_Ref;
+    RpVertexSrcDesc m_VertexDesc = {};
 
 public:
     CFVMeshPart();

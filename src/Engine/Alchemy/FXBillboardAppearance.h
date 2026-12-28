@@ -38,7 +38,6 @@ namespace AlchemyImpl
         // is not animated.
         INestedSingleRamp* CAppearanceRampDescriptor::*CommonFrameRamp;
         AppearancePool* Pool;
-        AlDrawContext* DrawContext;
         // The list the node is queued on with the material batcher; BATCH_LIST_NONE for a class
         // that always draws at once.
         AppearanceBatchList BatchList;
@@ -140,6 +139,9 @@ namespace AlchemyImpl
         // True when a frame change requires new UVs, including the triangle lookup table.
         bool UpdateParticleFrame(INestedSingleRamp* ramp, float lifeShare, int& lastIndex, TextureFrame* frame);
         unsigned long ParticleDiffuse(float lifeShare, float alpha) const;
+
+        // The nodes draw one after the other.
+        static AlDrawContext s_DrawContext;
 
     private:
         void UpdateTexture(float dt);

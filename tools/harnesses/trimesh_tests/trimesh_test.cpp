@@ -666,7 +666,7 @@ namespace
             Log("missing original group or positions\n");
             return false;
         }
-        const auto* first = groups.front();
+        const auto* first = groups.front().get();
         const auto* vertices = first->Vertices;
         if (mesh->AddFaceGroup(PRIMITIVE_TRIANGLE_LIST) != 0)
         {
@@ -713,7 +713,7 @@ namespace
             return false;
         }
         if (mesh->RemoveFaceGroup(group) != 0 || groups.size() != (size_t)group ||
-            groups.front() != first || first->Vertices != vertices || FirstPositions(mesh) != original)
+            groups.front().get() != first || first->Vertices != vertices || FirstPositions(mesh) != original)
         {
             Log("removing the edited group failed or changed the first group's positions\n");
             return false;

@@ -834,7 +834,6 @@ namespace AlchemyImpl
         if (m_Track == nullptr)
         {
             m_Track = std::make_unique<Track>();
-            m_Track->m_LoopType = 0;
         }
     }
 

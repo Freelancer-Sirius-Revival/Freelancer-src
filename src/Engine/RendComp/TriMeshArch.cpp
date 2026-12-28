@@ -4,7 +4,9 @@
 
 #include "TriMeshArch.h"
 #include "ReadFile/UtfNode.h"
+#include "Decomp/TextBuffer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -22,39 +24,33 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. The
-    // caller owns the array. False leaves the outputs unchanged.
-    template<typename ElementType>
-    bool TriMeshReadLeaf(IFileSystem* file, const char* name, unsigned long elementBytes,
-                         ElementType** outData, unsigned long* outCount)
+    // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. Null,
+    // with outCount unchanged, when the file does not exist or cannot be read.
+    template<typename ValueType>
+    std::unique_ptr<ValueType[]> TriMeshReadLeaf(IFileSystem* file, const char* name, unsigned long elementBytes,
+                                                 unsigned long* outCount)
     {
         FileSystemDesc desc;
         desc.Init(name, "FileSystem");
         const int handle = file->OpenByDesc(&desc);
         if (handle == (int)NO_FILE_HANDLE)
-            return false;
+            return nullptr;
         const unsigned long count = file->GetSize((unsigned long)handle, 0) / elementBytes;
-        const unsigned long length = count * (elementBytes / sizeof(ElementType));
-        ElementType* data = new ElementType[length];
+        const unsigned long length = count * (elementBytes / sizeof(ValueType));
+        std::unique_ptr<ValueType[]> data(new ValueType[length]);
         unsigned long readCount = 0;
-        const bool read = file->Read((unsigned long)handle, data, length * sizeof(ElementType),
-                                     &readCount, 0) != 0;
-        if (read)
-        {
-            *outData = data;
+        if (file->Read((unsigned long)handle, data.get(), length * sizeof(ValueType), &readCount, 0) != 0)
             *outCount = count;
-        }
         else
-            delete[] data;
+            data.reset();
         file->CloseFile((unsigned long)handle);
-        return read;
+        return data;
     }
 
     template<typename ElementType>
-    bool TriMeshReadArray(IFileSystem* file, const char* name, unsigned long* outCount,
-                          ElementType** outData)
+    std::unique_ptr<ElementType[]> TriMeshReadArray(IFileSystem* file, const char* name, unsigned long* outCount)
     {
-        return TriMeshReadLeaf(file, name, sizeof(ElementType), outData, outCount);
+        return TriMeshReadLeaf<ElementType>(file, name, sizeof(ElementType), outCount);
     }
 } // namespace
 
@@ -69,10 +65,6 @@ CTriMeshArch::CTriMeshArch()
     , m_Pipeline(nullptr)
     , m_VBManager(nullptr)
 {
-    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
-    for (int index = 0; index < MESH_LOCK_COUNT; ++index)
-        m_Locked[index] = nullptr;
-    std::memset(&Vertices, 0, sizeof(Vertices));
     m_Name[0] = '\0';
     ResetMesh();
 }
@@ -99,14 +91,10 @@ int CTriMeshArch::Reset()
         m_Box[index] = 0.0f;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = NO_BOUNDING_SPHERE;
-    for (TriMeshGroup* group : m_Groups)
-        delete group;
     m_Groups.clear();
     m_Cursor = 0;
     TriMeshDescFree(&Vertices);
-    delete[] m_UVAnim.Lookup;
-    delete[] m_UVAnim.Frames;
-    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
+    m_UVAnim = TriMeshUVAnim();
     m_Flags = 0;
     m_Editing = false;
     return 0;
@@ -199,10 +187,8 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     if (arch->m_MaterialLibrary == nullptr)
         return -1;
     bool failed = false;
-    std::vector<TriMeshGroup*> buckets[TRI_BUCKET_COUNT];
-    for (size_t index = 0; index < arch->m_Groups.size(); ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : arch->m_Groups)
     {
-        TriMeshGroup* group = arch->m_Groups[index];
         IMaterial* previous = group->Material;
         if (previous != nullptr)
             previous->AddRef();
@@ -244,16 +230,12 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
             else
                 group->Bucket = TRI_BUCKET_OPAQUE;
         }
-        buckets[group->Bucket].push_back(group);
         if (previous != nullptr)
             previous->Release();
     }
-    arch->m_Groups.clear();
-    for (int bucket = 0; bucket < TRI_BUCKET_COUNT; ++bucket)
-    {
-        for (size_t index = 0; index < buckets[bucket].size(); ++index)
-            arch->m_Groups.push_back(buckets[bucket][index]);
-    }
+    std::stable_sort(arch->m_Groups.begin(), arch->m_Groups.end(),
+                     [](const std::unique_ptr<TriMeshGroup>& first, const std::unique_ptr<TriMeshGroup>& second)
+                     { return first->Bucket < second->Bucket; });
     return failed ? -1 : 0;
 }
 
@@ -279,8 +261,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
         *out = 0;
         return 0;
     }
-    TriMeshGroup const* first = m_Owner->m_Groups.data()[0];
-    *out = (int)first->IndexCount;
+    *out = (int)m_Owner->m_Groups.front()->IndexCount;
     return 0;
 }
 
@@ -290,10 +271,10 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 {
     if (m_Owner->m_Groups.empty())
         return -1;
-    TriMeshGroup const* first = m_Owner->m_Groups.data()[0];
+    TriMeshGroup const* first = m_Owner->m_Groups.front().get();
     if ((unsigned long)count != first->IndexCount)
         return -1;
-    std::memcpy(*dest, first->Indices, (unsigned long)count * sizeof(unsigned short));
+    std::memcpy(*dest, first->Indices.get(), (unsigned long)count * sizeof(unsigned short));
     return 0;
 }
 
@@ -361,12 +342,12 @@ int DACOM_API CTriMeshArch::AddFaceGroup(unsigned int primitiveType)
 {
     if (!CursorAtEnd())
         return -1;
-    TriMeshGroup* group = new TriMeshGroup;
+    std::unique_ptr<TriMeshGroup> group = std::make_unique<TriMeshGroup>();
     group->Type = primitiveType;
     group->SharedVertices = &Vertices;
     group->Vertices = TriMeshDescNew();
     group->Vertices->Flags = RP_VERTEX_SRC_INDEXED;
-    m_Groups.push_back(group);
+    m_Groups.push_back(std::move(group));
     m_Cursor = m_Groups.size();
     return 0;
 }
@@ -377,7 +358,6 @@ int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
     m_Cursor = m_Groups.size();
     if (index < 0 || (size_t)index >= m_Groups.size())
         return -1;
-    delete m_Groups[index];
     m_Groups.erase(m_Groups.begin() + index);
     m_Cursor = m_Groups.size();
     return 0;
@@ -398,7 +378,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor].get();
     if (group->MaterialCRC == 0)
     {
         *out = nullptr;
@@ -417,7 +397,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (group->Material != nullptr)
         group->Material->Release();
     group->Material = material;
@@ -535,13 +515,13 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(MeshChannel channel, MeshStreamView
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     const unsigned long bits = (unsigned long)channel;
     if (!group->HasChannels(bits))
         return -1;
     if (bits == MESH_CHANNEL_EDGE_ANGLES)
     {
-        *out = {group->EdgeAngles, sizeof(float), sizeof(float), group->EdgeCount >> 1};
+        *out = {group->EdgeAngles.get(), sizeof(float), sizeof(float), group->EdgeCount >> 1};
         return 0;
     }
     const RpVertexStream* stream = (bits == MESH_CHANNEL_EDGE_INDICES)
@@ -593,7 +573,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(MeshChannel channel, const MeshStre
         return -1;
     if (!m_Editing)
         return -1;
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     const unsigned long bits = (unsigned long)channel;
     if (ExtraStreamIndex(bits) >= 0 && group->ExtraStreams == nullptr)
         group->AllocateExtraStreams();
@@ -634,17 +614,17 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(MeshChannel channel, MeshIndexVi
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor].get();
     const unsigned long bits = (unsigned long)channel;
     if (bits == MESH_CHANNEL_EDGE_INDICES)
     {
-        *out = {group->EdgeIndices, group->EdgeCount};
+        *out = {group->EdgeIndices.get(), group->EdgeCount};
         return 0;
     }
     const int slot = TriMeshLockedSlot(bits);
     if (slot < 0)
         return -1;
-    out->Data = m_Locked[slot];
+    out->Data = m_Locked[slot].get();
     out->Count = bits == MESH_CHANNEL_EDGE_ANGLES ? group->EdgeCount >> 1 : group->IndexCount;
     return 0;
 }
@@ -660,7 +640,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(MeshChannel channel, const unsig
     const unsigned long bits = (unsigned long)channel;
     if ((m_LockedMask & bits) == 0)
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor].get();
     if ((unsigned long)count != group->IndexCount)
         return -1;
     if (bits == MESH_CHANNEL_EDGE_INDICES || bits == MESH_CHANNEL_EDGE_ANGLES)
@@ -668,7 +648,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(MeshChannel channel, const unsig
     const int slot = TriMeshLockedSlot(bits);
     if (slot < 0)
         return -1;
-    std::memcpy(m_Locked[slot], indices, (unsigned long)count * sizeof(unsigned short));
+    std::memcpy(m_Locked[slot].get(), indices, (unsigned long)count * sizeof(unsigned short));
     return 0;
 }
 
@@ -677,7 +657,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(MeshIndexSelector selector, u
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor].get();
     if (selector == MESH_INDICES_FACE)
     {
         *out = group->IndexCount;
@@ -705,11 +685,10 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(MeshIndexSelector selector, i
         return -1;
     PrivatizeCursorGroup();
     m_Groups[m_Cursor]->SetEdges(0, nullptr, nullptr);
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (group->IndexCount != (unsigned long)count)
     {
-        delete[] group->Indices;
-        group->Indices = new unsigned short[(unsigned long)count];
+        group->Indices.reset(new unsigned short[(unsigned long)count]);
         group->IndexCount = (unsigned long)count;
     }
     return 0;
@@ -727,7 +706,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
         return -1;
     int result = -1;
     PrivatizeCursorGroup();
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     RpVertexSrcDesc* desc = group->Vertices;
     for (int kind = 0; kind < STREAM_COUNT; ++kind)
     {
@@ -774,7 +753,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
         return -1;
     int result = -1;
     PrivatizeCursorGroup();
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     RpVertexSrcDesc* desc = group->Vertices;
     for (int kind = 0; kind < STREAM_COUNT; ++kind)
     {
@@ -796,8 +775,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     }
     if ((flags & MESH_CHANNEL_EDGE_INDICES) != 0)
     {
-        delete[] group->EdgeIndices;
-        group->EdgeIndices = nullptr;
+        group->EdgeIndices.reset();
         if (group->EdgeAngles == nullptr)
             group->EdgeCount = 0;
         result = 0;
@@ -805,8 +783,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     if ((flags & MESH_CHANNEL_EDGE_ANGLES) == 0)
         return result;
 
-    delete[] group->EdgeAngles;
-    group->EdgeAngles = nullptr;
+    group->EdgeAngles.reset();
     if (group->EdgeIndices == nullptr)
         group->EdgeCount = 0;
     result = 0;
@@ -819,12 +796,12 @@ namespace
     void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
                                   RpVertexStream* stream)
     {
-        unsigned long* indices = nullptr;
         unsigned long count = 0;
-        if (TriMeshReadArray(file, name, &count, &indices))
+        std::unique_ptr<unsigned long[]> indices = TriMeshReadArray<unsigned long>(file, name, &count);
+        if (indices != nullptr)
         {
             desc->SrcCount = count;
-            stream->IndexArray = indices;
+            stream->IndexArray = indices.release();
         }
     }
 
@@ -852,16 +829,13 @@ void CTriMeshArch::LoadGeometry(IFileSystem* file)
         const VertexStreamKind kind = (VertexStreamKind)index;
         const VertexStreamInfo& info = VERTEX_STREAMS[kind];
         RpVertexStream& stream = StreamOf(Vertices, kind);
-        unsigned char* pool = nullptr;
-        unsigned long count = 0;
-        if (TriMeshReadLeaf(file, info.PoolLeaf, info.ElementBytes, &pool, &count))
-            stream.Count = count;
+        unsigned long count = stream.Count;
+        std::unique_ptr<unsigned char[]> pool =
+            TriMeshReadLeaf<unsigned char>(file, info.PoolLeaf, info.ElementBytes, &count);
+        stream.Count = count;
         if (kind != STREAM_POSITION && stream.Count == 0)
-        {
-            delete[] pool;
             continue;
-        }
-        stream.Base = pool;
+        stream.Base = pool.release();
         stream.Stride = info.ElementBytes;
         stream.ByteSize = info.ElementBytes;
         Vertices.SrcFvf = (Vertices.SrcFvf & ~info.FvfClear) | info.FvfSet;
@@ -874,12 +848,12 @@ void CTriMeshArch::LoadGeometry(IFileSystem* file)
 // Without the animation when a frame or a texture coordinate is missing.
 void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
 {
-    TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
+    m_UVAnim.Lookup = TriMeshReadArray<long>(file, "UV0_anim_lookup", &m_UVAnim.LookupCount);
     if (m_UVAnim.LookupCount == 0)
         return;
     ReadUtfValue(file, "UV0_frame_count", &m_UVAnim.FrameCount);
     unsigned long frameEntries = 0;
-    TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
+    m_UVAnim.Frames = TriMeshReadLeaf<float>(file, "UV0_anim", 2 * sizeof(float), &frameEntries);
     ReadUtfValue(file, "UV0_fps", &m_UVAnim.Fps);
     ReadUtfValue(file, "UV0_interpolate", &m_UVAnim.Interpolate);
     m_UVAnim.Period = (float)(
@@ -902,9 +876,7 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
     file->GetFileSysPath(path, sizeof(path) - 1);
     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s: UV0_anim does not fit the mesh and is skipped\n",
             __FILE__, __LINE__, path);
-    delete[] m_UVAnim.Lookup;
-    delete[] m_UVAnim.Frames;
-    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
+    m_UVAnim = TriMeshUVAnim();
 }
 
 // With tristrips 0, triangle strips become lists.
@@ -916,11 +888,11 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
 
     for (unsigned long index = 0; index < groupCount; ++index)
     {
-        char groupName[0x2000];
-        _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
+        char groupName[0x20];
+        FormatToBuffer(groupName, "Group%d", (int)index);
         if (file->OpenNode(groupName) == 0)
             continue;
-        TriMeshGroup* group = new TriMeshGroup;
+        std::unique_ptr<TriMeshGroup> group = std::make_unique<TriMeshGroup>();
         char materialName[0x40];
         if (!ReadUtfText(file, "Material_name", materialName, sizeof(materialName)))
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "No Material_name found");
@@ -929,7 +901,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
             _strlwr(materialName);
             group->MaterialCRC = DACOM_CRC::GetCRC32(materialName);
         }
-        TriMeshReadArray(file, "Tristrip_indices", &group->IndexCount, &group->Indices);
+        group->Indices = TriMeshReadArray<unsigned short>(file, "Tristrip_indices", &group->IndexCount);
         if (group->Indices != nullptr)
         {
             group->Type = D3DPT_TRIANGLESTRIP;
@@ -939,15 +911,15 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
         else
         {
             group->Type = D3DPT_TRIANGLELIST;
-            TriMeshReadArray(file, "Face_indices", &group->IndexCount, &group->Indices);
+            group->Indices = TriMeshReadArray<unsigned short>(file, "Face_indices", &group->IndexCount);
         }
-        TriMeshReadArray(file, "Edge_indices", &group->EdgeCount, &group->EdgeIndices);
+        group->EdgeIndices = TriMeshReadArray<unsigned short>(file, "Edge_indices", &group->EdgeCount);
         unsigned long angleCount = 0;
-        TriMeshReadArray(file, "Edge_angles", &angleCount, &group->EdgeAngles);
+        group->EdgeAngles = TriMeshReadArray<float>(file, "Edge_angles", &angleCount);
         group->Rebase();
         group->Vertices = &Vertices;
         group->SharedVertices = group->Vertices;
-        m_Groups.push_back(group);
+        m_Groups.push_back(std::move(group));
         m_Cursor = m_Groups.size();
         file->OpenNode("..");
     }
@@ -993,9 +965,9 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
     CTriMeshArch* copy = new CTriMeshArch();
     *out = copy;
     TriMeshDescCopy(&Vertices, &copy->Vertices);
-    for (const TriMeshGroup* source : m_Groups)
+    for (const std::unique_ptr<TriMeshGroup>& source : m_Groups)
     {
-        TriMeshGroup* group = TriMeshGroupCopy(source);
+        std::unique_ptr<TriMeshGroup> group = TriMeshGroupCopy(source.get());
         if (group->Vertices == group->SharedVertices)
         {
             group->Vertices = &copy->Vertices;
@@ -1003,7 +975,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
         }
         else
             group->SharedVertices = &copy->Vertices;
-        copy->m_Groups.push_back(group);
+        copy->m_Groups.push_back(std::move(group));
     }
     copy->m_Flags = m_Flags;
     copy->m_Center = m_Center;
@@ -1020,14 +992,14 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
 // Retail: 0x06c25e30
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (ExtraStreamIndex(channel) >= 0 && group->ExtraStreams == nullptr)
         group->AllocateExtraStreams();
     const RpVertexStream* stream = group->ChannelStream(channel);
     if (stream == nullptr || stream->IndexArray == nullptr)
         return -1;
-    unsigned short* copy = new unsigned short[group->IndexCount];
-    m_Locked[TriMeshLockedSlot(channel)] = copy;
+    std::unique_ptr<unsigned short[]>& copy = m_Locked[TriMeshLockedSlot(channel)];
+    copy.reset(new unsigned short[group->IndexCount]);
     const unsigned long* base = stream->IndexArray + group->MinIndex;
     for (unsigned long index = 0; index < group->IndexCount; ++index)
         copy[index] = (unsigned short)(base[group->Indices[index]]);
@@ -1038,11 +1010,11 @@ int CTriMeshArch::LockChannel(unsigned long channel)
 // Retail: 0x06c26000
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
-    TriMeshGroup* group = m_Groups[m_Cursor];
+    TriMeshGroup* group = m_Groups[m_Cursor].get();
     RpVertexStream const* stream = group->ChannelStream(channel);
     if (stream == nullptr)
         return -1;
-    unsigned short*& slot = m_Locked[TriMeshLockedSlot(channel)];
+    std::unique_ptr<unsigned short[]>& slot = m_Locked[TriMeshLockedSlot(channel)];
     if (m_Editing)
     {
         group->MinIndex = 0;
@@ -1051,19 +1023,18 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
             dest[group->Indices[index]] = slot[index];
         group->Rebase();
     }
-    delete[] slot;
-    slot = nullptr;
+    slot.reset();
     return 0;
 }
 
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
-    TriMeshGroup const* group = m_Groups[m_Cursor];
+    TriMeshGroup const* group = m_Groups[m_Cursor].get();
     if (group->EdgeAngles == nullptr)
         return -1;
     const int count = (int)(group->EdgeCount >> 1);
-    m_Locked[MESH_LOCK_EDGE_ANGLES] = new unsigned short[(unsigned long)count];
+    m_Locked[MESH_LOCK_EDGE_ANGLES].reset(new unsigned short[(unsigned long)count]);
     for (int index = 0; index < count; ++index)
         m_Locked[MESH_LOCK_EDGE_ANGLES][index] = (unsigned short)index;
     return 0;
@@ -1072,8 +1043,7 @@ int CTriMeshArch::LockEdgeAngles()
 // Retail: 0x06c26200
 int CTriMeshArch::UnlockEdgeAngles()
 {
-    delete[] m_Locked[MESH_LOCK_EDGE_ANGLES];
-    m_Locked[MESH_LOCK_EDGE_ANGLES] = nullptr;
+    m_Locked[MESH_LOCK_EDGE_ANGLES].reset();
     return 0;
 }
 
@@ -1081,9 +1051,8 @@ int CTriMeshArch::UnlockEdgeAngles()
 int CTriMeshArch::TriangleCount()
 {
     unsigned long total = 0;
-    for (size_t index = 0; index < m_Groups.size(); ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : m_Groups)
     {
-        const TriMeshGroup* group = m_Groups[index];
         if (group->Type == D3DPT_TRIANGLESTRIP)
             total += group->IndexCount - 2;
         else
@@ -1098,9 +1067,8 @@ int CTriMeshArch::VertexCount()
 {
     bool sharedCounted = false;
     unsigned long total = 0;
-    for (size_t index = 0; index < m_Groups.size(); ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : m_Groups)
     {
-        const TriMeshGroup* group = m_Groups[index];
         if (group->Vertices != group->SharedVertices)
             total += group->Vertices->SrcCount;
         else if (!sharedCounted)

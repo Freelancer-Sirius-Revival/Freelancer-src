@@ -173,12 +173,11 @@ int CTriMeshArch::ShareGroupVertices(bool all)
 {
     std::vector<TriMeshGroup*> shared(m_Groups.size());
     int sharedCount = 0;
-    for (size_t index = 0; index < m_Groups.size(); ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : m_Groups)
     {
-        TriMeshGroup* group = m_Groups[index];
         if (group->Vertices == group->SharedVertices)
         {
-            shared[sharedCount] = group;
+            shared[sharedCount] = group.get();
             sharedCount += 1;
         }
     }
@@ -224,15 +223,13 @@ namespace
 // Retail: 0x06c25140
 int CTriMeshArch::CompactVertices()
 {
-    TriMeshGroup** begin = m_Groups.data();
-    const size_t count = m_Groups.size();
-    TriMeshGroup const* first = begin[0];
+    TriMeshGroup* first = m_Groups[0].get();
     bool same = true;
     unsigned long sumVertices = 0;
     unsigned long sumElements[STREAM_COUNT] = {};
-    for (size_t index = 0; index < count; ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : m_Groups)
     {
-        const RpVertexSrcDesc* desc = begin[index]->Vertices;
+        const RpVertexSrcDesc* desc = group->Vertices;
         if (desc == &Vertices)
             return 0;
         if (first->Vertices->SrcFvf == desc->SrcFvf && first->Vertices->Flags == desc->Flags)
@@ -250,11 +247,11 @@ int CTriMeshArch::CompactVertices()
     TriMeshDescFree(&Vertices);
     if (!same)
         return 0;
-    if (count == 1)
+    if (m_Groups.size() == 1)
     {
-        Vertices = *begin[0]->Vertices;
-        delete begin[0]->Vertices;
-        begin[0]->Vertices = &Vertices;
+        Vertices = *first->Vertices;
+        delete first->Vertices;
+        first->Vertices = &Vertices;
         return 0;
     }
 
@@ -280,9 +277,8 @@ int CTriMeshArch::CompactVertices()
 
     unsigned long doneVertices = 0;
     unsigned long doneElements[STREAM_COUNT] = {};
-    for (size_t index = 0; index < count; ++index)
+    for (const std::unique_ptr<TriMeshGroup>& group : m_Groups)
     {
-        TriMeshGroup* group = begin[index];
         group->Unrebase();
         for (unsigned long corner = 0; corner < group->IndexCount; ++corner)
             group->Indices[corner] = (unsigned short)(

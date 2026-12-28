@@ -12,6 +12,7 @@
 #include "ReadFile/UtfNode.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -76,8 +77,8 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
     else
     {
         char message[8192];
-        std::sprintf(message, "Batched material references invalid super type (%s)\n",
-                     name);
+        FormatToBuffer(message, "Batched material references invalid super type (%s)\n",
+                       name);
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
               __FILE__, __LINE__,
               message);

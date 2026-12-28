@@ -4,6 +4,7 @@
 
 #include "Mgsdb.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 #include <winver.h>
@@ -102,11 +103,6 @@ namespace
 
 // ---- record set ----
 
-// Retail: 0x06d22810
-MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* owner) : Owner(owner)
-{
-}
-
 // Retail: 0x06d22851
 void MgsdbRecordSet::Insert(const char* name, const char* value)
 {
@@ -131,7 +127,7 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
     {
         if (_stricmp(Records[index].Name.c_str(), name) == 0)
         {
-            strncpy(out, Records[index].Value.c_str(), outSize);
+            CopyToBuffer(out, outSize, Records[index].Value.c_str());
             return true;
         }
     }
@@ -147,52 +143,20 @@ void MgsdbReplay(MgsdbRecordSet* target, const MgsdbRecordSet* source)
 
 // ---- object ----
 
-// Retail: 0x06d27d63
-MgsdbDatabase* MgsdbDatabase::Create()
-{
-    return new (std::nothrow) MgsdbDatabase();
-}
-
 // Retail: 0x06d25e9a
 MgsdbDatabase::MgsdbDatabase()
-    : m_Buffer(nullptr), m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0),
-      m_Records(nullptr), m_ErrorFlag(false), m_CPUSpeed(0), m_Ram(0), m_VideoRam(0)
+    : m_Cursor(nullptr), m_End(nullptr), m_LineStart(nullptr), m_Line(0), m_ErrorFlag(false),
+      m_CPUSpeed(0), m_Ram(0), m_VideoRam(0)
 {
     memset(&m_Ident, 0, sizeof(m_Ident));
     memset(&m_Caps, 0, sizeof(m_Caps));
 }
 
-// The sets of the detail map belong to the property sets.
-// Retail: 0x06d26172
-MgsdbDatabase::~MgsdbDatabase()
-{
-    delete m_Records;
-    for (std::map<std::string, MgsdbRecordSet*>::iterator it = m_PropertySets.begin();
-         it != m_PropertySets.end(); ++it)
-    {
-        delete it->second;
-    }
-}
-
-// Retail: 0x06d27da0
-void MgsdbDatabase::Destroy()
-{
-    delete this;
-}
-
-// Retail: 0x06d27ff0
-MgsdbRecordSet* MgsdbDatabase::GetRecords() const
-{
-    return m_Records;
-}
-
 // Retail: 0x06d22c93
 MgsdbRecordSet* MgsdbDatabase::FindPropertySet(const char* name)
 {
-    std::map<std::string, MgsdbRecordSet*>::iterator it = m_PropertySets.find(std::string(name));
-    if (it == m_PropertySets.end())
-        return nullptr;
-    return it->second;
+    const auto it = m_PropertySets.find(name);
+    return it != m_PropertySets.end() ? it->second.get() : nullptr;
 }
 
 // Retail: 0x06d28010
@@ -224,8 +188,6 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
                           const Rp9Caps8* caps, unsigned long ram, unsigned long videoRam,
                           unsigned long cpuSpeed)
 {
-    if (m_Records == nullptr)
-        m_Records = new (std::nothrow) MgsdbRecordSet(this);
     m_CPUSpeed = cpuSpeed;
     m_Ram = ram;
     m_VideoRam = videoRam;
@@ -239,13 +201,13 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
         const DWORD size = GetFileVersionInfoSizeA(m_Ident.Driver, &handle);
         if (size != 0)
         {
-            unsigned char* block = new unsigned char[size];
-            BOOL ok = GetFileVersionInfoA(m_Ident.Driver, handle, size, block);
+            std::vector<unsigned char> block(size);
+            BOOL ok = GetFileVersionInfoA(m_Ident.Driver, handle, size, block.data());
             if (ok != 0)
             {
                 void* fixed = nullptr;
                 UINT fixedSize = 0;
-                ok = VerQueryValueA(block, "\\", &fixed, &fixedSize);
+                ok = VerQueryValueA(block.data(), "\\", &fixed, &fixedSize);
                 if (ok != 0)
                 {
                     VS_FIXEDFILEINFO info;
@@ -254,7 +216,6 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
                     m_Ident.DriverVersion.LowPart = info.dwFileVersionLS;
                 }
             }
-            delete[] block;
         }
     }
 
@@ -266,24 +227,17 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
         return false;
     }
     const DWORD size = GetFileSize(file, nullptr);
-    m_Buffer = new char[size + BUFFER_SLACK];
+    std::vector<char> text(size + BUFFER_SLACK);
     DWORD read = 0;
-    ReadFile(file, m_Buffer, size, &read, nullptr);
+    ReadFile(file, text.data(), size, &read, nullptr);
     CloseHandle(file);
-    m_Buffer[size] = '\r';
-    m_Cursor = m_Buffer;
+    text[size] = '\r';
+    m_Cursor = text.data();
     m_LineStart = m_Cursor;
     m_Line = 1;
-    m_End = m_Buffer + size;
+    m_End = m_Cursor + size;
 
-    bool result = false;
-    if (ReadPropertySets() && ReadLeadingApplyToAll() && ReadVendorDevice() &&
-        ReadTrailingApplyToAll())
-    {
-        result = true;
-    }
-    delete[] m_Buffer;
-    return result;
+    return ReadPropertySets() && ReadLeadingApplyToAll() && ReadVendorDevice() && ReadTrailingApplyToAll();
 }
 
 // ---- scanner ----
@@ -330,7 +284,7 @@ void MgsdbDatabase::SetError(const char* message)
     }
     *dest = '\0';
     char text[0x100];
-    _snprintf(text, sizeof(text), "%s on line %d - '%s'", message, (int)m_Line, snippet);
+    FormatToBuffer(text, "%s on line %d - '%s'", message, (int)m_Line, snippet);
     m_Error = text;
     m_ErrorFlag = true;
 }
@@ -850,16 +804,16 @@ bool MgsdbDatabase::ReadPropertySets()
                 return false;
             const std::string name(quoted);
             SkipLine();
-            MgsdbRecordSet* set = new (std::nothrow) MgsdbRecordSet(this);
-            if (!ReadBlock(set))
+            std::unique_ptr<MgsdbRecordSet> set = std::make_unique<MgsdbRecordSet>();
+            if (!ReadBlock(set.get()))
             {
-                DeletePropertySet(set);
+                RemoveDetailSet(set.get());
                 return false;
             }
             // A repeated definition replaces the set.
-            MgsdbRecordSet*& slot = m_PropertySets[name];
-            DeletePropertySet(slot);
-            slot = set;
+            std::unique_ptr<MgsdbRecordSet>& slot = m_PropertySets[name];
+            RemoveDetailSet(slot.get());
+            slot = std::move(set);
         }
         else if (Match("vendor") || Match("applytoall"))
         {
@@ -871,8 +825,7 @@ bool MgsdbDatabase::ReadPropertySets()
     }
 }
 
-// Also removes the set from the detail map.
-void MgsdbDatabase::DeletePropertySet(MgsdbRecordSet* set)
+void MgsdbDatabase::RemoveDetailSet(const MgsdbRecordSet* set)
 {
     std::map<std::string, MgsdbRecordSet*>::iterator it = m_DetailSets.begin();
     while (it != m_DetailSets.end())
@@ -882,7 +835,6 @@ void MgsdbDatabase::DeletePropertySet(MgsdbRecordSet* set)
         else
             ++it;
     }
-    delete set;
 }
 
 // Reads the "applytoall" blocks before the first vendor.
@@ -894,7 +846,7 @@ bool MgsdbDatabase::ReadLeadingApplyToAll()
         if (Match("applytoall"))
         {
             SkipLine();
-            if (!ReadBlock(m_Records))
+            if (!ReadBlock(&m_Records))
                 return false;
         }
         else if (Match("vendor"))
@@ -958,7 +910,7 @@ bool MgsdbDatabase::ReadVendorDevice()
         if (*m_Cursor > '/' && *m_Cursor < ':')
             break;
         if (*m_Cursor != '\r' && !(m_Cursor[0] == '/' && m_Cursor[1] == '/') &&
-            !ReadBlock(m_Records))
+            !ReadBlock(&m_Records))
         {
             return false;
         }
@@ -1002,7 +954,7 @@ bool MgsdbDatabase::ReadVendorDevice()
         return false;
     m_DeviceName = quoted;
     SkipLine();
-    return ReadBlock(m_Records);
+    return ReadBlock(&m_Records);
 }
 
 // Reads the "applytoall" blocks after the devices.
@@ -1014,7 +966,7 @@ bool MgsdbDatabase::ReadTrailingApplyToAll()
         if (Match("applytoall"))
         {
             SkipLine();
-            if (!ReadBlock(m_Records))
+            if (!ReadBlock(&m_Records))
                 return false;
         }
         SkipLine();
@@ -1041,22 +993,18 @@ bool MgsdbDatabase::ReadDetailLimit()
         return false;
     }
     char detail[0x10];
-    memset(detail, 0, sizeof(detail));
-    detail[0] = '0';
-    char maxText[0x10];
-    sprintf(maxText, "%d", (int)maximum);
-    if (!m_Records->Find("OverallGraphicDetail", detail, sizeof(detail)) ||
+    if (!m_Records.Find("OverallGraphicDetail", detail, sizeof(detail)) ||
         (unsigned long)MsvcrtAtoi(detail) <= maximum)
         return true;
 
     std::map<std::string, MgsdbRecordSet*>::iterator it =
-        m_DetailSets.find(std::string(maxText));
+        m_DetailSets.find(std::to_string((int)maximum));
     if (it == m_DetailSets.end())
     {
         SetError("Unrecognized graphic detail");
         return false;
     }
-    MgsdbReplay(m_Records, it->second);
+    MgsdbReplay(&m_Records, it->second);
     return true;
 }
 
@@ -1074,14 +1022,13 @@ bool MgsdbDatabase::ReadPropertySetUse(MgsdbRecordSet* target)
     const char* quoted = ReadQuoted();
     if (quoted == nullptr)
         return false;
-    std::map<std::string, MgsdbRecordSet*>::iterator it =
-        m_PropertySets.find(std::string(quoted));
-    if (it == m_PropertySets.end())
+    const MgsdbRecordSet* set = FindPropertySet(quoted);
+    if (set == nullptr)
     {
         SetError("Unrecognized property set");
         return false;
     }
-    MgsdbReplay(target, it->second);
+    MgsdbReplay(target, set);
     return true;
 }
 

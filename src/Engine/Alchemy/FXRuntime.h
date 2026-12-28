@@ -25,7 +25,19 @@ namespace AlchemyImpl
         Genresult DACOM_API GetUnknown(void** out) const override;
         Genresult DACOM_API GetEffectLibrary(void** out) const override;
         Genresult DACOM_API BindMeshFactory(IFxMeshFactory* factory) override;
+        // *out receives a reference.
         Genresult DACOM_API GetMeshFactory(void** out) const override;
+
+        // What the client bound; null before that. Without a reference.
+        static IAlchemy* GetBoundAlchemy() { return s_Alchemy; }
+        static IFxEffectLibrary* GetBoundEffectLibrary() { return s_EffectLibrary; }
+        static IFxMeshFactory* GetBoundMeshFactory() { return s_MeshFactory; }
+
+    private:
+        static IAlchemy* s_Alchemy;
+        static void* s_Unknown;
+        static IFxEffectLibrary* s_EffectLibrary;
+        static IFxMeshFactory* s_MeshFactory;
     };
 
 } // namespace AlchemyImpl

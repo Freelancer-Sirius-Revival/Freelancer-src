@@ -13,23 +13,7 @@
 
 #pragma comment(lib, "dacom.lib")
 
-unsigned long g_VisibleSubmissionCount = 0;
-unsigned long g_VisibleIndexCount = 0;
-unsigned long g_VisibleVertexCount = 0;
-
-void FlmVisibleCounterReset()
-{
-    g_VisibleSubmissionCount = 0;
-    g_VisibleIndexCount = 0;
-    g_VisibleVertexCount = 0;
-}
-
-void FlmVisibleCounterCopy(VisibleGeometryCounts* out)
-{
-    out->Submissions = g_VisibleSubmissionCount;
-    out->Indices = g_VisibleIndexCount;
-    out->Vertices = g_VisibleVertexCount;
-}
+VisibleGeometryCounts g_VisibleGeometry;
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
 {

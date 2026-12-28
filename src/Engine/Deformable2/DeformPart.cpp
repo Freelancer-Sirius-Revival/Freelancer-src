@@ -23,9 +23,9 @@ DeformPart::DeformPart()
 // Retail: 0x065f6760
 void DeformPart::Reset()
 {
-    g_VertexBuffer->DestroyVB(&VB.Listing.VertexBuffer);
+    g_Services.VertexBuffer->DestroyVB(&VB.Listing.VertexBuffer);
     VB.Capacity = 0;
-    g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
+    g_Services.IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
     IB.Capacity = 0;
 
     if (Meshes != nullptr)
@@ -125,26 +125,25 @@ bool DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
 {
     if (Current == nullptr)
         return true;
-    const bool vbSelected = g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) >= 0;
+    const bool vbSelected = g_Services.VertexBuffer->SelectVB(VB.Listing.VertexBuffer) >= 0;
     const unsigned char flags = this->Flags;
     const bool rebuild = (flags & DEFORM_PART_LOD_CHANGED) != 0 || !vbSelected;
     if ((flags & DEFORM_PART_SKIN_STALE) != 0 || rebuild)
     {
         if (!Current->Skin(LOD, &VB, rebuild))
             return false;
-        if (g_VertexBuffer->SelectVB(VB.Listing.VertexBuffer) < 0)
+        if (g_Services.VertexBuffer->SelectVB(VB.Listing.VertexBuffer) < 0)
             return false;
     }
     const bool ibSelected =
-        g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
+        g_Services.IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
+                                         (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
     if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
         if (!Current->FillIndexBuffer(&IB))
             return false;
-        if (g_IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                    (unsigned int)VB.Listing.BaseVertex, 0,
-                                    0) < 0)
+        if (g_Services.IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
+                                             (unsigned int)VB.Listing.BaseVertex, 0, 0) < 0)
             return false;
     }
     Current->Draw(camera, this);

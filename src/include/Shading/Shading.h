@@ -368,13 +368,13 @@ struct IMaterialLibrary : IDAComponent
 {
     // key is a MaterialMapRuleKey. A new rule comes before the older ones.
     virtual Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) = 0;
-    // Finds a rule by its pattern text. outTypeSize is ignored.
-    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, void* outTypeSize,
+    // Finds a rule by its pattern text. A type that does not fit into outTypeSize bytes is cut.
+    virtual Genresult DACOM_API FindMapRule(int key, const char* pattern, unsigned long outTypeSize,
                                             char* outType) = 0;
-    // Writes the type of the first rule that matches. Fails, without writing outType, when none
-    // does. outTypeSize is ignored.
+    // Writes the type of the first rule that matches; a type that does not fit into outTypeSize
+    // bytes is cut. Fails, without writing outType, when none does.
     virtual Genresult DACOM_API RemapType(const char* name, const char* type,
-                                          void* outTypeSize, char* outType) = 0;
+                                          unsigned long outTypeSize, char* outType) = 0;
     virtual Genresult DACOM_API RemoveMapRule(int key, const char* pattern) = 0;
     virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0;
     // groupIDOut is an unsigned long* or null. With it the materials of the file become a new

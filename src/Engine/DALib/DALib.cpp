@@ -18,19 +18,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 #include <unknwn.h>
 
 // Helpers local to this file.
 namespace
 {
-    // Writes to the debugger; the text must be shorter than 0x100 characters.
+    // Writes to the debugger. The text is cut after 255 characters.
     // Retail: 0x065c15d0
     void DebugPrint(const char* format, ...)
     {
         char buffer[0x100];
         va_list args;
         va_start(args, format);
-        vsprintf(buffer, format, args);
+        vsnprintf(buffer, sizeof(buffer), format, args);
         va_end(args);
         OutputDebugStringA(buffer);
     }
@@ -94,13 +95,11 @@ namespace
             return DALib::g_Dacom->SetINIConfig("DACOM.INI", 0);
 
         char modulePath[MAX_PATH];
-        char drive[0x44];
-        char dir[0x100];
-        char iniFile[0x100];
         GetModuleFileNameA(s_Module, modulePath, MAX_PATH);
-        _splitpath(modulePath, drive, dir, nullptr, nullptr);
-        _makepath(iniFile, drive, dir, "DACOM.INI", nullptr);
-        return DALib::g_Dacom->SetINIConfig(iniFile, 0);
+        std::string iniFile = modulePath;
+        iniFile.erase(iniFile.find_last_of("\\/:") + 1);
+        iniFile += "DACOM.INI";
+        return DALib::g_Dacom->SetINIConfig(iniFile.c_str(), 0);
     }
 
     // Null when a step fails.

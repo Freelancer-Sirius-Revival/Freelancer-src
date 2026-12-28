@@ -41,7 +41,7 @@ namespace AlchemyImpl
         const float SPEED_STRETCH = 0.03333f;
         const float TINY_LENGTH = 1e-6f;
         const float TINY_ALPHA = 0.0001f;
-        ++g_DrawCounters[DRAW_COUNTER_RECT];
+        ++g_DrawState.Counters[DRAW_COUNTER_RECT];
         const bool frameLookup = UsesParticleFrames();
         const bool stretch = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
         const bool centered = (m_Descriptor->Flags & APP_FLAG_CENTER_ON_POS) != 0;
@@ -86,7 +86,7 @@ namespace AlchemyImpl
             const Vector start = centered ? position - direction * (extent * 0.5f) : position;
             const Vector end = centered ? position + direction * (extent * 0.5f) : position + direction * extent;
             const Vector corners[] = {end - width, end + width, start - width, start + width};
-            SubmitQuad(g_RectDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
+            SubmitQuad(s_DrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
         }
     }
 

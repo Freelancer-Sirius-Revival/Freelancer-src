@@ -10,6 +10,9 @@
 
 #include "AnimationObject.h"
 
+// EngineJointBlock::Type without a joint, and the type for an unknown joint name.
+const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
+
 // An animation channel bound to a joint, an object or the root of an instance tree.
 struct CTypedChannel
 {
@@ -96,9 +99,9 @@ struct CScalarTypedChannel : CTypedChannel
     float* GetSampled() override;
 
 private:
-    float m_Sampled[1];
+    float m_Sampled[1] = {};
     // Set by BindMap. The interpolation of a JOINT_TYPE_REV angle takes the shorter way.
-    unsigned long m_JointType;
+    unsigned long m_JointType = JOINT_TYPE_NONE;
 };
 
 struct CVectorTypedChannel : CTypedChannel
@@ -113,7 +116,7 @@ struct CVectorTypedChannel : CTypedChannel
     float* GetSampled() override;
 
 private:
-    Vector m_Sampled;
+    Vector m_Sampled = {};
 };
 
 struct CQuatTypedChannel : CTypedChannel
@@ -128,7 +131,7 @@ struct CQuatTypedChannel : CTypedChannel
     float* GetSampled() override;
 
 private:
-    Quaternion m_Sampled;
+    Quaternion m_Sampled = {};
 };
 
 struct CPosQuatTypedChannel : CTypedChannel
@@ -153,10 +156,10 @@ struct CPosQuatTypedChannel : CTypedChannel
     const Quaternion& GetAppliedQuat() const { return m_AppliedQuat; }
 
 private:
-    Matrix m_Orientation;
-    Vector m_Delta;
-    Vector m_AppliedPos;
-    Quaternion m_AppliedQuat;
+    Matrix m_Orientation = {};
+    Vector m_Delta = {};
+    Vector m_AppliedPos = {};
+    Quaternion m_AppliedQuat = {};
 
 private:
     void ScaledFrame(bool last, Vector* out);

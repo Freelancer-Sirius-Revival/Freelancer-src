@@ -57,7 +57,7 @@ namespace AlchemyImpl
         Genresult DACOM_API DrawNodes(ICamera* camera, IDAComponent* startNode) override;
         Genresult DACOM_API GetDrawCookie() const override
         {
-            return (Genresult)reinterpret_cast<unsigned long>(g_DrawCookie);
+            return (Genresult)reinterpret_cast<unsigned long>(g_DrawState.Camera);
         }
         Genresult DACOM_API CreateNamedNode(const char* name, void* unused) override;
         Genresult DACOM_API AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw) override;
@@ -76,17 +76,17 @@ namespace AlchemyImpl
 
         Genresult DACOM_API SetUseMaterialBatcher(bool value) override
         {
-            g_Defaults.UseMaterialBatcher = value;
+            g_DrawState.UseMaterialBatcher = value;
             return GR_OK;
         }
         bool DACOM_API GetUseMaterialBatcher() const override
         {
-            return g_Defaults.UseMaterialBatcher;
+            return g_DrawState.UseMaterialBatcher;
         }
         Genresult DACOM_API EnqueueAppearance(void const* listIndexRaw, IDAComponent* appearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() const override
         {
-            return g_VBHandle;
+            return g_DrawState.VBHandle;
         }
         Genresult DACOM_API SetDrawFlags(const AlchemyDrawFlags* flags) override;
         Genresult DACOM_API CopyCounters(unsigned long* out) override;
@@ -95,11 +95,11 @@ namespace AlchemyImpl
 
         bool DACOM_API GetUseDynamicVB() const override
         {
-            return g_UseDynamicVB != 0;
+            return m_UseDynamicVB;
         }
         bool DACOM_API GetCopyToDynamicVB() const override
         {
-            return g_CopyToDynamicVB != 0;
+            return m_CopyToDynamicVB;
         }
 
     private:
@@ -111,6 +111,9 @@ namespace AlchemyImpl
 
         NodePrototypeRegistry m_NodeRegistry;
         IDAComponent* m_InitNode = nullptr;
+        // Set by SetDrawFlags.
+        bool m_UseDynamicVB = true;
+        bool m_CopyToDynamicVB = true;
         int m_SavedRsCullMode = 0;
         int m_SavedRsAlphaBlend = 0;
         int m_SavedRsSrcBlend = 0;

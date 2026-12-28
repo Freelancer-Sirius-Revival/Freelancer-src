@@ -10,11 +10,14 @@
 
 #include "IMEUICore.h"
 #include "IMEUIFont.h"
+#include "Decomp/TextBuffer.h"
 #include <imm.h>
 #include <immdev.h>
+#include <algorithm>
 #include <stdlib.h>
 #include <stdio.h>
 #include <wchar.h>
+#include <string>
 #include <vector>
 #include <msctf.h>
 #include <ctfutb.h>
@@ -181,7 +184,6 @@ namespace
     DWORD s_IMEID[2] = {};
     HKL s_IMEIDLayout = NULL;
     DWORD GetIMEID(unsigned index);
-    int ParseUnsigned(const char* text);
     void SetupReadingApi();
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output);
     void FormatCandidate(wchar_t* destination, int number, const wchar_t* source);
@@ -567,7 +569,7 @@ void IMEUI_CheckLanguage()
         s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
     char codePage[8];
     GetLocaleInfoA(LOWORD(g_Language), LOCALE_IDEFAULTANSICODEPAGE, codePage, sizeof(codePage));
-    s_CodePage = ParseUnsigned(codePage);
+    s_CodePage = strtoul(codePage, nullptr, 10);
     for (int index = 0; index < 256; ++index)
         s_LeadBytes[index] = (BYTE)IsDBCSLeadByteEx(s_CodePage, (BYTE)index);
 }
@@ -599,11 +601,13 @@ void IMEUI_UpdateCandidateList(HWND window)
             }
             else accumulated += length;
         }
-        g_CandidatePageSize = (int)(index - start);
+        g_CandidatePageSize = (int)std::min<DWORD>(index - start, MAX_CANDLIST);
     }
     else
     {
-        g_CandidatePageSize = list->dwPageSize < MAX_CANDLIST ? list->dwPageSize : MAX_CANDLIST;
+        g_CandidatePageSize = MAX_CANDLIST;
+        if (list->dwPageSize > 0 && list->dwPageSize < MAX_CANDLIST)
+            g_CandidatePageSize = (int)list->dwPageSize;
         start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
     }
     if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && !GetIMEID(0))
@@ -956,16 +960,11 @@ namespace
         int leftWidth = -1;
         if (g_ReadingSelection >= 0)
         {
-            wchar_t prefix[MAX_COMPSTRING_SIZE];
-            wcscpy(prefix, g_Reading);
-            prefix[g_ReadingSelection + 1] = 0;
+            const std::wstring reading = g_Reading;
             int rightWidth;
             int height;
-            s_CompositionFont->GetTextExtent(prefix, &rightWidth, &height);
-            wchar_t saved = prefix[g_ReadingSelection];
-            prefix[g_ReadingSelection] = 0;
-            s_CompositionFont->GetTextExtent(prefix, &leftWidth, &height);
-            prefix[g_ReadingSelection] = saved;
+            s_CompositionFont->GetTextExtent(reading.substr(0, g_ReadingSelection + 1).c_str(), &rightWidth, &height);
+            s_CompositionFont->GetTextExtent(reading.substr(0, g_ReadingSelection).c_str(), &leftWidth, &height);
             g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.CandidateSelectedTextColor);
         }
         s_CompositionFont->SetPosition(textX, innerY);
@@ -976,10 +975,8 @@ namespace
 
         s_CompositionFont->SetPosition(textX + leftWidth, innerY);
         s_CompositionFont->SetColor(inverseColor);
-        wchar_t selected[MAX_COMPSTRING_SIZE];
-        wcscpy(selected, g_Reading);
-        selected[g_ReadingSelection + 1] = 0;
-        s_CompositionFont->Draw(selected + g_ReadingSelection);
+        const std::wstring selected = std::wstring(g_Reading).substr(g_ReadingSelection, 1);
+        s_CompositionFont->Draw(selected.c_str());
     }
 
     // The candidate list, or the reading window when the reading is shown horizontally, at Layout's
@@ -997,7 +994,7 @@ namespace
         s_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
         s_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
         int padding = (unsigned)(spaceWidth + 1) >> 1;
-        int widths[MAX_CANDLIST];
+        int widths[MAX_CANDLIST] = {};
         int totalWidth = 0;
         if (g_ShowReading && s_HorizontalReading)
             s_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
@@ -1113,7 +1110,7 @@ namespace
             text[(size & ~1u) / 2] = 0;
             int length = (int)wcslen(text);
             RemoveComposition(g_Window, false, length);
-            wcscpy(g_Composition, text);
+            CopyToBuffer(g_Composition, text);
             SendComposition();
             ResetComposition();
         }
@@ -1125,7 +1122,7 @@ namespace
             text[(size & ~1u) / 2] = 0;
             int length = (int)wcslen(text);
             RemoveComposition(g_Window, false, length);
-            wcscpy(g_Composition, text);
+            CopyToBuffer(g_Composition, text);
             LONG attributeSize = ImmGetCompositionStringW(context, GCS_COMPATTR, s_CompositionAttributes, MAX_COMPSTRING_SIZE);
             // The terminator stays inside the array: no attributes on an IMM error, the last
             // one cut when the IMM fills the whole array.
@@ -1301,33 +1298,6 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
 // Helpers local to this file.
 namespace
 {
-    // Tests uppercase X twice, so only 0X introduces hexadecimal.
-    int ParseUnsigned(const char* text)
-    {
-        if (!text) return 0;
-        unsigned result = 0;
-        if (text[0] == '0' && (text[1] == 'X' || text[1] == 'X'))
-        {
-            text += 2;
-            while (*text)
-            {
-                unsigned digit;
-                if (*text >= '0' && *text <= '9') digit = *text - '0';
-                else if (*text >= 'A' && *text <= 'F') digit = *text - 'A' + 10;
-                else if (*text >= 'a' && *text <= 'f') digit = *text - 'a' + 10;
-                else break;
-                result = result * 16 + digit;
-                ++text;
-            }
-        }
-        else
-        {
-            while (*text >= '0' && *text <= '9')
-                result = result * 10 + *text++ - '0';
-        }
-        return (int)result;
-    }
-
     bool IsKnownIMEFile(const char* fileName)
     {
         if (s_GetReadingString) return true;
@@ -1506,9 +1476,9 @@ namespace
         s_HorizontalReading = false;
         if (LOWORD(id) != LANG_ID_CHINESE_TRADITIONAL) return;
         DWORD version = id & 0xffff0000;
-        char keyName[260];
-        lstrcpyA(keyName, "software\\microsoft\\windows\\currentversion\\");
-        lstrcatA(keyName, version < IME_VERSION_5_1 ? "TINTLGNT" : "MSTCIPH");
+        const char* const keyName = version < IME_VERSION_5_1
+            ? "software\\microsoft\\windows\\currentversion\\TINTLGNT"
+            : "software\\microsoft\\windows\\currentversion\\MSTCIPH";
         HKEY key;
         if (RegOpenKeyExA(HKEY_CURRENT_USER, keyName, 0, KEY_READ, &key) != ERROR_SUCCESS)
             return;
@@ -1534,7 +1504,7 @@ namespace
         for (int index = 0; index < g_CandidateCount; ++index)
         {
             if (g_CandidateSelection == index) g_ReadingSelection = (int)wcslen(g_Reading);
-            wcscat(g_Reading, g_Candidates[index]);
+            AppendToBuffer(g_Reading, g_Candidates[index]);
         }
     }
 } // namespace

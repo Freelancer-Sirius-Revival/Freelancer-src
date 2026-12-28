@@ -245,6 +245,9 @@ public:
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;
 
     Genresult CreateDirectSound();
+    bool OpenDevice();
+    void DetectHardwareBuffers(const DSCAPS& caps);
+    void SetPrimaryFormat();
     void DumpDeviceNotices();
     void ApplyListener();
     CSoundArchetype* LookupArchetype(int id) const;
@@ -333,3 +336,6 @@ struct IFileSystem;
 // WavLib.cpp: map the file through the file system, walk RIFF/WAVE and hand the decoded sound
 // to the sink. Returns the sink's result, 0 on any failure.
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink);
+
+// The format of the probe buffers: 22050 Hz, 16-bit stereo PCM.
+void FillProbeFormat(WAVEFORMATEX* format);

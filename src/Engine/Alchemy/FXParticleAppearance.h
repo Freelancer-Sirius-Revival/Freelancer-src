@@ -8,8 +8,8 @@
 
 namespace AlchemyImpl
 {
-    // A particle of g_PoolParticle. It holds references to its life effect, which starts with the
-    // particle, and to its death effect, which starts when the particle's life is over.
+    // A particle of the pool POOL_PARTICLE. It holds references to its life effect, which starts
+    // with the particle, and to its death effect, which starts when the particle's life is over.
     struct ParticleAppRecord : PooledParticle
     {
         Quaternion BlendQuat;   // the smoothed orientation

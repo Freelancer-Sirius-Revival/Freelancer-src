@@ -3,59 +3,56 @@
 #include "Shared.h"
 #include "AlDrawContext.h"
 #include "AppearancePool.h"
-#include "Render/ICamera.h"
 #include "DACOM/ProfileValue.h"
+#include "Decomp/TextBuffer.h"
 
 #include "GenericFXObjectBase.h"
 #include "FXParticleAppearance.h"
 #include "FXEffectObject.h"
 
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
+#include <algorithm>
 #include <cstring>
 #include <new>
-#include <intrin.h>
-#include <xmmintrin.h>
 
 namespace AlchemyImpl
 {
-    const char ALCHEMY_SECTION[] = "Alchemy";
-    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the size of an AlchemyVertex
-    const unsigned long DEFAULT_POOL_SIZE = 1000;
+    AppearancePool g_ParticlePools[POOL_COUNT];
 
-    const unsigned long STRIDE_BASIC = sizeof(PooledParticle);
-    const unsigned long STRIDE_PARTICLE = sizeof(ParticleAppRecord);
-    const unsigned long STRIDE_RECT = sizeof(PooledParticle);
-    const unsigned long STRIDE_PERP = sizeof(PooledPerpParticle);
-    const unsigned long STRIDE_MESH = sizeof(PooledMeshParticle);
-    const unsigned long STRIDE_ORIENTED = sizeof(PooledParticle);
-    const unsigned long STRIDE_DUST = sizeof(PooledDustParticle);
-    const unsigned long STRIDE_BEAM = sizeof(PooledParticle);
+    // Constants and variables local to this file.
+    namespace
+    {
+        const char ALCHEMY_SECTION[] = "Alchemy";
+        // The number of particles in a pool when dacom.ini does not set it.
+        constexpr unsigned long DEFAULT_POOL_SIZE = 1000;
 
-    AlchemyDefaults g_Defaults = {DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  DEFAULT_POOL_SIZE,
-                                  0}; // the client sets it from BATCH_PARTICLES
+        struct PoolClass
+        {
+            // The class of the appearances. dacom.ini has the number of particles as <class>.poolSize.
+            const char* AppearanceClass;
+            // The size of a particle, in bytes.
+            unsigned long Stride;
+            // What a particle adds to a draw. 0 when it is not drawn from the vertex buffer.
+            unsigned long VertexCount;
+            unsigned long IndexCount;
+        };
 
-    AppearancePool g_PoolBasic = {};
-    AppearancePool g_PoolParticle = {};
-    AppearancePool g_PoolRect = {};
-    AppearancePool g_PoolPerp = {};
-    AppearancePool g_PoolMesh = {};
-    AppearancePool g_PoolOriented = {};
-    AppearancePool g_PoolDust = {};
-    AppearancePool g_PoolBeam = {};
+        // By PoolID.
+        const PoolClass POOL_CLASSES[POOL_COUNT] = {
+            {"FxBasicAppearance", sizeof(PooledParticle), QUAD_VERTEX_COUNT, QUAD_INDEX_COUNT},
+            {"FxParticleAppearance", sizeof(ParticleAppRecord), 0, 0},
+            {"FxRectAppearance", sizeof(PooledParticle), QUAD_VERTEX_COUNT, QUAD_INDEX_COUNT},
+            {"FxPerpAppearance", sizeof(PooledPerpParticle), QUAD_VERTEX_COUNT, QUAD_INDEX_COUNT},
+            {"FxMeshAppearance", sizeof(PooledMeshParticle), 0, 0},
+            {"FxOrientedAppearance", sizeof(PooledParticle), QUAD_VERTEX_COUNT, QUAD_INDEX_COUNT},
+            {"FLDustAppearance", sizeof(PooledDustParticle), QUAD_VERTEX_COUNT, QUAD_INDEX_COUNT},
+            {"FLBeamAppearance", sizeof(PooledParticle), BEAM_RING_VERTEX_COUNT, BEAM_RING_INDEX_COUNT},
+        };
 
-    unsigned long g_AlchemyRandState = 0;
-    unsigned long g_AlchemyRandCounter = 0;
-    // 1 / 255.
-    const float ALCHEMY_RAND_SCALE = 0.003921568859368563f;
+        // 1 / 255.
+        constexpr float RAND_SCALE = 0.003921568859368563f;
+        unsigned long s_RandState = 0;
+        unsigned long s_RandCounter = 0;
+    } // namespace
 
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
@@ -95,22 +92,11 @@ namespace AlchemyImpl
     {
         if (factory == nullptr)
             return nullptr;
-        if (_stricmp(factory, "FxBasicAppearance") == 0)
-            return &g_PoolBasic;
-        if (_stricmp(factory, "FxParticleAppearance") == 0)
-            return &g_PoolParticle;
-        if (_stricmp(factory, "FxRectAppearance") == 0)
-            return &g_PoolRect;
-        if (_stricmp(factory, "FxPerpAppearance") == 0)
-            return &g_PoolPerp;
-        if (_stricmp(factory, "FxMeshAppearance") == 0)
-            return &g_PoolMesh;
-        if (_stricmp(factory, "FxOrientedAppearance") == 0)
-            return &g_PoolOriented;
-        if (_stricmp(factory, "FLDustAppearance") == 0)
-            return &g_PoolDust;
-        if (_stricmp(factory, "FLBeamAppearance") == 0)
-            return &g_PoolBeam;
+        for (unsigned long id = 0; id < POOL_COUNT; ++id)
+        {
+            if (_stricmp(factory, POOL_CLASSES[id].AppearanceClass) == 0)
+                return &g_ParticlePools[id];
+        }
         return nullptr;
     }
 
@@ -141,9 +127,9 @@ namespace AlchemyImpl
         particle->Duration = duration;
         particle->InvDuration = 1.0f / duration;
         // The pool's memory is not cleared, and the first frame reads these two members.
-        if (pool == &g_PoolPerp)
+        if (pool == &g_ParticlePools[POOL_PERP])
             static_cast<PooledPerpParticle*>(particle)->Axis = {0.0f, 0.0f, 0.0f};
-        else if (pool == &g_PoolDust)
+        else if (pool == &g_ParticlePools[POOL_DUST])
             static_cast<PooledDustParticle*>(particle)->LastViewPos = {0.0f, 0.0f, 0.0f};
         return particle;
     }
@@ -152,15 +138,15 @@ namespace AlchemyImpl
     // Retail: 0x0623f1f0
     double AlchemyRand01()
     {
-        const unsigned long state = g_AlchemyRandState;
+        const unsigned long state = s_RandState;
         unsigned long mixed = ((state & 0xFF) << 8) ^ (state & 0xFF00);
-        mixed |= (g_AlchemyRandCounter ^ state) & 0xFF;
+        mixed |= (s_RandCounter ^ state) & 0xFF;
         const unsigned long bit = ((state >> 14) & 1) ^ (state & 1);
-        ++g_AlchemyRandCounter;
+        ++s_RandCounter;
         const unsigned long next = bit + mixed * 2;
-        g_AlchemyRandState = next;
+        s_RandState = next;
         const unsigned long byte = (next & 0xFF) ^ ((next >> 8) & 0xFF);
-        return (double)byte * ALCHEMY_RAND_SCALE;
+        return (double)byte * RAND_SCALE;
     }
 
     // Ages the particles of owner. One whose life is over goes back to the pool, any other moves by
@@ -225,14 +211,14 @@ namespace AlchemyImpl
     // Releases the mesh or the effects of a particle and gives its place back to the pool.
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item)
     {
-        if (pool == &g_PoolMesh)
+        if (pool == &g_ParticlePools[POOL_MESH])
         {
             IFxMesh*& mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
             if (mesh != nullptr)
                 mesh->Destroy();
             ReleaseDescriptorSlot(mesh);
         }
-        if (pool == &g_PoolParticle)
+        if (pool == &g_ParticlePools[POOL_PARTICLE])
         {
             ParticleAppRecord* const record = static_cast<ParticleAppRecord*>(item);
             if (record->LifeEffect != nullptr)
@@ -246,64 +232,56 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0623ebc0
-    void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
+    void AppearancePool::Allocate(unsigned long count, unsigned long stride)
     {
-        pool->Free();
-        pool->Stride = stride;
-        pool->Capacity = count;
-        pool->FreeCount = count;
-        const unsigned long itemBytes = count * stride;
-        pool->Items = ::operator new(itemBytes);
-        const unsigned long linkBytes = count * sizeof(PoolLink);
-        pool->FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
-        for (unsigned long index = 0; index < pool->Capacity; ++index)
-            AppendNode(&pool->FreeHead, &pool->FreeTail, &pool->FreeNodes[index]);
+        Free();
+        Stride = stride;
+        Capacity = count;
+        FreeCount = count;
+        Items = ::operator new(count * stride);
+        FreeNodes = static_cast<PoolLink*>(::operator new(count * sizeof(PoolLink)));
+        for (unsigned long index = 0; index < Capacity; ++index)
+            AppendNode(&FreeHead, &FreeTail, &FreeNodes[index]);
     }
 
     void FreeAllAppearancePools()
     {
-        g_PoolOriented.Free();
-        g_PoolMesh.Free();
-        g_PoolRect.Free();
-        g_PoolPerp.Free();
-        g_PoolParticle.Free();
-        g_PoolBasic.Free();
-        g_PoolDust.Free();
-        g_PoolBeam.Free();
+        for (AppearancePool& pool : g_ParticlePools)
+            pool.Free();
     }
 
-    void ApplyAlchemyINIAndPools()
+    // Helpers local to this file.
+    namespace
     {
-        g_Defaults.BasicPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxBasicAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.ParticlePoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxParticleAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.RectPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxRectAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.PerpPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxPerpAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.MeshPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxMeshAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.OrientedPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FxOrientedAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.DustPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE);
-        g_Defaults.BeamPoolSize =
-            ReadProfileUnsigned(ALCHEMY_SECTION, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE);
+        // A draw can hold all particles of a pool.
+        // Retail: 0x06203480
+        void ComputeDrawBufferHints()
+        {
+            unsigned long vertices = 0;
+            unsigned long indices = 0;
+            for (unsigned long id = 0; id < POOL_COUNT; ++id)
+            {
+                const unsigned long particles = g_ParticlePools[id].Capacity;
+                vertices = std::max<unsigned long>(vertices, particles * POOL_CLASSES[id].VertexCount);
+                indices = std::max<unsigned long>(indices, particles * POOL_CLASSES[id].IndexCount);
+            }
+            g_DrawState.MaxVertices = vertices;
+            g_DrawState.MaxIndices = indices;
+        }
+    } // namespace
 
-        AllocateAppearancePool(&g_PoolBasic, g_Defaults.BasicPoolSize, STRIDE_BASIC);
-        AllocateAppearancePool(&g_PoolParticle, g_Defaults.ParticlePoolSize, STRIDE_PARTICLE);
-        AllocateAppearancePool(&g_PoolRect, g_Defaults.RectPoolSize, STRIDE_RECT);
-        AllocateAppearancePool(&g_PoolPerp, g_Defaults.PerpPoolSize, STRIDE_PERP);
-        AllocateAppearancePool(&g_PoolMesh, g_Defaults.MeshPoolSize, STRIDE_MESH);
-        AllocateAppearancePool(&g_PoolOriented, g_Defaults.OrientedPoolSize, STRIDE_ORIENTED);
-        AllocateAppearancePool(&g_PoolDust, g_Defaults.DustPoolSize, STRIDE_DUST);
-        AllocateAppearancePool(&g_PoolBeam, g_Defaults.BeamPoolSize, STRIDE_BEAM);
+    void CreateParticlePools()
+    {
+        for (unsigned long id = 0; id < POOL_COUNT; ++id)
+        {
+            const PoolClass& poolClass = POOL_CLASSES[id];
+            char key[64];
+            FormatToBuffer(key, "%s.poolSize", poolClass.AppearanceClass);
+            g_ParticlePools[id].Allocate(ReadProfileUnsigned(ALCHEMY_SECTION, key, DEFAULT_POOL_SIZE),
+                                         poolClass.Stride);
+        }
         ComputeDrawBufferHints();
     }
-
-    static_assert(sizeof(AlchemyVertex) == ALCHEMY_VERTEX_STRIDE,
-                  "AlchemyVertex must match AlDrawContext::SubmitVertex stride 0x18");
 
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly)
     {
