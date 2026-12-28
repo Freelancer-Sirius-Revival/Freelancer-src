@@ -46,6 +46,9 @@ public:
     int OnUpdate() override;
 
 private:
+    // The part of OnUpdate for LAUNCH_STATE_FLY_OUT.
+    int UpdateFlyOut();
+
     StarSystemID FetchSystemID() const;
     static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
 

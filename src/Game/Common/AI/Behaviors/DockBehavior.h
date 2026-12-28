@@ -70,7 +70,15 @@ private:
     // The part of OnUpdate for m_DockState. Returns the result of the update.
     int UpdateState();
     void EnterState(DockState newState);
+    // The parts of EnterState for these states.
+    void EnterOuterPoint();
+    void EnterMiddlePoint();
+    void EnterDockPoint();
     void ComputeDirectionalIntercept();
+    // The parts of UpdateState for these states.
+    void UpdateApproachState();
+    void RequestDock();
+    void UpdateOuterPointState();
     void UpdateDockPointState();
     bool IsOnEntrySide();
     bool CheckCanProceed();

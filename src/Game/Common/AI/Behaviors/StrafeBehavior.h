@@ -42,6 +42,8 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 private:
+    void UpdateAttack(IObjRW const* target);
+    void UpdateRunAway(IObjRW const* target);
     // Choose the next point to fly to.
     void StartRunAway(IObjInspect const* target);
     void StartAttack(IObjInspect const* target);

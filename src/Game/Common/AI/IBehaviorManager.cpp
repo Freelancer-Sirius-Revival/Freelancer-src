@@ -1365,57 +1365,8 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     }
 
     case BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM:
-    {
-        BehaviorLeftSystemEvent const* const left = static_cast<BehaviorLeftSystemEvent*>(data);
-        WorldObjectID const& leftID = left->ShipID;
-        unsigned int const& leftFlags = left->GateType;
-
-        m_Sys->GunGroups.ClearGunTargets();
-
-        CObject const* const watchedCobj =
-            OwnerObject()->Cobject();
-        if (watchedCobj != nullptr &&
-            IsObjectClass(watchedCobj, CObject::CLASS_SHIP))
-            static_cast<CShip*>(const_cast<CObject*>(watchedCobj))->LeavingSystemUpdate(leftID);
-
-        if (leftID == m_Sys->SelfTarget.Iface->GetID())
-            formation->SetLeaderExitGateID(NO_OBJECT_ID);
-
-        m_Sys->ClearFormationLeaderWatcherIfTarget(leftID);
-
-        for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
-        {
-            CBehavior* const entry = m_BehaviorDispatchTable[index];
-            if (entry != nullptr)
-                entry->OnObjectLeftSystem(leftID);
-        }
-
-        if ((leftFlags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
-        {
-            IObjRW* leader = nullptr;
-            OwnerObject()->GetFormationLeader(leader);
-            if (leader != nullptr &&
-                leader->GetID() == leftID)
-            {
-                IObjRW const* const self = OwnerObject();
-                WorldObjectID const leaderID = leader->GetID();
-                if (leaderID != self->GetID())
-                    formation->SetLeaderExitGateID(left->GateID);
-            }
-            CurrentBehavior()->OnEvent(event);
-        }
-
-        if ((leftFlags & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) == 0)
-            return;
-        if (!m_Sys->SelfTarget.Iface->IsPlayer())
-            return;
-        if (m_CurrentBehaviorIndex != BEHAVIOR_FORMATION)
-            return;
-        if (leftID != m_Sys->SelfTarget.Iface->GetID())
-            return;
-        SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
+        OnObjectLeftSystem(event);
         return;
-    }
 
     case BehaviorManagerEvent::EVENT_TRADELANE:
     {
@@ -1464,4 +1415,49 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         m_Sys->FormationLeaders.SuppressCurrentLeader();
         return;
     }
+}
+
+void IBehaviorManager::OnObjectLeftSystem(BehaviorManagerEvent const* event)
+{
+    BehaviorLeftSystemEvent const* const left = static_cast<BehaviorLeftSystemEvent const*>(event->Data);
+    WorldObjectID const& leftID = left->ShipID;
+    unsigned int const& leftFlags = left->GateType;
+
+    m_Sys->GunGroups.ClearGunTargets();
+
+    CObject const* const watchedCobj = OwnerObject()->Cobject();
+    if (watchedCobj != nullptr &&
+        IsObjectClass(watchedCobj, CObject::CLASS_SHIP))
+        static_cast<CShip*>(const_cast<CObject*>(watchedCobj))->LeavingSystemUpdate(leftID);
+
+    if (leftID == m_Sys->SelfTarget.Iface->GetID())
+        m_Sys->FormationLeaders.SetLeaderExitGateID(NO_OBJECT_ID);
+
+    m_Sys->ClearFormationLeaderWatcherIfTarget(leftID);
+
+    for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
+    {
+        CBehavior* const entry = m_BehaviorDispatchTable[index];
+        if (entry != nullptr)
+            entry->OnObjectLeftSystem(leftID);
+    }
+
+    if ((leftFlags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+    {
+        IObjRW* leader = nullptr;
+        OwnerObject()->GetFormationLeader(leader);
+        if (leader != nullptr && leader->GetID() == leftID && leader->GetID() != OwnerObject()->GetID())
+            m_Sys->FormationLeaders.SetLeaderExitGateID(left->GateID);
+        CurrentBehavior()->OnEvent(event);
+    }
+
+    if ((leftFlags & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) == 0)
+        return;
+    if (!m_Sys->SelfTarget.Iface->IsPlayer())
+        return;
+    if (m_CurrentBehaviorIndex != BEHAVIOR_FORMATION)
+        return;
+    if (leftID != m_Sys->SelfTarget.Iface->GetID())
+        return;
+    SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
 }

@@ -269,47 +269,7 @@ int CLaunchBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_BUSY;
     }
     case LAUNCH_STATE_FLY_OUT:
-    {
-        m_Face.SetBasis(m_OuterPoint.rotation);
-        m_Face.Update(m_DeltaTime);
-        m_Move.SetPosition(m_OuterPoint.translation);
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        int tickResult = m_Move.Update(m_DeltaTime);
-
-        Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
-
-        SystemManager* const sys = m_SysMgr;
-
-        // The ship has passed the point.
-        Vector const& ownPos = sys->SelfTarget.Position();
-        double const delta2X = (double)ownPos.x - m_OuterPoint.translation.x;
-        double const delta2Y = (double)ownPos.y - m_OuterPoint.translation.y;
-        double const delta2Z = (double)ownPos.z - m_OuterPoint.translation.z;
-        if (tickResult != IDEA_RESULT_DONE)
-        {
-            double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
-            if (dot <= 0.0)
-                return BEHAVIOR_UPDATE_BUSY;
-        }
-
-        m_Move.Commit();
-        m_SysMgr->GunGroups.SetShieldActive(1);
-
-        if (m_HalfThrottleOnExit)
-            m_SysMgr->Thrust.SetThrottle(s_LaunchBerthExitThrottle, THROTTLE_MODE_ENGINE);
-
-        if (m_FlipHeadingOnExit)
-        {
-            RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
-
-            m_LaunchState = LAUNCH_STATE_TURN_AROUND;
-            return BEHAVIOR_UPDATE_BUSY;
-        }
-
-        m_DirectiveAccepted = false;
-        m_DisengageRequested = true;
-        return BEHAVIOR_UPDATE_FINISHED;
-    }
+        return UpdateFlyOut();
     case LAUNCH_STATE_TURN_AROUND:
     {
         m_Face.SetFacingTolerance(TURN_AROUND_FACING_TOLERANCE);
@@ -324,6 +284,47 @@ int CLaunchBehavior::OnUpdate()
     default:
         return BEHAVIOR_UPDATE_BUSY;
     }
+}
+
+int CLaunchBehavior::UpdateFlyOut()
+{
+    m_Face.SetBasis(m_OuterPoint.rotation);
+    m_Face.Update(m_DeltaTime);
+    m_Move.SetPosition(m_OuterPoint.translation);
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+    int const tickResult = m_Move.Update(m_DeltaTime);
+
+    Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
+
+    // The ship has passed the point.
+    Vector const& ownPos = m_SysMgr->SelfTarget.Position();
+    double const pastX = (double)ownPos.x - m_OuterPoint.translation.x;
+    double const pastY = (double)ownPos.y - m_OuterPoint.translation.y;
+    double const pastZ = (double)ownPos.z - m_OuterPoint.translation.z;
+    if (tickResult != IDEA_RESULT_DONE)
+    {
+        double const dot = (wayOut.z * pastZ + wayOut.y * pastY) + wayOut.x * pastX;
+        if (dot <= 0.0)
+            return BEHAVIOR_UPDATE_BUSY;
+    }
+
+    m_Move.Commit();
+    m_SysMgr->GunGroups.SetShieldActive(1);
+
+    if (m_HalfThrottleOnExit)
+        m_SysMgr->Thrust.SetThrottle(s_LaunchBerthExitThrottle, THROTTLE_MODE_ENGINE);
+
+    if (m_FlipHeadingOnExit)
+    {
+        RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
+
+        m_LaunchState = LAUNCH_STATE_TURN_AROUND;
+        return BEHAVIOR_UPDATE_BUSY;
+    }
+
+    m_DirectiveAccepted = false;
+    m_DisengageRequested = true;
+    return BEHAVIOR_UPDATE_FINISHED;
 }
 
 StarSystemID CLaunchBehavior::FetchSystemID() const

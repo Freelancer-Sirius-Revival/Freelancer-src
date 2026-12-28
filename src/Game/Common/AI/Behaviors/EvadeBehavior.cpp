@@ -301,7 +301,6 @@ void CEvadeBehavior::PostUpdate()
 int CEvadeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality const& pers = sys->PersonalityData;
 
     // An NPC only evades an object that is not ahead of it.
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
@@ -331,67 +330,15 @@ int CEvadeBehavior::OnUpdate()
     }
 
     if (oldMode != m_EvadeMode)
-    {
-        if (m_EvadeMode == EVADE_MODE_DODGE)
-        {
-            if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)
-                m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
-            if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)
-                m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
-        }
-        if (m_EvadeMode == EVADE_MODE_BREAK)
-        {
-            if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)
-                m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeBreakTime);
-            if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)
-                m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
-        }
-        OnDisengage();
-    }
+        OnEvadeModeChanged();
 
     m_Elapsed = m_Elapsed + m_DeltaTime;
 
     switch (m_EvadeMode)
     {
     case EVADE_MODE_DODGE:
-    {
-        if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
-        {
-            // The threat is ahead of the ship again.
-            Vector zero1 = {0.0f, 0.0f, 0.0f};
-            sys->Thrust.SetAxisThrottle(zero1);
-            Vector zero2 = {0.0f, 0.0f, 0.0f};
-            sys->Thrust.SetNudgeDirection(zero2);
-            sys->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-            return BEHAVIOR_UPDATE_BUSY;
-        }
-
-        if (m_DodgeMore)
-        {
-            pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-            double const angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
-            m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
-            double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
-            m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
-            double interval = d.EvadeDodgeIntervalTime;
-            if (interval > DODGE_MORE_INTERVAL_LIMIT)
-                interval = interval * 0.5f;
-            else
-                interval = interval + interval;
-            m_Dodge.SetIntervalTime((float)interval);
-            m_Dodge.SetTurnThrottle(1.0f);
-            m_Dodge.SetSlideThrottle(1.0f);
-        }
-
-        m_Dodge.Update(m_DeltaTime);
-
-        if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher),
-                                          DODGE_AFTERBURNER_RANGE))
-            m_Afterburner.Update(m_DeltaTime);
-        else
-            m_Afterburner.Commit();
+        UpdateDodge();
         return BEHAVIOR_UPDATE_BUSY;
-    }
 
     case EVADE_MODE_BREAK:
     {
@@ -432,6 +379,67 @@ int CEvadeBehavior::OnUpdate()
     default:
         return BEHAVIOR_UPDATE_FINISHED;
     }
+}
+
+// Tells the formation leader about a dodge or a break.
+void CEvadeBehavior::OnEvadeModeChanged()
+{
+    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
+    FormationLeaderState& formation = m_SysMgr->FormationLeaders;
+    if (m_EvadeMode == EVADE_MODE_DODGE)
+    {
+        if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)
+            formation.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
+        if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)
+            formation.NotifyLeaderRegroup();
+    }
+    if (m_EvadeMode == EVADE_MODE_BREAK)
+    {
+        if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)
+            formation.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeBreakTime);
+        if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)
+            formation.NotifyLeaderRegroup();
+    }
+    OnDisengage();
+}
+
+void CEvadeBehavior::UpdateDodge()
+{
+    SystemManager* const sys = m_SysMgr;
+    if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
+    {
+        // The threat is ahead of the ship again.
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        sys->Thrust.SetAxisThrottle(zero);
+        sys->Thrust.SetNudgeDirection(zero);
+        sys->Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
+        return;
+    }
+
+    if (m_DodgeMore)
+    {
+        pub::AI::Personality::EvadeDodgeUseStruct const& d = sys->PersonalityData.EvadeDodgeParams;
+        double const angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
+        m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
+        double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
+        m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
+        double interval = d.EvadeDodgeIntervalTime;
+        if (interval > DODGE_MORE_INTERVAL_LIMIT)
+            interval = interval * 0.5f;
+        else
+            interval = interval + interval;
+        m_Dodge.SetIntervalTime((float)interval);
+        m_Dodge.SetTurnThrottle(1.0f);
+        m_Dodge.SetSlideThrottle(1.0f);
+    }
+
+    m_Dodge.Update(m_DeltaTime);
+
+    if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher),
+                                      DODGE_AFTERBURNER_RANGE))
+        m_Afterburner.Update(m_DeltaTime);
+    else
+        m_Afterburner.Commit();
 }
 
 // Without directiveOp the nearest hostile ship is the threat.

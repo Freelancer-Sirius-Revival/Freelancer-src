@@ -26,6 +26,7 @@ public:
 private:
     // Reports when the leader comes into range or leaves it.
     void UpdateInterceptEngageState();
+    bool FaceAlongLeader(Matrix const& leaderBasis, Vector const& targetPoint);
 
 private:
     float m_FollowDistance;        // in metres

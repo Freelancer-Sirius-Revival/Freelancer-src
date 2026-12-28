@@ -247,6 +247,72 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW const* watched)
     static_cast<IObjAffect*>(m_Object)->SetNudgeVec(out);
 }
 
+// Sets m_ReferenceSpeed and m_ThrottleBias. closing is the distance in metres of the point ahead of
+// the ship.
+void CMatchThrottle2Idea::UpdateThrottleBias(float closing, float ownSpeed, float watchedSpeed, bool watchedCruise)
+{
+    ThrustEquipType equipment;
+    if (watchedCruise)
+    {
+        m_ReferenceSpeed = m_CruiseSpeed;
+        equipment = THRUST_EQUIP_CRUISE;
+    }
+    else
+    {
+        m_ReferenceSpeed = m_EngineSpeed;
+        equipment = THRUST_EQUIP_ENGINE;
+    }
+
+    m_ThrottleBias = 0.0f;
+    if (m_ClosingWindow < std::fabs(closing))
+    {
+        m_ThrottleBias = (float)((double)closing / m_ReferenceSpeed);
+        if ((double)watchedSpeed > 0.01 && ownSpeed > watchedSpeed && closing > 0.0f)
+        {
+            // The ship is faster and must slow down before the point.
+            float const slowTime = Behavior_GetTimeToAccelerate(m_Object, 0.0f, ownSpeed, watchedSpeed, equipment);
+            float const slowDistance = Behavior_GetDistanceTravelled(m_Object, 0.0f, ownSpeed, slowTime, equipment);
+            m_ReferenceSpeed = slowDistance;
+            if (closing <= slowDistance && (double)slowDistance > 0.01)
+                m_ThrottleBias = 0.0f;
+        }
+        if (closing < m_ClosingFloor)
+            m_ThrottleBias = m_ClosingBias;
+    }
+}
+
+// Without throttle while the ship looks away from the point. With the cruise engine when it is far
+// behind.
+void CMatchThrottle2Idea::ApplyThrottle(float throttle, ThrottleMode mode, float distance)
+{
+    SystemManager* const sys = m_SysMgr;
+    if (BearingAngleToPoint(m_Object, m_Position) > m_MaxBearing &&
+        GetSignedRadialClearanceToPoint(&sys->SelfTarget, m_Position) > OFF_BEARING_CLEARANCE)
+    {
+        sys->Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
+        return;
+    }
+
+    if (distance > m_CatchUpRange)
+    {
+        m_CatchingUp = true;
+        throttle = s_CatchUpCruiseThrottle;
+        mode = THROTTLE_MODE_CRUISE;
+    }
+    if (m_AllowAfterburner || sys->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
+    {
+        bool const thrustersAllowed =
+            !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
+        if (thrustersAllowed && mode == THROTTLE_MODE_ENGINE)
+            sys->Thrust.SetThrustersActive(throttle > THRUSTERS_THROTTLE);
+    }
+    else
+    {
+        sys->Thrust.SetThrustersActive(false);
+    }
+    sys->Thrust.SetThrottle(throttle, mode);
+}
+
 // Retail: 0x062d5ce0
 int CMatchThrottle2Idea::Update(float deltaTime)
 {
@@ -258,10 +324,9 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     IObjRW const* const owner = m_Object;
     SystemManager* const sys = m_SysMgr;
-    AITarget* const nav = &m_SysMgr->SelfTarget;
 
     Vector const& watchedPos = watched->GetPosition();
-    Vector delta = nav->Position() - watchedPos;
+    Vector delta = sys->SelfTarget.Position() - watchedPos;
 
     // An estimate, less than 0.2% too low.
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
@@ -317,35 +382,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
                                         (double)aim.y * aim.y);
         float const closing = (float)(aimLen * cos);
 
-        ThrustEquipType equipment;
-        if (watchedCruise)
-        {
-            m_ReferenceSpeed = m_CruiseSpeed;
-            equipment = THRUST_EQUIP_CRUISE;
-        }
-        else
-        {
-            m_ReferenceSpeed = m_EngineSpeed;
-            equipment = THRUST_EQUIP_ENGINE;
-        }
-
-        m_ThrottleBias = 0.0f;
-        if (m_ClosingWindow < std::fabs(closing))
-        {
-            m_ThrottleBias = (float)((double)closing / m_ReferenceSpeed);
-            if ((double)watchedSpeed > 0.01 && ownSpeed > watchedSpeed && closing > 0.0f)
-            {
-                // The ship is faster and must slow down before the point.
-                float const slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, equipment);
-                float const slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, equipment);
-                m_ReferenceSpeed = slowDistance;
-                if (closing <= slowDistance && (double)slowDistance > 0.01)
-                    m_ThrottleBias = 0.0f;
-            }
-            if (closing < m_ClosingFloor)
-                m_ThrottleBias = m_ClosingBias;
-        }
-
+        UpdateThrottleBias(closing, ownSpeed, watchedSpeed, watchedCruise);
         throttle = (float)((double)matchThrottle + m_ThrottleBias);
         if (throttle < 0.0f)
             throttle = 0.0f;
@@ -363,33 +400,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         mode = THROTTLE_MODE_ENGINE;
     }
 
-    if (BearingAngleToPoint(owner, m_Position) > m_MaxBearing &&
-        GetSignedRadialClearanceToPoint(nav, m_Position) > OFF_BEARING_CLEARANCE)
-    {
-        sys->Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
-    }
-    else
-    {
-        if (distance > m_CatchUpRange)
-        {
-            m_CatchingUp = true;
-            throttle = s_CatchUpCruiseThrottle;
-            mode = THROTTLE_MODE_CRUISE;
-        }
-        if (m_AllowAfterburner || sys->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
-        {
-            bool const thrustersAllowed =
-                !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
-            if (thrustersAllowed && mode == THROTTLE_MODE_ENGINE)
-                sys->Thrust.SetThrustersActive(throttle > THRUSTERS_THROTTLE);
-        }
-        else
-        {
-            sys->Thrust.SetThrustersActive(false);
-        }
-        sys->Thrust.SetThrottle(throttle, mode);
-    }
-
+    ApplyThrottle(throttle, mode, distance);
     UpdateNudgeMatch(watched);
     return IDEA_RESULT_RUNNING;
 }

@@ -258,6 +258,8 @@ public:
     virtual void OnEvent(BehaviorManagerEvent const* event);
 
 private:
+    // The part of OnEvent for EVENT_OBJECT_LEFT_SYSTEM.
+    void OnObjectLeftSystem(BehaviorManagerEvent const* event);
     // The steps of UpdateBehaviorTick, in this order.
     void UpdateTargeting(float dt);
     void ReportTargetInSights(IObjRW const* target);

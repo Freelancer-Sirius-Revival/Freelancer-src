@@ -32,6 +32,9 @@ public:
     void SetMode(DodgeMissileMode value) { m_Mode = value; }
 
 private:
+    void SlideFromMissile(IObjRW const* missile);
+    Vector ComputeBreakThrottle(IObjRW const* missile);
+
     BaseWatcher m_MissileWatcher;
 
     DodgeMissileMode m_Mode;
