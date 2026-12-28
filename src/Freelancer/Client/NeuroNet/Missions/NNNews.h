@@ -79,6 +79,7 @@ private:
     CWinControl* m_Background = nullptr;
 
 private:
+    void CreateRow(int row);
     // Copies the news of the base: first Autoselect, then NEWS_ICON_CRITICAL, then Breaking, then
     // the rest.
     void LoadNews();

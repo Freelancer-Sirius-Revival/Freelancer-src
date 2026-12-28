@@ -726,6 +726,102 @@ CNNStoryStar::~CNNStoryStar()
     }
 }
 
+// The buttons that the player gets after the death of the ship. They lie below their texts, so
+// all of them are created first.
+void CNNStoryStar::CreateDeathButtons()
+{
+    Vector const extents = {0.133f, 0.026f, 0.0f};
+    if (SinglePlayer())
+    {
+        Vector const autosavePosition = {-0.278f, -0.21f, 0.0f};
+        m_LoadAutosaveButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "LoadAutosaveButton", SELECT_SOUND, &autosavePosition, &extents,
+            IDS_TIP_LOAD_THE_AUTOSAVE_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
+        Vector const savegamePosition = {0.274f, -0.21f, 0.0f};
+        m_LoadSavegameButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "LoadSavegameButton", SELECT_SOUND, &savegamePosition, &extents,
+            IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    Vector const mainMenuPosition = {-0.001f, -0.21f, 0.0f};
+    m_MainMenuButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "MainMenuButton", SELECT_SOUND, &mainMenuPosition, &extents,
+        IDS_TIP_GO_MAIN_MENU, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    if (!SinglePlayer())
+    {
+        Vector const respawnPosition = {-0.278f, -0.148f, 0.0f};
+        m_RespawnButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "RespawnButtonButton", SELECT_SOUND, &respawnPosition, &extents,
+            IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, NO_COMMAND, WIRE_EDGE_DEFAULT);
+        Vector const newPlayerPosition = {-0.001f, -0.148f, 0.0f};
+        m_NewPlayerButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "NewPlayerButtonButton", SELECT_SOUND, &newPlayerPosition,
+            &extents, IDS_TIP_SELECT_A_NEW_PLAYER, NO_COMMAND, WIRE_EDGE_DEFAULT);
+        Vector const newServerPosition = {0.274f, -0.148f, 0.0f};
+        m_NewServerButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "NewServerButtonButton", SELECT_SOUND, &newServerPosition,
+            &extents, IDS_TIP_SELECT_A_NEW_SERVER, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+}
+
+void CNNStoryStar::CreateDeathButtonTexts()
+{
+    float const textWidth = 0.262f;
+    float const textHeight = 0.03f;
+    if (SinglePlayer())
+    {
+        Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
+        CreateTextControl(
+            "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
+            textHeight, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+            TEXT_ANCHOR_TOP_LEFT);
+        Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
+        CreateTextControl(
+            "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
+            textHeight, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+            TEXT_ANCHOR_TOP_LEFT);
+    }
+    Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
+    CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition, nullptr,
+                      textWidth, textHeight, IDS_MAIN_MENU, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                      TEXT_ANCHOR_TOP_LEFT);
+    if (!SinglePlayer())
+    {
+        Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
+        CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE, &respawnTextPosition, nullptr,
+                          textWidth, textHeight, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
+        Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
+        CreateTextControl(
+            "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
+            textHeight, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
+        CreateTextControl(
+            "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
+            textHeight, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+}
+
+void CNNStoryStar::CreatePageButtons()
+{
+    Vector const extents = {0.133f, 0.026f, 0.0f};
+    Vector const missionPosition = {-0.203f, -0.21f, 0.0f};
+    m_MissionButton = CreateWireButtonControl(
+        WIRE_FLAGS_NONE, "MissionButton", SELECT_SOUND, &missionPosition, &extents,
+        IDS_TIP_VIEW_MISSION_INFORMATION, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
+    m_MissionText = CreateTextControl("MissionText", BUTTON_TEXT_STYLE, &missionTextPosition,
+                                      nullptr, 0.266f, 0.03f, IDS_STORY_STAR_MISSION,
+                                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    Vector const logPosition = {0.201f, -0.21f, 0.0f};
+    m_LogButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "LogButton", SELECT_SOUND,
+                                          &logPosition, &extents, IDS_TIP_VIEW_PERSONAL_LOG,
+                                          NO_COMMAND, WIRE_EDGE_DEFAULT);
+    Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
+    m_LogText = CreateTextControl("LogText", BUTTON_TEXT_STYLE, &logTextPosition, nullptr,
+                                  0.268f, 0.03f, IDS_LOG, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                  TEXT_ANCHOR_TOP_LEFT);
+}
+
 // A forced log pauses the game and replaces the close button by the choices after a death.
 // Retail: 0x004bb810
 bool CNNStoryStar::Create(CWin3D* newParent, void* data)
@@ -769,92 +865,12 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     if (g_NNMainButton->GetForceMissionLog())
     {
         g_NNKeepPanelOpen = true;
-        Vector const extents = {0.133f, 0.026f, 0.0f};
-        if (SinglePlayer())
-        {
-            Vector const autosavePosition = {-0.278f, -0.21f, 0.0f};
-            m_LoadAutosaveButton = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, "LoadAutosaveButton", SELECT_SOUND, &autosavePosition, &extents,
-                IDS_TIP_LOAD_THE_AUTOSAVE_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const savegamePosition = {0.274f, -0.21f, 0.0f};
-            m_LoadSavegameButton = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, "LoadSavegameButton", SELECT_SOUND, &savegamePosition, &extents,
-                IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-        Vector const mainMenuPosition = {-0.001f, -0.21f, 0.0f};
-        m_MainMenuButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "MainMenuButton", SELECT_SOUND, &mainMenuPosition, &extents,
-            IDS_TIP_GO_MAIN_MENU, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        if (!SinglePlayer())
-        {
-            Vector const respawnPosition = {-0.278f, -0.148f, 0.0f};
-            m_RespawnButton = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, "RespawnButtonButton", SELECT_SOUND, &respawnPosition, &extents,
-                IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const newPlayerPosition = {-0.001f, -0.148f, 0.0f};
-            m_NewPlayerButton = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, "NewPlayerButtonButton", SELECT_SOUND, &newPlayerPosition,
-                &extents, IDS_TIP_SELECT_A_NEW_PLAYER, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const newServerPosition = {0.274f, -0.148f, 0.0f};
-            m_NewServerButton = CreateWireButtonControl(
-                WIRE_FLAGS_NONE, "NewServerButtonButton", SELECT_SOUND, &newServerPosition,
-                &extents, IDS_TIP_SELECT_A_NEW_SERVER, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        float const textWidth = 0.262f;
-        float const textHeight = 0.03f;
-        if (SinglePlayer())
-        {
-            Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
-            CreateTextControl(
-                "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
-                textHeight, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                TEXT_ANCHOR_TOP_LEFT);
-            Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
-            CreateTextControl(
-                "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
-                textHeight, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                TEXT_ANCHOR_TOP_LEFT);
-        }
-        Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
-        CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition, nullptr,
-                          textWidth, textHeight, IDS_MAIN_MENU, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
-        if (!SinglePlayer())
-        {
-            Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
-            CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE, &respawnTextPosition, nullptr,
-                              textWidth, textHeight, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                              TEXT_ANCHOR_TOP_LEFT);
-            Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
-            CreateTextControl(
-                "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
-                textHeight, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
-            CreateTextControl(
-                "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
-                textHeight, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        }
+        CreateDeathButtons();
+        CreateDeathButtonTexts();
     }
     else if (SinglePlayer())
     {
-        Vector const extents = {0.133f, 0.026f, 0.0f};
-        Vector const missionPosition = {-0.203f, -0.21f, 0.0f};
-        m_MissionButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "MissionButton", SELECT_SOUND, &missionPosition, &extents,
-            IDS_TIP_VIEW_MISSION_INFORMATION, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
-        m_MissionText = CreateTextControl("MissionText", BUTTON_TEXT_STYLE, &missionTextPosition,
-                                          nullptr, 0.266f, 0.03f, IDS_STORY_STAR_MISSION,
-                                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        Vector const logPosition = {0.201f, -0.21f, 0.0f};
-        m_LogButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "LogButton", SELECT_SOUND,
-                                              &logPosition, &extents, IDS_TIP_VIEW_PERSONAL_LOG,
-                                              NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
-        m_LogText = CreateTextControl("LogText", BUTTON_TEXT_STYLE, &logTextPosition, nullptr,
-                                      0.268f, 0.03f, IDS_LOG, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                      TEXT_ANCHOR_TOP_LEFT);
+        CreatePageButtons();
     }
 
     // Without a mission the log lines are shown first.

@@ -296,6 +296,94 @@ CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float pan
     return title;
 }
 
+void CChatControl::CreateHistoryDisplay()
+{
+    m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
+    if (m_HistoryDisplay == nullptr)
+        return;
+
+    Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
+    m_HistoryDisplay->SetAttachOffset(&attachOffset);
+    m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
+    m_HistoryDisplay->SetAutoScrollbar(true);
+    if (g_Chat != nullptr)
+        m_HistoryDisplay->SetSnapshot(&g_Chat->Messages.All);
+    m_HistoryDisplay->SetFrameColor(g_HUDChromeColorRGBA);
+    m_HistoryDisplay->SetDrawFrame(false);
+    m_HistoryDisplay->SetKeepScrolledToEnd(true);
+    m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHAT_LOG;
+    m_HistoryDisplay->SetToolTipEnabled(true);
+}
+
+void CChatControl::CreateBroadcastList()
+{
+    UIPayloadTable payload;
+    payload.Right = s_ChatBroadcastWidth;
+    payload.Bottom = 0.05f;
+    payload.RowCount = BROADCAST_ROWS;
+    payload.ColumnCount = 1;
+    m_BroadcastList = static_cast<CUIScrollTable*>(
+        WinFactoryCreate("BroadcastList", "UIScrollTable", this, &payload));
+    if (m_BroadcastList == nullptr)
+        return;
+
+    Vector const attachOffset = {s_ChatBroadcastX, CHAT_BROADCAST_Y, 0.0f};
+    m_BroadcastList->SetAttachOffset(&attachOffset);
+    m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
+    m_BroadcastList->SetResizable(false, false);
+    m_BroadcastList->SetLayoutFlag(true);
+    m_BroadcastList->SetBorders(false, false, false, true);
+    m_BroadcastList->SetRowHighlights(false);
+    m_BroadcastList->SetTipMode(TABLE_TIP_ROW);
+    m_BroadcastList->SetToolTipEnabled(true);
+    m_BroadcastList->SetScrollBarGap(m_BroadcastList->GetScrollBarGap() * 4.0f);
+    m_BroadcastList->SetCallback(ChatControlBroadcastCallback, this);
+    ChatControlSeedRowPayloads(m_BroadcastList, BROADCAST_ROWS);
+}
+
+void CChatControl::CreatePrivateList()
+{
+    UIPayloadTable payload;
+    payload.Right = s_ChatPrivateWidth;
+    payload.Bottom = 0.235f;
+    payload.RowCount = PRIVATE_ROWS;
+    payload.ColumnCount = PRIVATE_COLUMNS;
+    m_PrivateList = static_cast<CUIScrollTable*>(
+        WinFactoryCreate("PrivateList", "UIScrollTable", this, &payload));
+    if (m_PrivateList == nullptr)
+        return;
+
+    Vector const attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
+    m_PrivateList->SetAttachOffset(&attachOffset);
+    m_PrivateList->SetFrameColor(g_HUDChromeColorRGBA);
+    m_PrivateList->SetResizable(false, false);
+    m_PrivateList->SetLayoutFlag(true);
+    m_PrivateList->SetDrawColumnLines(false);
+    m_PrivateList->SetBorders(false, false, false, true);
+    m_PrivateList->SetRowHighlights(false);
+    m_PrivateList->SetCellMargins(2, 0);
+    m_PrivateList->SetTipMode(TABLE_TIP_SINGLE);
+    m_PrivateList->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_PLAYER_DATA;
+    m_PrivateList->SetToolTipEnabled(true);
+    m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
+    m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
+    ChatControlSeedRowPayloads(m_PrivateList, PRIVATE_ROWS);
+
+    UIFastTableEdges edges;
+    m_PrivateList->GetEdges(&edges);
+    for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
+        edges.Cols[column] = CHAT_PRIVATE_COLUMN_EDGES[column];
+    m_PrivateList->SetEdges(&edges);
+
+    // The device context of the private list owns the images; Destroy releases them.
+    CDeviceTRC* const images = m_PrivateList->GetDeviceTRC();
+    m_UpPipImage = images->CreateImage("interface\\intro\\images\\uppip.bmp");
+    m_DownPipImage = images->CreateImage("interface\\intro\\images\\DownPip.bmp");
+    m_GroupColorImage = images->CreateImage("interface\\intro\\images\\GroupColor.bmp");
+    m_SystemColorImage = images->CreateImage("interface\\intro\\images\\SystemColor.bmp");
+    m_InactiveColorImage = images->CreateImage("interface\\intro\\images\\InactiveColor.bmp");
+}
+
 // Retail: 0x004670c0
 bool CChatControl::Create(CWin3D* newParent, void*)
 {
@@ -316,21 +404,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
             m_Headers[column].RemoveLastParagraph();
     }
 
-    m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
-    if (m_HistoryDisplay != nullptr)
-    {
-        Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
-        m_HistoryDisplay->SetAttachOffset(&attachOffset);
-        m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
-        m_HistoryDisplay->SetAutoScrollbar(true);
-        if (g_Chat != nullptr)
-            m_HistoryDisplay->SetSnapshot(&g_Chat->Messages.All);
-        m_HistoryDisplay->SetFrameColor(g_HUDChromeColorRGBA);
-        m_HistoryDisplay->SetDrawFrame(false);
-        m_HistoryDisplay->SetKeepScrolledToEnd(true);
-        m_HistoryDisplay->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHAT_LOG;
-        m_HistoryDisplay->SetToolTipEnabled(true);
-    }
+    CreateHistoryDisplay();
 
     {
         Vector const position = {0.44f, 0.23f, 0.0f};
@@ -341,74 +415,8 @@ bool CChatControl::Create(CWin3D* newParent, void*)
                                            IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    {
-        UIPayloadTable payload;
-        payload.Right = s_ChatBroadcastWidth;
-        payload.Bottom = 0.05f;
-        payload.RowCount = BROADCAST_ROWS;
-        payload.ColumnCount = 1;
-        m_BroadcastList = static_cast<CUIScrollTable*>(
-            WinFactoryCreate("BroadcastList", "UIScrollTable", this, &payload));
-    }
-    if (m_BroadcastList != nullptr)
-    {
-        Vector const attachOffset = {s_ChatBroadcastX, CHAT_BROADCAST_Y, 0.0f};
-        m_BroadcastList->SetAttachOffset(&attachOffset);
-        m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
-        m_BroadcastList->SetResizable(false, false);
-        m_BroadcastList->SetLayoutFlag(true);
-        m_BroadcastList->SetBorders(false, false, false, true);
-        m_BroadcastList->SetRowHighlights(false);
-        m_BroadcastList->SetTipMode(TABLE_TIP_ROW);
-        m_BroadcastList->SetToolTipEnabled(true);
-        m_BroadcastList->SetScrollBarGap(m_BroadcastList->GetScrollBarGap() * 4.0f);
-        m_BroadcastList->SetCallback(ChatControlBroadcastCallback, this);
-        ChatControlSeedRowPayloads(m_BroadcastList, BROADCAST_ROWS);
-    }
-
-    {
-        UIPayloadTable payload;
-        payload.Right = s_ChatPrivateWidth;
-        payload.Bottom = 0.235f;
-        payload.RowCount = PRIVATE_ROWS;
-        payload.ColumnCount = PRIVATE_COLUMNS;
-        m_PrivateList = static_cast<CUIScrollTable*>(
-            WinFactoryCreate("PrivateList", "UIScrollTable", this, &payload));
-    }
-    if (m_PrivateList != nullptr)
-    {
-        Vector const attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
-        m_PrivateList->SetAttachOffset(&attachOffset);
-        m_PrivateList->SetFrameColor(g_HUDChromeColorRGBA);
-        m_PrivateList->SetResizable(false, false);
-        m_PrivateList->SetLayoutFlag(true);
-        m_PrivateList->SetDrawColumnLines(false);
-        m_PrivateList->SetBorders(false, false, false, true);
-        m_PrivateList->SetRowHighlights(false);
-        m_PrivateList->SetCellMargins(2, 0);
-        m_PrivateList->SetTipMode(TABLE_TIP_SINGLE);
-        m_PrivateList->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_PLAYER_DATA;
-        m_PrivateList->SetToolTipEnabled(true);
-        m_PrivateList->SetScrollBarGap(m_PrivateList->GetScrollBarGap() * 4.0f);
-        m_PrivateList->SetCallback(ChatControlPrivateCallback, this);
-        ChatControlSeedRowPayloads(m_PrivateList, PRIVATE_ROWS);
-
-        UIFastTableEdges edges;
-        m_PrivateList->GetEdges(&edges);
-        for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
-            edges.Cols[column] = CHAT_PRIVATE_COLUMN_EDGES[column];
-        m_PrivateList->SetEdges(&edges);
-    }
-
-    // The device context of the private list owns the images; Destroy releases them.
-    m_UpPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
-    m_DownPipImage = m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
-    m_GroupColorImage =
-        m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\GroupColor.bmp");
-    m_SystemColorImage =
-        m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\SystemColor.bmp");
-    m_InactiveColorImage =
-        m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\InactiveColor.bmp");
+    CreateBroadcastList();
+    CreatePrivateList();
 
     CreatePaneTitle("BroadcastTitle", s_ChatBroadcastX, CHAT_BROADCAST_Y, m_BroadcastTitleText);
     CreatePaneTitle("HistoryTitle", -0.05f, s_ChatHistoryY, m_HistoryTitleText);

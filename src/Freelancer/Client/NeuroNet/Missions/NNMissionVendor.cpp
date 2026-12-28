@@ -163,26 +163,170 @@ void CNNMissionVendor::RevealSelectedOffer()
     KnowledgeMapRevealFmtStr(&offer.Briefing);
 }
 
+void CNNMissionVendor::CreateBoardFrames()
+{
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    {
+        Vector const position = m_BasePosition + Vector{-0.215f, 0.217f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "MissionVendorHeadlinesFrame",
+            "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db", &position, nullptr, &zero,
+            &zero);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{-0.006f, -0.149f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "MissionVendorStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db",
+            &position, nullptr, &zero, &zero);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{0.364f, 0.288f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "MissionVendorVideoFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db",
+            &position, nullptr, &zero, &zero);
+    }
+    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
+    {
+        Vector const position = m_BasePosition + Vector{0.364f, 0.288f, 0.0f};
+        CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
+            "MissionVendorVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, &zero);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{0.237f, 0.105f, 0.0f};
+        CreateTextControl("MissionVendorAcceptText", "ButtonText", &position, nullptr, 0.277f,
+                          0.03f, IDS_ACCEPT_JOB, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{0.37f, 0.078f, 0.0f};
+        Vector const half = {0.133f, 0.026f, 0.0f};
+        m_AcceptButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "MissionVendorAcceptButton",
+                                                 "ui_execute_transaction", &position, &half,
+                                                 IDS_TIP_ACCEPT_JOB, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+}
+
+void CNNMissionVendor::CreateRow(int row)
+{
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    MissionVendorRow& controls = m_Rows[row];
+    Vector const top = m_BasePosition + Vector{-0.39f, 0.36f, 0.0f};
+    Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
+
+    char name[0x100];
+    FormatToBuffer(name, "MissionVendorSummaryIcon%d", row);
+    {
+        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
+        controls.Icon = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
+            &position, nullptr, &zero, &zero);
+    }
+    FormatToBuffer(name, "MissionVendorIconFrame%d", row);
+    {
+        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
+        Vector const half = {0.03f, 0.03f, 0.0f};
+        controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                    &position, &half, IDS_TIP_SELECT_MISSION,
+                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    FormatToBuffer(name, "MissionVendorSummaryBox%d", row);
+    {
+        Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
+        Vector const half = {0.245f, 0.031f, 0.0f};
+        controls.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
+                                               &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
+                                               WIRE_EDGE_DEFAULT);
+    }
+    FormatToBuffer(name, "MissionVendorSummaryDest%d", row);
+    {
+        Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
+        controls.Title = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
+                                           0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                           TEXT_ANCHOR_CENTER);
+    }
+    FormatToBuffer(name, "MissionVendorSummaryTitle%d", row);
+    {
+        Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
+        controls.Description = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
+                                                 0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
+                                                 TEXT_ANCHOR_CENTER);
+    }
+    FormatToBuffer(name, "MissionVendorSummaryReward%d", row);
+    {
+        Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
+        controls.Reward = CreateTextControl(name, "NewsMission", &position, nullptr,
+                                            0.27f, 0.03f, NO_TEXT, FONT_ALIGN_END,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+}
+
+void CNNMissionVendor::CreateOfferDetails()
+{
+    Vector const zero = {0.0f, 0.0f, 0.0f};
+    {
+        Vector const position = m_BasePosition + Vector{0.09f, 0.397f, 0.0f};
+        m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0,
+                                         5, MISSION_VENDOR_ROWS, WIN_VERTICAL);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{-0.493f, 0.0085f, 0.0f};
+        m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position,
+                                            nullptr, 0.7f, 0.03f, IDS_MISSION_REJECTED,
+                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{-0.494f, 0.022f, 0.0f};
+        m_MissionDest = CreateTextControl("MissionVendorMissionDest", "NewsMission", &position,
+                                          nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{-0.494f, -0.006f, 0.0f};
+        m_MissionTitle = CreateTextControl("MissionVendorMissionTitle", "NewsMission", &position,
+                                           nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
+                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{0.348f, 0.009f, 0.0f};
+        m_MissionReward = CreateTextControl("MissionVendorMissionReward", "NewsMission", &position,
+                                            nullptr, 0.2f, 0.03f, NO_TEXT, FONT_ALIGN_END,
+                                            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+    {
+        Vector const position = m_BasePosition + Vector{-0.556f, -0.051f, 0.0f};
+        m_FullText = CreateRichTextWin("MissionVendorMissionFullText", 1.08f, 0.27f, &position,
+                                       RICH_TEXT_AUTO_SCROLLBAR);
+    }
+    {
+        Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
+        Vector const half = {0.03f, 0.03f, 0.0f};
+        m_MissionIcon = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "MissionVendorIcon",
+            HEADLINE_ICON_MESH, &position, nullptr, &half, &zero);
+    }
+}
+
 // Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
     HalfExtents = {0.43f, 0.3f, 0.0f};
     m_HitOffset = {0.0f, 0.033f, -1.0f};
     m_BasePosition = {0.0f, -0.1f, -1.498f};
-    float const x = m_BasePosition.x;
-    float const y = m_BasePosition.y;
-    float const z = m_BasePosition.z;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     {
-        Vector const position = {x, y, z};
+        Vector const position = m_BasePosition;
         m_Background = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             "MissionVendorBackground", "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
             &position, nullptr, &zero, &zero);
     }
     {
-        Vector const position = {x + 0.584f, y + 0.455f, z};
+        Vector const position = m_BasePosition + Vector{0.584f, 0.455f, 0.0f};
         Vector const half = {0.025f, 0.025f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "MissionVendorCloseButton",
                                             "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
@@ -190,7 +334,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                             IDS_TIP_CLOSE_JOB_BOARD, NO_TOOL_TIP, NO_COMMAND);
     }
     {
-        Vector const position = {x - 0.6f, y + 0.486f, z};
+        Vector const position = m_BasePosition + Vector{-0.6f, 0.486f, 0.0f};
         CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f, 0.03f,
                           IDS_JOB_BOARD, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
@@ -208,143 +352,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         return CWin3D::Create(newParent, data);
     }
 
-    {
-        Vector const position = {x - 0.215f, y + 0.217f, z};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorHeadlinesFrame",
-            "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db", &position, nullptr, &zero,
-            &zero);
-    }
-    {
-        Vector const position = {x - 0.006f, y - 0.149f, z};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db",
-            &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = {x + 0.364f, y + 0.288f, z};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorVideoFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db",
-            &position, nullptr, &zero, &zero);
-    }
-    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
-    {
-        Vector const position = {x + 0.364f, y + 0.288f, z};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = {x + 0.237f, y + 0.105f, z};
-        CreateTextControl("MissionVendorAcceptText", "ButtonText", &position, nullptr, 0.277f,
-                          0.03f, IDS_ACCEPT_JOB, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const position = {x + 0.37f, y + 0.078f, z};
-        Vector const half = {0.133f, 0.026f, 0.0f};
-        m_AcceptButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "MissionVendorAcceptButton",
-                                                 "ui_execute_transaction", &position, &half,
-                                                 IDS_TIP_ACCEPT_JOB, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
-
-    Vector const top = {x - 0.39f, y + 0.36f, z};
-    char name[0x100];
+    CreateBoardFrames();
     for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
-    {
-        MissionVendorRow& controls = m_Rows[row];
-        Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
-
-        FormatToBuffer(name, "MissionVendorSummaryIcon%d", row);
-        {
-            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-            controls.Icon = CreateStaticControl(
-                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
-                &position, nullptr, &zero, &zero);
-        }
-        FormatToBuffer(name, "MissionVendorIconFrame%d", row);
-        {
-            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-            Vector const half = {0.03f, 0.03f, 0.0f};
-            controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                        &position, &half, IDS_TIP_SELECT_MISSION,
-                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-        FormatToBuffer(name, "MissionVendorSummaryBox%d", row);
-        {
-            Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
-            Vector const half = {0.245f, 0.031f, 0.0f};
-            controls.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
-                                                   &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
-                                                   WIRE_EDGE_DEFAULT);
-        }
-        FormatToBuffer(name, "MissionVendorSummaryDest%d", row);
-        {
-            Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
-            controls.Title = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
-                                               0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                               TEXT_ANCHOR_CENTER);
-        }
-        FormatToBuffer(name, "MissionVendorSummaryTitle%d", row);
-        {
-            Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
-            controls.Description = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
-                                                     0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                                     TEXT_ANCHOR_CENTER);
-        }
-        FormatToBuffer(name, "MissionVendorSummaryReward%d", row);
-        {
-            Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
-            controls.Reward = CreateTextControl(name, "NewsMission", &position, nullptr,
-                                                0.27f, 0.03f, NO_TEXT, FONT_ALIGN_END,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-    }
-
-    {
-        Vector const position = {x + 0.09f, y + 0.397f, z};
-        m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0,
-                                         5, MISSION_VENDOR_ROWS, WIN_VERTICAL);
-    }
-    {
-        Vector const position = {x - 0.493f, y + 0.0085f, z};
-        m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position,
-                                            nullptr, 0.7f, 0.03f, IDS_MISSION_REJECTED,
-                                            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const position = {x - 0.494f, y + 0.022f, z};
-        m_MissionDest = CreateTextControl("MissionVendorMissionDest", "NewsMission", &position,
-                                          nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const position = {x - 0.494f, y - 0.006f, z};
-        m_MissionTitle = CreateTextControl("MissionVendorMissionTitle", "NewsMission", &position,
-                                           nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
-                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const position = {x + 0.348f, y + 0.009f, z};
-        m_MissionReward = CreateTextControl("MissionVendorMissionReward", "NewsMission", &position,
-                                            nullptr, 0.2f, 0.03f, NO_TEXT, FONT_ALIGN_END,
-                                            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    }
-    {
-        Vector const position = {x - 0.556f, y - 0.051f, z};
-        m_FullText = CreateRichTextWin("MissionVendorMissionFullText", 1.08f, 0.27f, &position,
-                                       RICH_TEXT_AUTO_SCROLLBAR);
-    }
-    {
-        Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
-        Vector const half = {0.03f, 0.03f, 0.0f};
-        m_MissionIcon = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "MissionVendorIcon",
-            HEADLINE_ICON_MESH, &position, nullptr, &half, &zero);
-    }
+        CreateRow(row);
+    CreateOfferDetails();
 
     DrawLayer = NN_LAYER_PANEL;
 

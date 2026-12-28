@@ -82,6 +82,9 @@ private:
     bool m_NoMissions = false;
 
 private:
+    void CreateBoardFrames();
+    void CreateRow(int row);
+    void CreateOfferDetails();
     void LoadOffers();
     void RefreshRows();
     // Without a selection it shows m_StatusText.

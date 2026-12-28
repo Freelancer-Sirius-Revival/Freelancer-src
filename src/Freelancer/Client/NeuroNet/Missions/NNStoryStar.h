@@ -91,6 +91,10 @@ private:
     bool m_PausedGame = false;
 
 private:
+    void CreateDeathButtons();
+    void CreateDeathButtonTexts();
+    void CreatePageButtons();
+
     CNNStoryStar(CNNStoryStar const&) = delete;
     CNNStoryStar& operator=(CNNStoryStar const&) = delete;
 };

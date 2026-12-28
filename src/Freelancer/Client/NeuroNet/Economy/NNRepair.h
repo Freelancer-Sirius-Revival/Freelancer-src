@@ -95,6 +95,7 @@ private:
     float m_HealthScale = -1.0f;
 
 private:
+    void CreateRow(int index);
     void PopulateList();
     // ship is null without a ship.
     void AddHullItem(Archetype::CShipArchetype const* ship, float health, float repairScale);

@@ -52,6 +52,9 @@ private:
     bool m_PausedGame = false;
 
 private:
+    void CreateCloseButton();
+    void CreateAnswerButtons();
+    void CreateScanNoticeButtons();
     void ShowScannerName();
 
     CNNMissionMessage(CNNMissionMessage const&) = delete;
