@@ -30,7 +30,7 @@ struct HostProperty
 struct ServerIdentity
 {
     std::string Signature;
-    unsigned long ID;
+    unsigned long ID = 0;
 
     bool operator<(const ServerIdentity& other) const
     {
