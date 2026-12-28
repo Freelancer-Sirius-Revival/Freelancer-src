@@ -1534,7 +1534,9 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
+    // The area of a won mission no longer matters.
+    if (TakeFiredTrigger(event, RM_COOKIE_LEAVE_AREA) != nullptr ||
+        TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
         return true;
     return false;
 }

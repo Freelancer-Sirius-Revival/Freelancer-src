@@ -70,8 +70,7 @@ protected:
     // ABORT_MISSION.
     void OnPlayerLeftGroup(GameClientID playerID);
     void AddGroupMember(GameClientID playerID);
-    // Whether the player's reputation with the group was changed before. Also true for a player
-    // whose name comes later.
+    // Whether the player's reputation with the group was changed before.
     bool HasReputationEntry(GameClientID playerID, ReputationGroupID group);
     // Adds a life for each new name, up to 8.
     void AddPlayerName(std::wstring const& name);

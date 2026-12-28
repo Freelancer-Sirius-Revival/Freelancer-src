@@ -480,22 +480,13 @@ void CRandomMissionObject::ChangeGroupReputationAlways(ReputationGroupID group, 
         ChangePlayerReputationAlways(playerID, group, delta);
 }
 
-// Also true for an entry of a player whose name comes later, so such a player blocks the
-// change.
 // Retail: 0x06f4d090
 bool CRandomMissionObject::HasReputationEntry(GameClientID playerID, ReputationGroupID group)
 {
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::multimap<std::wstring, ReputationGroupID>::iterator it = m_ReputationChanges.lower_bound(name);
-    if (it != m_ReputationChanges.end() && name < it->first)
-        it = m_ReputationChanges.end();
-    for (; it != m_ReputationChanges.end(); ++it)
-    {
-        if (it->second == group)
-            return true;
-    }
-    return false;
+    auto const [first, last] = m_ReputationChanges.equal_range(name);
+    return std::any_of(first, last, [group](auto const& change) { return change.second == group; });
 }
 
 // An unknown base counts as a base in this system.
