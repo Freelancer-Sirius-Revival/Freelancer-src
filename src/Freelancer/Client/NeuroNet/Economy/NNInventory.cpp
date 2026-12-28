@@ -2282,6 +2282,86 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
     frame->SetToolTipIDs(nameIDs);
 }
 
+// item.EmptyIDs replaces the number.
+void CNNInventory::SetItemQuantity(unsigned row, ItemRow const& item, CGoodInfo const* good, bool selected)
+{
+    CWinControl* const quantityText = m_Rows[row].Quantity;
+    if (quantityText == nullptr)
+        return;
+
+    int shown = item.Count;
+    if (m_DealerMode && (!IsShipDealer() || (good != nullptr && !good->Combinable)))
+        shown = 0;
+    if (shown > 0 || item.AlwaysShowCount)
+    {
+        swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", shown);
+        quantityText->SetText(m_TextScratch);
+        quantityText->SetLit(selected);
+        quantityText->Show();
+    }
+    else
+    {
+        quantityText->SetText(L"");
+    }
+    if (m_Mode == NN_FILTER_CARGO_BAY)
+    {
+        quantityText->SetVisible(item.ArchID == NANOBOT_ARCH_ID ||
+                                 item.ArchID == SHIELD_BATTERY_ARCH_ID ||
+                                 m_DealerMode);
+    }
+    if (item.EmptyIDs != 0)
+    {
+        quantityText->SetTextIDs(item.EmptyIDs);
+        quantityText->Show();
+        quantityText->SetLit(selected);
+    }
+    else if (!m_DealerMode && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+    {
+        quantityText->Hide();
+    }
+}
+
+// A weapon that is not mounted needs a free hardpoint.
+void CNNInventory::SetItemMountToggle(unsigned row, ItemRow const& item, CGoodInfo const* good)
+{
+    CWinControl* const mountToggle = m_Rows[row].MountToggle;
+    if (mountToggle == nullptr)
+        return;
+
+    bool const consumable = item.ArchID == NANOBOT_ARCH_ID || item.ArchID == SHIELD_BATTERY_ARCH_ID;
+    bool toggle = item.ShowToggle && s_MountToggle && !consumable;
+    if (toggle && !item.Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
+    {
+        toggle = good != nullptr
+                 && m_Ship.ShipView->FindHardpointForGood(good->ID, false) != nullptr;
+    }
+    mountToggle->SetVisible(toggle);
+    if (toggle)
+        mountToggle->SetSecondState(item.Equipped);
+}
+
+// An item that the player cannot use is darker.
+void CNNInventory::GreyItemRow(unsigned row, ItemRow const& item, bool selected)
+{
+    ItemRowControls const& controls = m_Rows[row];
+    if (controls.IconFrame == nullptr || controls.Box == nullptr || controls.Name == nullptr ||
+        controls.Price == nullptr || controls.Quantity == nullptr)
+        return;
+
+    bool grey = !item.Usable && !selected;
+    ColorRGBA8 const dark = {0x80, 0x80, 0x80, 0xff};
+    controls.IconFrame->SetColourOverride(dark, grey);
+    controls.Box->SetColourOverride(dark, grey);
+    ColorRGBA8 const light = {0xc0, 0xc0, 0xc0, 0xff};
+    controls.Price->SetColourOverride(light, grey);
+    if (item.ArchID == NO_ARCHETYPE_ID)
+        grey = true;
+    controls.Name->SetColourOverride(light, grey);
+    if (item.EmptyIDs != 0)
+        grey = true;
+    controls.Quantity->SetColourOverride(light, grey);
+}
+
 // Rows outside of the page are only counted. Returns whether the row is the selected one.
 // Retail: 0x0047c740
 bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
@@ -2322,41 +2402,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
         ItemRowControls const& controls = m_Rows[row];
         SetItemName(row, archID, selected, transfer);
 
-        CWinControl* const quantityText = controls.Quantity;
-        if (quantityText != nullptr)
-        {
-            int shown = item.Count;
-            if (m_DealerMode && (!IsShipDealer() || (good != nullptr && !good->Combinable)))
-                shown = 0;
-            if (shown > 0 || item.AlwaysShowCount)
-            {
-                swprintf(m_TextScratch, _countof(m_TextScratch), L"%d", shown);
-                quantityText->SetText(m_TextScratch);
-                quantityText->SetLit(selected);
-                quantityText->Show();
-            }
-            else
-            {
-                quantityText->SetText(L"");
-            }
-            if (m_Mode == NN_FILTER_CARGO_BAY)
-            {
-                quantityText->SetVisible(archID == NANOBOT_ARCH_ID ||
-                                         archID == SHIELD_BATTERY_ARCH_ID ||
-                                         m_DealerMode);
-            }
-            if (item.EmptyIDs != 0)
-            {
-                quantityText->SetTextIDs(item.EmptyIDs);
-                quantityText->Show();
-                quantityText->SetLit(selected);
-            }
-            else if (!m_DealerMode && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
-            {
-                quantityText->Hide();
-            }
-        }
-
+        SetItemQuantity(row, item, good, selected);
         SetItemPrice(row, item.Price, item.Mission, selected, transfer);
 
         if (controls.MissionText != nullptr)
@@ -2379,25 +2425,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
             }
         }
 
-        // A weapon that is not mounted needs a free hardpoint.
-        if (controls.MountToggle != nullptr)
-        {
-            bool toggle = item.ShowToggle;
-            if (!s_MountToggle || archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID)
-            {
-                toggle = false;
-            }
-            else if (!item.Equipped && (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT))
-            {
-                if (good == nullptr)
-                    toggle = false;
-                else if (m_Ship.ShipView->FindHardpointForGood(good->ID, false) == nullptr)
-                    toggle = false;
-            }
-            controls.MountToggle->SetVisible(toggle);
-            if (toggle)
-                controls.MountToggle->SetSecondState(item.Equipped);
-        }
+        SetItemMountToggle(row, item, good);
 
         if (controls.DealIcon != nullptr && good != nullptr)
             SetDealIcon(row, *good, archID, transfer);
@@ -2407,22 +2435,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
 
         SetItemMesh(row, good, selected, transfer);
 
-        if (controls.IconFrame != nullptr && controls.Box != nullptr && controls.Name != nullptr &&
-            controls.Price != nullptr && controls.Quantity != nullptr)
-        {
-            bool grey = !item.Usable && !selected;
-            ColorRGBA8 const dark = {0x80, 0x80, 0x80, 0xff};
-            controls.IconFrame->SetColourOverride(dark, grey);
-            controls.Box->SetColourOverride(dark, grey);
-            ColorRGBA8 const light = {0xc0, 0xc0, 0xc0, 0xff};
-            controls.Price->SetColourOverride(light, grey);
-            if (archID == NO_ARCHETYPE_ID)
-                grey = true;
-            controls.Name->SetColourOverride(light, grey);
-            if (item.EmptyIDs != 0)
-                grey = true;
-            controls.Quantity->SetColourOverride(light, grey);
-        }
+        GreyItemRow(row, item, selected);
     }
 
     ++*counter;

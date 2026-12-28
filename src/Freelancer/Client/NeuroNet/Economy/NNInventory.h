@@ -315,6 +315,9 @@ private:
     void UpdateSelectionControls(ItemListState const& rows);
     void SetItemName(unsigned row, GameArchetypeID archID, bool selected, bool transfer);
     void SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer);
+    void SetItemQuantity(unsigned row, ItemRow const& item, CGoodInfo const* good, bool selected);
+    void SetItemMountToggle(unsigned row, ItemRow const& item, CGoodInfo const* good);
+    void GreyItemRow(unsigned row, ItemRow const& item, bool selected);
     void SetDealIcon(unsigned row, CGoodInfo const& good, GameArchetypeID archID, bool transfer);
     void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
     void AdjustItemScroll(int rowCount, int focusIndex);

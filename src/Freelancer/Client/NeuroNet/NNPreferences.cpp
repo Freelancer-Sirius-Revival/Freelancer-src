@@ -73,6 +73,14 @@ namespace
     // the one below it.
     constexpr double SLIDE_SPEED = 1.5;
     constexpr double SLIDE_BUTTON_STAGGER = 0.1;
+    constexpr double FLIP_DEGREES_PER_SECOND = 360.0;
+    // In pixels per second.
+    constexpr double CREDITS_SCROLL_SPEED = 20.0;
+    // The buttons of the main menu window from top to bottom.
+    constexpr PrefPage PAGE_COLUMN[PREF_PAGE_BUTTON_COUNT] = {
+        PREF_PAGE_INTERFACE, PREF_PAGE_KEY_MAP, PREF_PAGE_VIDEO,
+        PREF_PAGE_AUDIO, PREF_PAGE_CREDITS, PREF_PAGE_CLOSE
+    };
 
     // For a device without hardware geometry, and when the chosen mode is not available.
     constexpr int FALLBACK_MODE_WIDTH = 800;
@@ -188,19 +196,6 @@ namespace
     {
         Vector position = {x, y, z};
         control->SetPosition(&position);
-    }
-
-    // Places the column for the slide position anim. A control stops at x 0.
-    void SlidePageColumn(CWin3D* const* buttons, CWin3D* const* texts, double anim)
-    {
-        for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
-        {
-            double x = step * SLIDE_BUTTON_STAGGER + anim;
-            if (x > 0.0)
-                x = 0.0;
-            SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
-            SetPosition3(texts[index], (float)x, 0.0f, 0.0f);
-        }
     }
 
     bool DeviceSupportsOption(int id)
@@ -377,140 +372,134 @@ void CNNPreferences::Draw()
     }
 }
 
-// Retail: 0x004ab6e0
-void CNNPreferences::Update()
+// Places the column for the slide position m_Anim. A control stops at x 0.
+void CNNPreferences::SlidePageColumn()
 {
-    CWinControl::Update();
-    double dt = GetClientFrameTimeCapped();
-
-    // In display order. The credits slot is null in the game, where the slides do not run.
-    CWin3D* buttons[PREF_PAGE_BUTTON_COUNT] = {
-        m_PageButtons[PREF_PAGE_INTERFACE], m_PageButtons[PREF_PAGE_KEY_MAP],
-        m_PageButtons[PREF_PAGE_VIDEO], m_PageButtons[PREF_PAGE_AUDIO],
-        nullptr, m_PageButtons[PREF_PAGE_CLOSE]
-    };
-    CWin3D* texts[PREF_PAGE_BUTTON_COUNT] = {
-        m_PageTexts[PREF_PAGE_INTERFACE], m_PageTexts[PREF_PAGE_KEY_MAP],
-        m_PageTexts[PREF_PAGE_VIDEO], m_PageTexts[PREF_PAGE_AUDIO],
-        nullptr, m_PageTexts[PREF_PAGE_CLOSE]
-    };
-    if (!m_InGame)
+    for (int index = 0; index < PREF_PAGE_BUTTON_COUNT; ++index)
     {
-        buttons[4] = m_PageButtons[PREF_PAGE_CREDITS];
-        texts[4] = m_PageTexts[PREF_PAGE_CREDITS];
+        int const step = PREF_PAGE_BUTTON_COUNT - index;
+        float const x = (float)std::min<double>(step * SLIDE_BUTTON_STAGGER + m_Anim, 0.0);
+        PrefPage const page = PAGE_COLUMN[index];
+        SetPosition3(m_PageButtons[page], x, 0.0f, 0.0f);
+        SetPosition3(m_PageTexts[page], x, 0.0f, 0.0f);
     }
+}
 
-    if (dt > MAX_SLIDE_STEP_SECONDS)
-        dt = MAX_SLIDE_STEP_SECONDS;
-
-    bool doClosing = false;
-    if (m_Anim < 1.0 && !m_InGame)
+void CNNPreferences::SlideOpen(double dt)
+{
+    m_Anim += dt * SLIDE_SPEED;
+    SlidePageColumn();
+    if (m_Anim > 0.0)
     {
-        if (!m_ClosingAnim)
+        // A page that the player chose during the slide stays.
+        if (m_CurPage == PREF_PAGE_KEY_MAP)
         {
-            m_Anim += dt * SLIDE_SPEED;
-            SlidePageColumn(buttons, texts, m_Anim);
-            if (m_Anim > 0.0)
-            {
-                // A page that the player chose during the slide stays.
-                if (m_CurPage == PREF_PAGE_KEY_MAP)
-                {
-                    StartPageChange(PREF_PAGE_INTERFACE);
-                    ShowCurrentPage();
-                    m_Flipping = false;
-                }
-                SetPosition3(m_BigBox, 0.0f, 0.0f, 0.0f);
-                m_Anim = 1.0;
-            }
-            else
-            {
-                SetPosition3(m_BigBox, (float)(m_Anim * -1.2), 0.0f, 0.0f);
-            }
-            if (m_Anim > -0.8 && m_Anim < -0.1)
-                PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+            StartPageChange(PREF_PAGE_INTERFACE);
+            ShowCurrentPage();
+            m_Flipping = false;
         }
-        else
-        {
-            doClosing = true;
-        }
+        SetPosition3(m_BigBox, 0.0f, 0.0f, 0.0f);
+        m_Anim = 1.0;
     }
-    else if (m_ClosingAnim && !m_InGame)
+    else
     {
-        doClosing = true;
-    }
-
-    if (doClosing)
-    {
-        if (dt > MAX_FLIP_STEP_SECONDS)
-            dt = MAX_FLIP_STEP_SECONDS;
-        m_Anim -= dt * SLIDE_SPEED;
-        SlidePageColumn(buttons, texts, m_Anim);
-        if (m_Anim + 0.6 > 0.0)
-            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
-        if (m_Anim < -1.0)
-        {
-            for (int index = 0; index < PREF_PAGE_BUTTON_COUNT; ++index)
-            {
-                buttons[index]->HideAndDeactivate();
-                texts[index]->HideAndDeactivate();
-            }
-            m_Closed = true;
-            g_NNScreenUp = false;
-            return;
-        }
         SetPosition3(m_BigBox, (float)(m_Anim * -1.2), 0.0f, 0.0f);
     }
+    if (m_Anim > -0.8 && m_Anim < -0.1)
+        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+}
 
-    if (!m_InGame)
+void CNNPreferences::SlideClosed(double dt)
+{
+    m_Anim -= dt * SLIDE_SPEED;
+    SlidePageColumn();
+    if (m_Anim + 0.6 > 0.0)
+        PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+    if (m_Anim >= -1.0)
     {
-        if (m_Flipping)
-        {
-            if (dt > MAX_FLIP_STEP_SECONDS)
-                dt = MAX_FLIP_STEP_SECONDS;
-            m_FlipAngle = dt * m_FlipSpeed + m_FlipAngle;
-            if (m_FlipAngle >= 180.0)
-            {
-                m_FlipAngle = 0.0;
-                ShowCurrentPage();
-                m_FlipHalf = !m_FlipHalf;
-                m_Flipping = false;
-            }
-            double angle = m_FlipAngle;
-            if (m_FlipHalf)
-                angle += 180.0;
-            Vector angles = {(float)angle, 0.0f, 0.0f};
-            Matrix rotation = RotateMatrix(angles);
-            DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance,
-                                                  &rotation);
-            DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, 0.0f);
-        }
+        SetPosition3(m_BigBox, (float)(m_Anim * -1.2), 0.0f, 0.0f);
+        return;
     }
-    else if (m_Flipping)
+
+    for (PrefPage const page : PAGE_COLUMN)
     {
+        m_PageButtons[page]->HideAndDeactivate();
+        m_PageTexts[page]->HideAndDeactivate();
+    }
+    m_Closed = true;
+    g_NNScreenUp = false;
+}
+
+// The page changes after half a turn of the box.
+void CNNPreferences::TurnPage(double dt)
+{
+    m_FlipAngle += dt * FLIP_DEGREES_PER_SECOND;
+    if (m_FlipAngle >= 180.0)
+    {
+        m_FlipAngle = 0.0;
         ShowCurrentPage();
+        m_FlipHalf = !m_FlipHalf;
         m_Flipping = false;
     }
+    double const angle = m_FlipHalf ? m_FlipAngle + 180.0 : m_FlipAngle;
+    Vector const angles = {(float)angle, 0.0f, 0.0f};
+    Matrix const rotation = RotateMatrix(angles);
+    DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance, &rotation);
+    DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, 0.0f);
+}
 
-    if (m_CurPage == PREF_PAGE_CREDITS && !m_Flipping)
-    {
-        m_CreditsScroll = dt * m_CreditsSpeed + m_CreditsScroll;
-        m_CreditsText->SetScrollOrigin(0, (int)m_CreditsScroll);
-    }
-
-    FollowDisplayChange();
-    if (!m_VideoConfirm)
-        return;
-
+void CNNPreferences::CountDownVideoConfirmation(double dt)
+{
     m_ConfirmCountdown -= dt;
-    dt = m_ConfirmCountdown;
     if (m_ConfirmCountdown <= 0.0)
     {
         CancelChanges();
         return;
     }
-    wchar_t buffer[0x40];
-    swprintf(buffer, _countof(buffer), L"%1.0f", dt);
-    m_DialogText[2]->SetText(buffer);
+    wchar_t seconds[0x40];
+    FormatToBuffer(seconds, L"%1.0f", m_ConfirmCountdown);
+    m_DialogText[2]->SetText(seconds);
+}
+
+// The window slides and turns its pages only in the main menu.
+// Retail: 0x004ab6e0
+void CNNPreferences::Update()
+{
+    CWinControl::Update();
+    double dt = std::min<double>(GetClientFrameTimeCapped(), MAX_SLIDE_STEP_SECONDS);
+
+    if (!m_InGame && m_ClosingAnim)
+    {
+        dt = std::min<double>(dt, MAX_FLIP_STEP_SECONDS);
+        SlideClosed(dt);
+        if (m_Closed)
+            return;
+    }
+    else if (!m_InGame && m_Anim < 1.0)
+    {
+        SlideOpen(dt);
+    }
+
+    if (m_Flipping && m_InGame)
+    {
+        ShowCurrentPage();
+        m_Flipping = false;
+    }
+    else if (m_Flipping)
+    {
+        dt = std::min<double>(dt, MAX_FLIP_STEP_SECONDS);
+        TurnPage(dt);
+    }
+
+    if (m_CurPage == PREF_PAGE_CREDITS && !m_Flipping)
+    {
+        m_CreditsScroll += dt * CREDITS_SCROLL_SPEED;
+        m_CreditsText->SetScrollOrigin(0, (int)m_CreditsScroll);
+    }
+
+    FollowDisplayChange();
+    if (m_VideoConfirm)
+        CountDownVideoConfirmation(dt);
 }
 
 // Retail: 0x004abdf0
@@ -673,7 +662,7 @@ void CNNPreferences::ShowControlTip(CWin3D const* source)
     }
 }
 
-bool CNNPreferences::HandlePageConfirmation(CWin3D const* source)
+void CNNPreferences::HandlePageConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -695,17 +684,14 @@ bool CNNPreferences::HandlePageConfirmation(CWin3D const* source)
         }
         FinishPageConfirmation();
         SavePerfOptions(PERF_OPTIONS_FILE);
-        return true;
     }
-    if (source == m_DialogCancelButton)
+    else if (source == m_DialogCancelButton)
     {
         CancelChanges();
-        return true;
     }
-    return false;
 }
 
-bool CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
+void CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -722,14 +708,13 @@ bool CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
     }
     else
     {
-        return false;
+        return;
     }
     RefreshRows(IDS_RESOLUTION);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
-    return true;
 }
 
-bool CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
+void CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
     {
@@ -743,18 +728,16 @@ bool CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
             UpdateKeyCmdBinding(m_ConflictCommand, 0, 0, rowKey.VirtualKey, rowKey.Modifiers);
             EndKeyCapture();
             MarkKeyMapDirtyAndReload();
-            return true;
+            return;
         }
         UpdateKeyCmdBinding(m_CaptureRow.CommandID, 0, 0, capKey.VirtualKey, capKey.Modifiers);
         MarkKeyMapDirtyAndReload();
         EndKeyCapture();
-        return true;
     }
-    if (source != m_DialogCancelButton)
-        return false;
-
-    EndKeyCapture();
-    return true;
+    else if (source == m_DialogCancelButton)
+    {
+        EndKeyCapture();
+    }
 }
 
 std::vector<PrefOption> const* CNNPreferences::CurrentOptions() const
@@ -1022,43 +1005,41 @@ void CNNPreferences::OnClick(CWin3D const* source)
         RequestPage(PREF_PAGE_CLOSE);
 }
 
-// True when the key is used, also when it only starts the question about a conflict.
-// Retail: 0x004ad600
-bool CNNPreferences::TryBindKey(int vk, unsigned mods)
+// Fills m_ConflictRow and its companions with the first row that has the key.
+void CNNPreferences::FindKeyConflict(int vk, unsigned mods)
 {
-    for (int index = 0; index < (int)_countof(FORBIDDEN_KEYS); ++index)
-    {
-        if (vk == FORBIDDEN_KEYS[index])
-            return false;
-    }
     m_ConflictRow = NO_ROW;
     m_ConflictAlt = false;
     for (int category = 0; category < KEY_GROUP_COUNT; ++category)
     {
         std::vector<KeyRow> const& rows = m_KeyGroups[category];
-        for (unsigned index = 0; index < rows.size(); ++index)
+        for (int index = 0; index < (int)rows.size(); ++index)
         {
-            if (m_ConflictRow != NO_ROW)
-                continue;
             KeyRow const& row = rows[index];
-            if (vk == row.Primary.VirtualKey && row.Primary.Modifiers == mods)
-            {
-                m_ConflictRow = (int)index;
-                m_ConflictCategory = category;
-                m_ConflictCommand = row.CommandID;
-                m_ConflictAlt = false;
-            }
-            else if (vk == row.Alt.VirtualKey && row.Alt.Modifiers == mods)
-            {
-                m_ConflictRow = (int)index;
-                m_ConflictCategory = category;
-                m_ConflictCommand = row.CommandID;
-                m_ConflictAlt = true;
-            }
+            bool const primary = vk == row.Primary.VirtualKey && row.Primary.Modifiers == mods;
+            bool const alt = vk == row.Alt.VirtualKey && row.Alt.Modifiers == mods;
+            if (!primary && !alt)
+                continue;
+            m_ConflictRow = index;
+            m_ConflictCategory = category;
+            m_ConflictCommand = row.CommandID;
+            m_ConflictAlt = !primary;
+            return;
         }
     }
+}
 
-    if (m_ConflictRow < 0)
+// True when the key is used, also when it only starts the question about a conflict.
+// Retail: 0x004ad600
+bool CNNPreferences::TryBindKey(int vk, unsigned mods)
+{
+    for (int const forbidden : FORBIDDEN_KEYS)
+    {
+        if (vk == forbidden)
+            return false;
+    }
+    FindKeyConflict(vk, mods);
+    if (m_ConflictRow == NO_ROW)
     {
         KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
         UpdateKeyCmdBinding(m_CaptureRow.CommandID, vk, mods, capKey.VirtualKey, capKey.Modifiers);
@@ -1521,57 +1502,27 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
         return;
     KeyRow row = KeyRow();
     row.Editable = true;
-    int nameIDs = NO_KEY_ROW_IDS;
-    int infoIDs = NO_KEY_ROW_IDS;
+    row.NameIDs = NO_KEY_ROW_IDS;
+    row.InfoIDs = NO_KEY_ROW_IDS;
     if (commandID >= 0)
     {
-        unsigned const id = (unsigned)commandID;
-        KeyBindingLookup lookup;
-        lookup.NicknameID = 0;
-        lookup.VirtualKey = 0;
-        lookup.Modifiers = 0;
-        if (KeyMapFindPrimaryBinding(id, &lookup))
-        {
-            row.Primary = lookup;
-            KeyBindingLookup altLookup;
-            altLookup.NicknameID = 0;
-            altLookup.VirtualKey = 0;
-            altLookup.Modifiers = 0;
-            bool const alt = KeyMapFindAltBinding(id, &altLookup);
-            row.Alt = altLookup;
-            row.BindingKind = alt ? KEY_BINDING_PRIMARY_AND_ALT : KEY_BINDING_PRIMARY_ONLY;
-        }
-        else
-        {
-            row.Primary.NicknameID = lookup.NicknameID;
+        row.CommandID = (unsigned)commandID;
+        if (!KeyMapFindPrimaryBinding(row.CommandID, &row.Primary))
             row.BindingKind = KEY_BINDING_NO_PRIMARY;
-        }
-        if (FindKeyCmdByID(id) != nullptr)
+        else if (KeyMapFindAltBinding(row.CommandID, &row.Alt))
+            row.BindingKind = KEY_BINDING_PRIMARY_AND_ALT;
+        else
+            row.BindingKind = KEY_BINDING_PRIMARY_ONLY;
+
+        KeyCmd const* const command = FindKeyCmdByID(row.CommandID);
+        if (command != nullptr && command->IDsName != 0)
         {
-            if (FindKeyCmdByID(id)->IDsName != 0)
-            {
-                nameIDs = (int)FindKeyCmdByID(id)->IDsName;
-                if (id == USER_PAUSE)
-                    row.Editable = false;
-            }
-            else
-            {
-                nameIDs = NO_KEY_ROW_IDS;
-            }
-            if (FindKeyCmdByID(id)->IDsInfo != 0)
-                infoIDs = (int)FindKeyCmdByID(id)->IDsInfo;
-            else
-                infoIDs = NO_KEY_ROW_IDS;
+            row.NameIDs = (int)command->IDsName;
+            row.Editable = row.CommandID != USER_PAUSE;
         }
-        row.CommandID = id;
+        if (command != nullptr && command->IDsInfo != 0)
+            row.InfoIDs = (int)command->IDsInfo;
     }
-    else
-    {
-        row.BindingKind = KEY_BINDING_NONE;
-        row.CommandID = 0;
-    }
-    row.NameIDs = nameIDs;
-    row.InfoIDs = infoIDs;
     m_KeyGroups[category].push_back(row);
 }
 
@@ -2484,6 +2435,89 @@ void CNNPreferences::ShowDetailPresetRow(OptionRowControls& controls)
     controls.Caption->SetFontByName("PageHeader");
 }
 
+void CNNPreferences::RefreshRow(int index, PrefOption const& row)
+{
+    OptionRowControls& controls = m_OptionRows[index];
+    int const rowID = row.ID;
+    wchar_t text[0x40];
+    if (row.Header)
+    {
+        controls.Caption->HideAndDeactivate();
+        GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
+        controls.Title->SetText(text);
+        controls.Title->ShowAndActivate();
+        return;
+    }
+    if (IsOptionUnavailable(rowID))
+        return;
+
+    controls.SetGreyed(row.DisabledInGame && m_InGame);
+    controls.Caption->ShowAndActivate();
+    GetOptionCaption(rowID, text);
+    controls.Caption->SetText(text);
+    if (IsModeOption(rowID))
+    {
+        controls.ShowToggle(GetModeOption(rowID));
+        return;
+    }
+
+    PerfOption const* const option = FindPerfOptionByIDs(rowID);
+    if (option != nullptr)
+    {
+        if (row.Slider)
+        {
+            controls.Slider->SetScrollValue((int)(option->Applied * PERCENT_PER_UNIT));
+            controls.Slider->ShowAndActivate();
+        }
+        else
+        {
+            controls.ShowToggle(option->Applied > TOGGLE_ON_THRESHOLD);
+        }
+    }
+
+    switch (rowID)
+    {
+    case IDS_GAMMA:
+    {
+        if (option == nullptr)
+            break;
+        wchar_t value[0x40];
+        swprintf(value, _countof(value), L"%3.2f", option->Applied);
+        controls.Value->SetText(value);
+        controls.Value->ShowAndActivate();
+        break;
+    }
+    case IDS_RESOLUTION:
+        MoveVideoModeCycleToRow(index);
+        break;
+    case IDS_APPLY_RESOLUTION_CHANGE:
+        ShowApplyResolutionButton(controls);
+        break;
+    case IDS_DIFFICULTY:
+        ShowDifficultyRow(controls, option);
+        break;
+    case IDS_TOTAL_SOUND_ELEMENTS:
+        if (option == nullptr)
+            break;
+        ShowSoundElementsRow(controls);
+        break;
+    case IDS_DETAIL:
+        ShowDetailPresetRow(controls);
+        break;
+    default:
+    {
+        // Only the caption.
+        if (option != nullptr)
+            break;
+        controls.Caption->HideAndDeactivate();
+        GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
+        controls.Caption->SetText(text);
+        controls.Caption->ShowAndActivate();
+        break;
+    }
+    }
+}
+
 // id is REFRESH_ALL_ROWS or one option.
 // Retail: 0x004b0920
 void CNNPreferences::RefreshRows(int id)
@@ -2516,84 +2550,7 @@ void CNNPreferences::RefreshRows(int id)
             controls.Caption->HideAndDeactivate();
             continue;
         }
-
-        wchar_t text[0x40];
-        if (row.Header)
-        {
-            controls.Caption->HideAndDeactivate();
-            GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-            controls.Title->SetText(text);
-            controls.Title->ShowAndActivate();
-            continue;
-        }
-        if (IsOptionUnavailable(rowID))
-            continue;
-
-        controls.SetGreyed(row.DisabledInGame && m_InGame);
-        controls.Caption->ShowAndActivate();
-        GetOptionCaption(rowID, text);
-        controls.Caption->SetText(text);
-        if (IsModeOption(rowID))
-        {
-            controls.ShowToggle(GetModeOption(rowID));
-            continue;
-        }
-
-        PerfOption const* const option = FindPerfOptionByIDs(rowID);
-        if (option != nullptr)
-        {
-            if (row.Slider)
-            {
-                controls.Slider->SetScrollValue((int)(option->Applied * PERCENT_PER_UNIT));
-                controls.Slider->ShowAndActivate();
-            }
-            else
-            {
-                controls.ShowToggle(option->Applied > TOGGLE_ON_THRESHOLD);
-            }
-        }
-
-        switch (rowID)
-        {
-        case IDS_GAMMA:
-        {
-            if (option == nullptr)
-                break;
-            wchar_t value[0x40];
-            swprintf(value, _countof(value), L"%3.2f", option->Applied);
-            controls.Value->SetText(value);
-            controls.Value->ShowAndActivate();
-            break;
-        }
-        case IDS_RESOLUTION:
-            MoveVideoModeCycleToRow(index);
-            break;
-        case IDS_APPLY_RESOLUTION_CHANGE:
-            ShowApplyResolutionButton(controls);
-            break;
-        case IDS_DIFFICULTY:
-            ShowDifficultyRow(controls, option);
-            break;
-        case IDS_TOTAL_SOUND_ELEMENTS:
-            if (option == nullptr)
-                break;
-            ShowSoundElementsRow(controls);
-            break;
-        case IDS_DETAIL:
-            ShowDetailPresetRow(controls);
-            break;
-        default:
-        {
-            // Only the caption.
-            if (option != nullptr)
-                break;
-            controls.Caption->HideAndDeactivate();
-            GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-            controls.Caption->SetText(text);
-            controls.Caption->ShowAndActivate();
-            break;
-        }
-        }
+        RefreshRow(index, row);
     }
 }
 
@@ -2800,13 +2757,8 @@ void CNNPreferences::CreateResolutionControl()
     m_VideoModeText->SetClickable(true);
 }
 
-void CNNPreferences::CreateKeyMapControls()
+void CNNPreferences::CreateKeyGroupTabs()
 {
-    LoadKeyList(KEY_LIST_PATH);
-    Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
-    m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f, 0.39f, 0,
-                                 (int)m_KeyGroups[0].size(), PREF_KEY_ROWS, WIN_VERTICAL);
-
     char name[0x100];
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
     {
@@ -2819,84 +2771,98 @@ void CNNPreferences::CreateKeyMapControls()
         m_GroupButtons[group]->PulseWhileHovered = false;
     }
 
-    {
-        float const tabTextWidth = 0.125f;
-        float const tabTextHeight = 0.0295f;
-        Vector position = {-0.028f, 0.1875f, 0.0f};
-        m_GroupTexts[0] = CreateTextControl(
-            "IGroup_Txt_Row1", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            IDS_SHIP_CONTROLS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        position.x = 0.148f;
-        m_GroupTexts[1] = CreateTextControl(
-            "IGroup_Txt_Row2", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            IDS_USER_INTERFACE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        position.x = 0.324f;
-        m_GroupTexts[2] = CreateTextControl(
-            "IGroup_Txt_Row3", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
-            IDS_MULTIPLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        for (int group = 0; group < KEY_GROUP_COUNT; ++group)
-            m_GroupTexts[group]->SetClickable(true);
-    }
+    float const tabTextWidth = 0.125f;
+    float const tabTextHeight = 0.0295f;
+    Vector position = {-0.028f, 0.1875f, 0.0f};
+    m_GroupTexts[0] = CreateTextControl(
+        "IGroup_Txt_Row1", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
+        IDS_SHIP_CONTROLS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    position.x = 0.148f;
+    m_GroupTexts[1] = CreateTextControl(
+        "IGroup_Txt_Row2", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
+        IDS_USER_INTERFACE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    position.x = 0.324f;
+    m_GroupTexts[2] = CreateTextControl(
+        "IGroup_Txt_Row3", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
+        IDS_MULTIPLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    for (int group = 0; group < KEY_GROUP_COUNT; ++group)
+        m_GroupTexts[group]->SetClickable(true);
+}
 
-    for (int row = 0; row < PREF_KEY_ROWS; ++row)
-    {
-        KeyRowControls& controls = m_KeyRows[row];
-        float const buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
-        Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
+void CNNPreferences::CreateKeyRow(int row)
+{
+    char name[0x100];
+    KeyRowControls& controls = m_KeyRows[row];
+    float const buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
+    Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
-        FormatToBuffer(name, "IBtn_Row%d", row);
-        Vector const buttonPosition = {0.34f, buttonY, -1.0f};
-        controls.KeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                     &buttonPosition, &rowExtents, NO_TOOL_TIP,
-                                                     NO_COMMAND, WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
-        controls.KeyButton->PulseWhileHovered = false;
+    FormatToBuffer(name, "IBtn_Row%d", row);
+    Vector const buttonPosition = {0.34f, buttonY, -1.0f};
+    controls.KeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                 &buttonPosition, &rowExtents, NO_TOOL_TIP,
+                                                 NO_COMMAND, WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
+    controls.KeyButton->PulseWhileHovered = false;
 
-        FormatToBuffer(name, "IBtn_alt_Row%d", row);
-        Vector const altPosition = {0.64f, buttonY, -1.0f};
-        controls.AltKeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                        &altPosition, &rowExtents, NO_TOOL_TIP,
-                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
-        controls.AltKeyButton->SetEdgeMask(0);
+    FormatToBuffer(name, "IBtn_alt_Row%d", row);
+    Vector const altPosition = {0.64f, buttonY, -1.0f};
+    controls.AltKeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                    &altPosition, &rowExtents, NO_TOOL_TIP,
+                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
+    controls.AltKeyButton->SetEdgeMask(0);
 
-        float const captionOffset = ((float)row + 0.5f) * 0.0295f;
+    float const captionOffset = ((float)row + 0.5f) * 0.0295f;
 
-        FormatToBuffer(name, "ICommand_Row%d", row);
-        Vector const commandPosition = {
-            -0.014f,
-            0.128f - captionOffset,
-            0.0f};
-        controls.Command = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
-                                             0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                             TEXT_ANCHOR_CENTER);
-        controls.Command->SetClickable(true);
-        controls.Command->SetHoverPulse(false);
-
-        float const keyY = 0.133f - captionOffset;
-        FormatToBuffer(name, "IKey_Row%d", row);
-        Vector const keyPosition = {0.17f, keyY, 0.0f};
-        controls.Key = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
-                                         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+    FormatToBuffer(name, "ICommand_Row%d", row);
+    Vector const commandPosition = {
+        -0.014f,
+        0.128f - captionOffset,
+        0.0f};
+    controls.Command = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
+                                         0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
-        FormatToBuffer(name, "IKey_alt_Row%d", row);
-        Vector const keyAltPosition = {0.316f, keyY, 0.0f};
-        controls.AltKey = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
-                                            0.017f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                            TEXT_ANCHOR_CENTER);
-        controls.Key->SetClickable(true);
-        controls.AltKey->SetClickable(true);
-    }
+    controls.Command->SetClickable(true);
+    controls.Command->SetHoverPulse(false);
 
-    {
-        Vector position = {0.17f, 0.153f, 0.0f};
-        m_PrimaryKeyHeading = CreateTextControl("keymap_col1", "ItemName", &position, nullptr,
-                                         0.145f, 0.017f, IDS_PRIMARY, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        position.x = 0.316f;
-        m_SecondaryKeyHeading = CreateTextControl("keymap_col2", "ItemName", &position, nullptr,
-                                         0.145f, 0.017f, IDS_SECONDARY, FONT_ALIGN_CENTER,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
+    float const keyY = 0.133f - captionOffset;
+    FormatToBuffer(name, "IKey_Row%d", row);
+    Vector const keyPosition = {0.17f, keyY, 0.0f};
+    controls.Key = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
+                                     NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                     TEXT_ANCHOR_CENTER);
+    FormatToBuffer(name, "IKey_alt_Row%d", row);
+    Vector const keyAltPosition = {0.316f, keyY, 0.0f};
+    controls.AltKey = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
+                                        0.017f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
+    controls.Key->SetClickable(true);
+    controls.AltKey->SetClickable(true);
+}
 
+void CNNPreferences::CreateKeyMapHeadings()
+{
+    Vector position = {0.17f, 0.153f, 0.0f};
+    m_PrimaryKeyHeading = CreateTextControl("keymap_col1", "ItemName", &position, nullptr,
+                                     0.145f, 0.017f, IDS_PRIMARY, FONT_ALIGN_CENTER,
+                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    position.x = 0.316f;
+    m_SecondaryKeyHeading = CreateTextControl("keymap_col2", "ItemName", &position, nullptr,
+                                     0.145f, 0.017f, IDS_SECONDARY, FONT_ALIGN_CENTER,
+                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+}
+
+void CNNPreferences::CreateKeyMapControls()
+{
+    LoadKeyList(KEY_LIST_PATH);
+    Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
+    m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f, 0.39f, 0,
+                                 (int)m_KeyGroups[0].size(), PREF_KEY_ROWS, WIN_VERTICAL);
+
+    CreateKeyGroupTabs();
+    for (int row = 0; row < PREF_KEY_ROWS; ++row)
+        CreateKeyRow(row);
+    CreateKeyMapHeadings();
+
+    char name[0x100];
     for (int row = 0; row < PREF_KEY_SEPARATORS; ++row)
     {
         FormatToBuffer(name, "Istatics_Row%d", row);
@@ -2962,34 +2928,8 @@ void CNNPreferences::CreateConfirmationDialog()
     HideDialogControls();
 }
 
-// Retail: 0x004a9790
-bool CNNPreferences::Create(CWin3D* newParent, void* data)
+void CNNPreferences::CreateFrame()
 {
-    m_Creating = true;
-    m_SeedMode = false;
-    m_FlipAngle = 0.0;
-    m_FlipSpeed = 360.0;
-    m_Flipping = false;
-    m_FlipHalf = false;
-    m_ClosingAnim = false;
-    m_Anim = -2.0;
-    m_BigVram = false;
-    m_KeyCapture = false;
-    m_VideoConfirm = false;
-    m_Closed = false;
-    m_ApplyingPreset = false;
-    m_Dirty = false;
-    m_ConfirmMode = false;
-
-    BuildModeList();
-
-    m_InGame = data == nullptr;
-    m_CurGroup = 0;
-    g_NNScreenUp = true;
-    if (m_InGame)
-        m_CursorDrawFlag = NNModalPauseGame();
-    m_CurPage = PREF_PAGE_KEY_MAP;
-
     Vector const zero = {0.0f, 0.0f, 0.0f};
     if (m_InGame)
     {
@@ -3012,11 +2952,10 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             "big box", "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box2.cmp", &boxPosition,
             nullptr, &zero, &zero);
     }
+}
 
-    // A device with little video memory shows 16-bit colour, even in a 32-bit mode.
-    m_CurrentMode = {0, 0, m_BigVram ? DisplayedMode().Bpp : 16};
-    m_SelectedMode = m_CurrentMode;
-
+void CNNPreferences::CreateTitle()
+{
     Vector titlePosition = {-0.09f, 0.0f, 0.0f};
     if (m_InGame)
     {
@@ -3037,22 +2976,15 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                 0.06f, IDS_OPTIONS, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_TOP_LEFT);
     m_Title->SetTextColour(g_NNPaletteCyan);
+}
 
-    CreatePageColumn();
-    CreateOptionRows();
-    CreateOptionButtons();
-    CreateResolutionControl();
-    ClearDirty();
-    LeaveOptionPage(PREF_PAGE_AUDIO);
-    LeaveOptionPage(PREF_PAGE_VIDEO);
-    CreateKeyMapControls();
-
+void CNNPreferences::CreateCreditsText()
+{
     RenderDisplayList credits;
     Vector const creditsOffset = {-0.113f, 0.208f, -1.0f};
     m_CreditsText = CreateRichTextWin("CreditsMessageText", 0.5f, 0.44f, &creditsOffset,
                                       RICH_TEXT_NO_AUTO_SCROLLBAR);
     m_CreditsText->ClearContent();
-    m_CreditsSpeed = 20.0;
     for (int index = 0; index < CREDITS_LEAD_IN_PARAGRAPHS; ++index)
     {
         CParagraphNode para;
@@ -3061,6 +2993,35 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     for (unsigned int index = 0; index < s_CreditsTextCount; ++index)
         LoadIDsIntoRdl((unsigned)s_CreditsTextIDs[index], credits);
     m_CreditsText->AppendContent(credits);
+}
+
+// Retail: 0x004a9790
+bool CNNPreferences::Create(CWin3D* newParent, void* data)
+{
+    m_Creating = true;
+    BuildModeList();
+
+    m_InGame = data == nullptr;
+    g_NNScreenUp = true;
+    if (m_InGame)
+        m_CursorDrawFlag = NNModalPauseGame();
+
+    CreateFrame();
+
+    // A device with little video memory shows 16-bit colour, even in a 32-bit mode.
+    m_CurrentMode = {0, 0, m_BigVram ? DisplayedMode().Bpp : 16};
+    m_SelectedMode = m_CurrentMode;
+
+    CreateTitle();
+    CreatePageColumn();
+    CreateOptionRows();
+    CreateOptionButtons();
+    CreateResolutionControl();
+    ClearDirty();
+    LeaveOptionPage(PREF_PAGE_AUDIO);
+    LeaveOptionPage(PREF_PAGE_VIDEO);
+    CreateKeyMapControls();
+    CreateCreditsText();
     if (!m_InGame)
         LeaveCreditsPage();
 

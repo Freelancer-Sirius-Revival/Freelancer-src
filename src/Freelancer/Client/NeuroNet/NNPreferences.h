@@ -192,7 +192,7 @@ private:
     PrefPage m_ReqPage = PREF_PAGE_KEY_MAP;
     std::vector<KeyRow> m_KeyGroups[KEY_GROUP_COUNT];
     int m_CurGroup = 0;
-    double m_Anim = 0.0;              // the position of the slide; Create sets -2
+    double m_Anim = -2.0;             // the position of the slide; 1 when the window is open
     bool m_Dirty = false;
     bool m_Creating = false;
     bool m_ConfirmMode = false;
@@ -206,12 +206,10 @@ private:
     int m_ConflictCategory = 0;
     unsigned m_ConflictCommand = 0;
     double m_FlipAngle = 0.0;
-    double m_FlipSpeed = 0.0;
     bool m_Flipping = false;
     bool m_FlipHalf = false;
     bool m_ClosingAnim = false;
     double m_CreditsScroll = 0.0;
-    double m_CreditsSpeed = 0.0;
     double m_ConfirmCountdown = 0.0;
     bool m_ApplyingPreset = false;
     PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT] = {};
@@ -221,14 +219,19 @@ private:
     bool m_BigVram = false;
 
 private:
+    void SlidePageColumn();
+    void SlideOpen(double dt);
+    void SlideClosed(double dt);
+    void TurnPage(double dt);
+    void CountDownVideoConfirmation(double dt);
     void HideDialogControls();
     void EndKeyCapture();
     void ClearDirty();
     void FinishPageConfirmation();
     void ShowControlTip(CWin3D const* source);
-    bool HandlePageConfirmation(CWin3D const* source);
-    bool HandleVideoConfirmation(CWin3D const* source);
-    bool HandleKeyConfirmation(CWin3D const* source);
+    void HandlePageConfirmation(CWin3D const* source);
+    void HandleVideoConfirmation(CWin3D const* source);
+    void HandleKeyConfirmation(CWin3D const* source);
 
     // Null when the current page shows no options.
     std::vector<PrefOption> const* CurrentOptions() const;
@@ -242,15 +245,22 @@ private:
     void HandleOptionClick(CWin3D const* source, std::vector<PrefOption> const& options);
     void RequestPage(PrefPage page);
 
+    void CreateFrame();
+    void CreateTitle();
     void CreatePageColumn();
     void CreateOptionRows();
     void CreateOptionButtons();
     void CreateResolutionControl();
     void CreateKeyMapControls();
+    void CreateKeyGroupTabs();
+    void CreateKeyRow(int row);
+    void CreateKeyMapHeadings();
+    void CreateCreditsText();
     void CreateConfirmationDialog();
 
     void SetRowsHidden(bool hide);
     void ShowKeyDialog();
+    void FindKeyConflict(int vk, unsigned mods);
     bool TryBindKey(int vk, unsigned mods);
     void HideVideoConfirmDialog();
     std::vector<KeyRow> const& CurrentKeyGroup() const;
@@ -283,6 +293,7 @@ private:
     static void ShowDifficultyRow(OptionRowControls& controls, PerfOption const* option);
     static void ShowSoundElementsRow(OptionRowControls& controls);
     void ShowDetailPresetRow(OptionRowControls& controls);
+    void RefreshRow(int index, PrefOption const& row);
     void RefreshRows(int id);
     void SetSliderOption(int id, int value, int row);
     // Sets each video option that has a range, and general_graphics.
