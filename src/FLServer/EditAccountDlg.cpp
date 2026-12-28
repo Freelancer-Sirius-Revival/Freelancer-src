@@ -80,7 +80,10 @@ void CEditAccountDlg::OnDeleteCharacter()
     LockServer();
     CaseInsensitiveWString characterName;
     m_CharacterList.GetItemText(selection, characterName);
+    // A player who is online would write the file of the character again.
+    g_Players.LockAccountAccess(m_Account->Name);
     g_Players.DeleteCharacterFromName(characterName);
+    g_Players.UnlockAccountAccess(m_Account->Name);
     UnlockServer();
     ::SendMessageA(m_CharacterList.m_hWnd, LB_DELETESTRING, selection, 0);
     m_DeleteCharacterButton.EnableWindow(FALSE);
