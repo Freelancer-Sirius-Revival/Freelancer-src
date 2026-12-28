@@ -63,7 +63,7 @@ namespace
 
 
 ThornScene::ThornScene()
-    : m_EntityCount(0), m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0),
+    : m_NextEntityIndex(0), m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0),
       m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(false), m_LoopCarryMs(0),
       m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
@@ -122,7 +122,7 @@ void ThornScene::Clear()
         entry->second = nullptr;
     }
     m_Entities.clear();
-    m_EntityCount = 0;
+    m_NextEntityIndex = 0;
     m_DurationMs = 0;
     // The clock keeps its value.
     m_PlaybackState = THORN_PLAYBACK_EMPTY;
@@ -131,7 +131,7 @@ void ThornScene::Clear()
 // One more than the highest index; indices of removed entities are not used again.
 unsigned long ThornScene::EntityCount() const
 {
-    return (unsigned long)m_EntityCount;
+    return (unsigned long)m_NextEntityIndex;
 }
 
 unsigned long ThornScene::LiveEntityCount() const
@@ -141,7 +141,7 @@ unsigned long ThornScene::LiveEntityCount() const
 
 bool ThornScene::EntityExists(int index) const
 {
-    if ((unsigned int)index >= (unsigned int)m_EntityCount)
+    if ((unsigned int)index >= (unsigned int)m_NextEntityIndex)
         return false;
     return m_Entities.find(index) != m_Entities.end();
 }
@@ -187,6 +187,7 @@ void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
 void ThornScene::FinalizeLoad(int durationMs)
 {
     m_DurationMs = durationMs;
+    // Not std::sort: the order of events with the same start time is part of the result.
     Vc6Sort::Sort(m_Master.data(), m_Master.data() + m_Master.size(), MasterEventPrecedes());
 }
 
@@ -361,9 +362,9 @@ Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outInd
         return GR_GENERIC;
     RegisterFrameEntity(entity);
     BindEntitySceneAxes(entity);
-    m_Entities.insert(std::make_pair(m_EntityCount, entity));
-    *outIndex = m_EntityCount;
-    m_EntityCount = (int)((unsigned int)m_EntityCount + 1);
+    m_Entities.insert(std::make_pair(m_NextEntityIndex, entity));
+    *outIndex = m_NextEntityIndex;
+    ++m_NextEntityIndex;
     if (m_PlaybackState == THORN_PLAYBACK_EMPTY)
         m_PlaybackState = THORN_PLAYBACK_LOADED;
     return GR_OK;
@@ -523,8 +524,8 @@ void ThornScene::StopAll()
 
 void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
-    std::set<float>::iterator stop = m_StopTimes.begin();
-    while (stop != m_StopTimes.end() && (double)*stop < (double)(unsigned int)event->GetStartTimeMs())
+    std::set<int>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && *stop < event->GetStartTimeMs())
     {
         const int stopMs = (int)(unsigned int)(long long)*stop;
         UpdateActive(stopMs);
@@ -535,8 +536,8 @@ void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* update
 
 void ThornScene::DrainTimedStops(int timeMs)
 {
-    std::set<float>::iterator stop = m_StopTimes.begin();
-    while (stop != m_StopTimes.end() && *stop < (float)timeMs)
+    std::set<int>::iterator stop = m_StopTimes.begin();
+    while (stop != m_StopTimes.end() && *stop < timeMs)
     {
         UpdateActive((int)(unsigned int)(long long)*stop);
         stop = m_StopTimes.erase(stop);
@@ -582,7 +583,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
         {
             m_Active.push_back(event);
             if (event->GetEndTimeMs() >= 0)
-                m_StopTimes.insert((float)event->GetEndTimeMs());
+                m_StopTimes.insert(event->GetEndTimeMs());
         }
         RebuildActiveGroups();
     }
@@ -605,8 +606,8 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
         if (event->GetSecondaryIndex() != THORN_NO_ENTITY)
         {
             std::map<int, ActiveGroup>::iterator dependency =
-                groups.lower_bound(event->GetSecondaryIndex());
-            if (dependency != groups.end() && event->GetSecondaryIndex() >= dependency->first)
+                groups.find(event->GetSecondaryIndex());
+            if (dependency != groups.end())
                 EmitActiveGroup(groups, dependency);
         }
         m_Active.push_back(event);

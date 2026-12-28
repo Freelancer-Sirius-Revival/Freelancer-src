@@ -176,6 +176,32 @@ namespace
         return true;
     }
 
+    // A missing field leaves *outValue unchanged. The text belongs to Lua.
+    void ReadStringField(lua_Object table, const char* key, const char** outValue)
+    {
+        const lua_Object value = GetFieldOrNil(table, key);
+        if (lua_isnil(value) == 0)
+            *outValue = lua_getstring(value);
+    }
+
+    // A missing field leaves *outValue unchanged.
+    bool ReadUnsignedField(lua_Object table, const char* key, unsigned int* outValue)
+    {
+        return ReadIntField(table, key, (int*)outValue);
+    }
+
+    // Row n of the script is column n of the matrix. A missing row leaves its column unchanged, an
+    // incomplete one gives zero.
+    void ReadOrientation(lua_Object orientation, Matrix* outOrient)
+    {
+        for (int column = 0; column < 3; ++column)
+        {
+            const lua_Object row = GetIndexOrNil(orientation, column + 1);
+            if (lua_isnil(row) == 0)
+                SetMatrixColumn(*outOrient, column, ReadLuaVector(row));
+        }
+    }
+
     // A present key sets the bit in the mask, also when its value is not a number.
     void ReadMaskedFloat(lua_Object table, const char* key, float* out, int* mask, int bit)
     {
@@ -430,12 +456,8 @@ namespace
                 target->Color[index] = FloatToLowInt(color[index]);
             loadedMask |= THORN_FOG_BIT_COLOR;
         }
-        const lua_Object fogMode = GetFieldOrNil(fog, "fogmode");
-        if (lua_isnil(fogMode) == 0)
-        {
-            target->Mode = (unsigned int)LuaNumberToInt(fogMode);
+        if (ReadUnsignedField(fog, "fogmode", &target->Mode))
             loadedMask |= THORN_FOG_BIT_MODE;
-        }
         ReadMaskedFloat(fog, "fogstart", &target->Start, &loadedMask, THORN_FOG_BIT_START);
         ReadMaskedFloat(fog, "fogend", &target->End, &loadedMask, THORN_FOG_BIT_END);
         ReadMaskedFloat(fog, "fogdensity", &target->Density, &loadedMask, THORN_FOG_BIT_DENSITY);
@@ -453,19 +475,8 @@ namespace
         if (lua_isnil(position) == 0)
             descriptor->Pos = ReadLuaVector(position);
         const lua_Object orientation = GetFieldOrNil(spatial, "orient");
-        if (lua_isnil(orientation) != 0)
-            return;
-        // Row n of the script is column n of the matrix.
-        for (int column = 0; column < 3; ++column)
-        {
-            const lua_Object row = GetIndexOrNil(orientation, column + 1);
-            if (lua_isnil(row) != 0)
-                continue;
-            float coordinates[3];
-            ReadLuaFloats(row, coordinates, 3);
-            for (int index = 0; index < 3; ++index)
-                BitCopy(descriptor->Orient.e[index][column], coordinates[index]);
-        }
+        if (lua_isnil(orientation) == 0)
+            ReadOrientation(orientation, &descriptor->Orient);
     }
 
     // A quaternion is used before a matrix.
@@ -506,29 +517,14 @@ namespace
             return;
 
         descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
-        // Row n of the script is column n of the matrix.
-        for (int column = 0; column < 3; ++column)
-        {
-            const lua_Object row = GetIndexOrNil(orientation, column + 1);
-            if (lua_isnil(row) != 0)
-                continue;
-
-            float coordinates[3];
-            ReadLuaFloats(row, coordinates, 3);
-            for (int index = 0; index < 3; ++index)
-                descriptor->Orient.e[index][column] = coordinates[index];
-        }
+        ReadOrientation(orientation, &descriptor->Orient);
     }
 
     void LoadSpatialPropAnim(lua_Object props, ThornSpatialEventDesc* descriptor)
     {
         LoadSpatialEventPose(props, descriptor);
-        const lua_Object part = GetFieldOrNil(props, "target_part");
-        if (lua_isnil(part) == 0)
-            descriptor->TargetPart = lua_getstring(part);
-        const lua_Object targetType = GetFieldOrNil(props, "target_type");
-        if (lua_isnil(targetType) == 0)
-            descriptor->TargetType = LuaNumberToInt(targetType);
+        ReadStringField(props, "target_part", &descriptor->TargetPart);
+        ReadIntField(props, "target_type", &descriptor->TargetType);
     }
 
     // The alpha is 1.
@@ -633,12 +629,8 @@ namespace
     void LoadReverbProps(lua_Object reverb, ThornReverb4* target, int* mask)
     {
         int loadedMask = 0;
-        const lua_Object environment = GetFieldOrNil(reverb, "env");
-        if (lua_isnil(environment) == 0)
-        {
-            target->Environment = (unsigned int)LuaNumberToInt(environment);
+        if (ReadUnsignedField(reverb, "env", &target->Environment))
             loadedMask |= THORN_REVERB_BIT_ENVIRONMENT;
-        }
         ReadMaskedFloat(reverb, "vol", &target->Volume, &loadedMask, THORN_REVERB_BIT_VOLUME);
         ReadMaskedFloat(reverb, "decay", &target->Decay, &loadedMask, THORN_REVERB_BIT_DECAY);
         ReadMaskedFloat(reverb, "damping", &target->Damping, &loadedMask, THORN_REVERB_BIT_DAMPING);
@@ -649,14 +641,10 @@ namespace
     // Retail: 0x06f2a5b0
     void LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
     {
-        lua_Object value = GetFieldOrNil(props, "end_effector");
-        if (lua_isnil(value) == 0)
-            destination->EndEffector = lua_getstring(value);
-        value = GetFieldOrNil(props, "target_part");
-        if (lua_isnil(value) == 0)
-            destination->TargetPart = lua_getstring(value);
+        ReadStringField(props, "end_effector", &destination->EndEffector);
+        ReadStringField(props, "target_part", &destination->TargetPart);
         ReadIntField(props, "target_type", &destination->TargetType);
-        value = GetFieldOrNil(props, "ik_id");
+        lua_Object value = GetFieldOrNil(props, "ik_id");
         if (lua_isnil(value) == 0)
         {
             // The number is stored as a pointer that is never read; the event replaces it with its
@@ -698,13 +686,6 @@ namespace
         ReadFloatField(audio, "rmix", &props.Rmix);
     }
 
-    int ReadSceneStartMilliseconds(lua_Object object)
-    {
-        const int nil = lua_isnil(object);
-        const double number = nil != 0 ? 0.0 : lua_getnumber(object);
-        return (int)(unsigned int)(long long)(number * 1000.0);
-    }
-
     void LoadSceneEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         ThornSceneProps& props = descriptor->Scene;
@@ -712,7 +693,9 @@ namespace
         props.DurationMs = (int)s_Load.DurationMs;
         props.UpAxis = THORN_AXIS_UNSET;
         props.FrontAxis = THORN_AXIS_UNSET;
-        props.StartMs = ReadSceneStartMilliseconds(GetFieldOrNil(table, "start_time"));
+        const lua_Object start = GetFieldOrNil(table, "start_time");
+        if (lua_isnil(start) == 0)
+            props.StartMs = LuaSecondsToMilliseconds(start);
         const lua_Object ambient = GetFieldOrNil(table, "ambient");
         if (lua_isnil(ambient) == 0)
         {
@@ -721,12 +704,8 @@ namespace
             for (int index = 0; index < 3; ++index)
                 props.Ambient[index] = FloatToLowInt(rgb[index]);
         }
-        const lua_Object up = GetFieldOrNil(table, "up");
-        if (lua_isnil(up) == 0)
-            props.UpAxis = (unsigned int)LuaNumberToInt(up);
-        const lua_Object front = GetFieldOrNil(table, "front");
-        if (lua_isnil(front) == 0)
-            props.FrontAxis = (unsigned int)LuaNumberToInt(front);
+        ReadUnsignedField(table, "up", &props.UpAxis);
+        ReadUnsignedField(table, "front", &props.FrontAxis);
         LoadFogKeys(table, &props.Fog, nullptr);
     }
 
@@ -1029,12 +1008,8 @@ namespace
         ThornFloorEventDesc desc = NewEventDesc<ThornFloorEventDesc>(THORN_TYPE_FLOOR_HEIGHT_ANIM, common);
         if (lua_istable(props) != 0)
             ReadFloatField(props, "floor_height", &desc.FloorHeight);
-        const lua_Object targetPart = GetFieldOrNil(props, "target_part");
-        if (lua_isnil(targetPart) == 0)
-            desc.TargetPart = lua_getstring(targetPart);
-        const lua_Object targetType = GetFieldOrNil(props, "target_type");
-        if (lua_isnil(targetType) == 0)
-            desc.TargetType = LuaNumberToInt(targetType);
+        ReadStringField(props, "target_part", &desc.TargetPart);
+        ReadIntField(props, "target_type", &desc.TargetType);
         AddParsedEvent(&desc);
     }
 
@@ -1100,11 +1075,7 @@ namespace
     {
         ThornSubtitleEventDesc desc = NewEventDesc<ThornSubtitleEventDesc>(THORN_TYPE_SUBTITLE, common);
         if (lua_istable(props) != 0)
-        {
-            const lua_Object strid = GetFieldOrNil(props, "strid");
-            if (lua_isnil(strid) == 0)
-                desc.Strid = (unsigned int)LuaNumberToInt(strid);
-        }
+            ReadUnsignedField(props, "strid", &desc.Strid);
         AddParsedEvent(&desc);
     }
 
@@ -1137,9 +1108,7 @@ namespace
             const lua_Object offset = GetFieldOrNil(props, "offset");
             if (lua_isnil(offset) == 0)
                 desc.Offset = ReadLuaVector(offset);
-            const lua_Object part = GetFieldOrNil(props, "target_part");
-            if (lua_isnil(part) == 0)
-                desc.TargetPart = lua_getstring(part);
+            ReadStringField(props, "target_part", &desc.TargetPart);
             ReadIntField(props, "target_type", &desc.TargetType);
             ReadIntField(props, "up", &desc.UpAxis);
             ReadIntField(props, "front", &desc.FrontAxis);
@@ -1152,12 +1121,8 @@ namespace
         ThornConnectEventDesc desc = NewEventDesc<ThornConnectEventDesc>(THORN_TYPE_CONNECT_HARDPOINTS, common);
         if (lua_istable(props) != 0)
         {
-            const lua_Object hardpoint = GetFieldOrNil(props, "hardpoint");
-            if (lua_isnil(hardpoint) == 0)
-                desc.Hardpoint = lua_getstring(hardpoint);
-            const lua_Object parentHardpoint = GetFieldOrNil(props, "parent_hardpoint");
-            if (lua_isnil(parentHardpoint) == 0)
-                desc.ParentHardpoint = lua_getstring(parentHardpoint);
+            ReadStringField(props, "hardpoint", &desc.Hardpoint);
+            ReadStringField(props, "parent_hardpoint", &desc.ParentHardpoint);
         }
         AddParsedEvent(&desc);
     }

@@ -148,7 +148,7 @@ private:
     static bool EventAllowsMissingSecondary(int type);
 
     std::map<int, CThornEntity*> m_Entities;
-    int m_EntityCount;
+    int m_NextEntityIndex;
     // All events, sorted by start time; owned. The lists of the events that have not started and
     // of the active ones borrow them.
     std::vector<CThornEvent*> m_Master;
@@ -156,7 +156,7 @@ private:
     std::vector<CThornEvent*> m_Active;
 
     // The end times of the started events.
-    std::set<float> m_StopTimes;
+    std::set<int> m_StopTimes;
     // The entities that are updated every frame; borrowed.
     std::list<CThornEntity*> m_FrameEntities;
 

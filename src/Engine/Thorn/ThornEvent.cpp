@@ -170,7 +170,7 @@ void CThornPathEvent::ApplyDesc(const ThornEventDesc* desc)
 
 CThornSpatialPropEvent::CThornSpatialPropEvent()
     : CThornPropertyAnimEvent(THORN_TYPE_SPATIAL_PROP_ANIM), m_Desc{},
-      m_CapturePos{0.0f, 0.0f, 0.0f}, m_CaptureQuat(IdentityQuaternion()), m_AxisRotApplied(0.0f)
+      m_AxisRotApplied(0.0f)
 {
     SetPayloadDefaults(m_Desc);
 }

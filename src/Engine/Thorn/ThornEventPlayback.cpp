@@ -413,11 +413,12 @@ void CThornPathEvent::Update(int timeMs, ThornScene& scene)
 void CThornSpatialPropEvent::Capture(ThornScene& scene)
 {
     m_AxisRotApplied = 0.0f;
+    // Reads the pose from the control into the descriptor of the entity.
     CThornEntity* const primary = scene.EntityAt(m_PrimaryIndex);
     if (primary != nullptr)
     {
-        m_CapturePos = *primary->InnerGetPos();
-        m_CaptureQuat = MatrixToQuaternion(*primary->InnerGetOrient());
+        primary->InnerGetPos();
+        primary->InnerGetOrient();
     }
     if (m_SecondaryIndex == THORN_NO_ENTITY)
         return;
@@ -439,8 +440,8 @@ void CThornSpatialPropEvent::Update(int timeMs, ThornScene& scene)
     if (primary == nullptr)
         return;
 
-    m_CapturePos = *primary->InnerGetPos();
-    m_CaptureQuat = MatrixToQuaternion(*primary->InnerGetOrient());
+    const Vector currentPos = *primary->InnerGetPos();
+    const Quaternion currentQuat = MatrixToQuaternion(*primary->InnerGetOrient());
 
     CThornEntity* const secondary =
         m_SecondaryIndex != THORN_NO_ENTITY ? scene.EntityAt(m_SecondaryIndex) : nullptr;
@@ -460,20 +461,20 @@ void CThornSpatialPropEvent::Update(int timeMs, ThornScene& scene)
 
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_POS) != 0)
     {
-        const Vector pos = LerpSpatialPosition(m_CapturePos, m_Desc.Position, scale);
+        const Vector pos = LerpSpatialPosition(currentPos, m_Desc.Position, scale);
         primary->InnerSetPos(&pos);
     }
 
     // With both bits the axis rotation replaces the orientation.
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_ORIENT) != 0)
     {
-        const Matrix orient = QuaternionToMatrix(BlendQuaternions(m_CaptureQuat, m_Desc.Rotation, scale));
+        const Matrix orient = QuaternionToMatrix(BlendQuaternions(currentQuat, m_Desc.Rotation, scale));
         primary->InnerSetOrient(&orient);
     }
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
     {
         const float deltaDeg = AccumulateAxisDelta(u, m_Desc.AxisRotAngle, m_AxisRotApplied);
-        const Matrix orient = ApplyAxisRotation(m_CaptureQuat, m_Desc.AxisRotAxis, deltaDeg);
+        const Matrix orient = ApplyAxisRotation(currentQuat, m_Desc.AxisRotAxis, deltaDeg);
         primary->InnerSetOrient(&orient);
     }
 }

@@ -35,8 +35,8 @@ struct ICameraControl : IDAComponent
 {
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
-    virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
-    virtual Genresult DACOM_API SetFar(const float* farObject) = 0;
+    virtual Genresult DACOM_API SetNear(const float* nearPlane) = 0;
+    virtual Genresult DACOM_API SetFar(const float* farPlane) = 0;
     virtual Genresult DACOM_API GetFov(float* outFov) = 0;
     virtual Genresult DACOM_API GetAspect(float* outAspect) const = 0;
     virtual Genresult DACOM_API GetNear(float* outNear) = 0;

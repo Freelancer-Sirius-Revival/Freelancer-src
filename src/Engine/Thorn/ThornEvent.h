@@ -202,8 +202,6 @@ private:
     ThornSpatialEventDesc m_Desc;
     std::string m_TargetPart;
     // The current pose of the primary, read at Start and on each tick.
-    Vector m_CapturePos;
-    Quaternion m_CaptureQuat;
     float m_AxisRotApplied;
 };
 
