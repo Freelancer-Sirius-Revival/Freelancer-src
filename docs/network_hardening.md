@@ -83,6 +83,9 @@ the rest of the block.
 - more messages than the [limit](security.md#pending-connections-and-login-timeouts), on average over
   10 seconds.
 
+The server's log then has a line with the client, the packet type and the reason
+([Log contents and locations](security.md#log-contents-and-locations)).
+
 After a disconnect through `IClient::DisconnectClient` the server reads nothing more from this
 client. After `ForceClientLogout`, or `PushToClient` without a packet, it still reads the messages
 that are already queued. The client ID is free again when DirectPlay has removed the player, so a

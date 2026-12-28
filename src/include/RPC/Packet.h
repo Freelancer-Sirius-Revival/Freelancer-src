@@ -372,6 +372,9 @@ public:
     // Returns 0, PACKET_ALLOCATE_NULL_OUT or PACKET_ALLOCATE_UNKNOWN_TYPE.
     int Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket);
 
+    // The FLPACKET_ name of the type. nullptr when the type is not registered.
+    const char* GetTypeName(unsigned int channel, unsigned int opcode) const;
+
     // Allocates the packet type with this id. *out is null when that fails.
     template<class PacketType>
     int AllocateAs(FLPacket id, PacketType** out)

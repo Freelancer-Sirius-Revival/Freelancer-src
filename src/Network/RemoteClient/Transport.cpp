@@ -13,12 +13,14 @@
 #include "DALib/Net.h"
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
+#include "Server/PlayerDB.h"
 #include "Server/PluginConnections.h"
 #include "Decomp/PluginServer.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
 #include "../RemoteCommon/PacketRegistry.h"
+#include "../RemoteCommon/RPCWireStream.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "DACOM/FdumpSeverity.h"
@@ -188,6 +190,8 @@ namespace
     private:
         // Counts a received message. False when the client has sent too many.
         bool CountMessage();
+        // Disconnects the client because of what it has sent and writes the reason to the log.
+        void RefuseMessage(std::string const& reason);
 
         GameClientID m_ClientID = NO_CLIENT_ID;
         // Server.dll has accepted the login.
@@ -201,6 +205,56 @@ namespace
         unsigned int m_MessageCount = 0;
         unsigned int m_HighestCount = 0;
     };
+
+    // Only printable ASCII, so that a name cannot forge a line of the log.
+    std::string ToLogText(wchar_t const* text)
+    {
+        std::string out;
+        for (; *text != L'\0'; ++text)
+            out.append(1, *text >= L' ' && *text <= L'~' ? (char)*text : '?');
+        return out;
+    }
+
+    // The limit for the lines about packets that disconnect a client, of all clients together. Each
+    // client causes one line per connection. The lines over the limit are counted and named in the next
+    // line.
+    constexpr unsigned int REFUSAL_LINES_PER_SECOND = 20;
+    unsigned long s_RefusalSecondStart = 0;
+    unsigned int s_RefusalLines = 0;
+    unsigned int s_RefusalLinesLeftOut = 0;
+
+    bool TakeRefusalLine()
+    {
+        unsigned long const now = GetTickCount();
+        if (now - s_RefusalSecondStart >= 1000)
+        {
+            s_RefusalSecondStart = now;
+            s_RefusalLines = 0;
+        }
+        if (s_RefusalLines >= REFUSAL_LINES_PER_SECOND)
+        {
+            ++s_RefusalLinesLeftOut;
+            return false;
+        }
+        ++s_RefusalLines;
+        return true;
+    }
+
+    // What the line in the log says about a packet that Decode has refused.
+    std::string DecodeErrorText(unsigned int error)
+    {
+        switch (error)
+        {
+        case PACKET_DECODE_OVERRUN:
+            return "it is too short, or a size or count in it is not allowed";
+        case PACKET_DECODE_NAME_TOO_LONG:
+            return "a character name in it is too long";
+        case PACKET_NO_MEMORY:
+            return "no memory for it";
+        default:
+            return "error " + std::to_string(error);
+        }
+    }
 
     // The client packets that no client sends. One of them disconnects the client.
     bool RemoteClientIsUnsentClientType(unsigned int opcode)
@@ -575,6 +629,24 @@ bool CRemoteClientProxy::CountMessage()
            m_MessageCount <= (unsigned int)s_MaxMessagesPerSecond * COUNT_SECONDS;
 }
 
+void CRemoteClientProxy::RefuseMessage(std::string const& reason)
+{
+    if (TakeRefusalLine())
+    {
+        wchar_t const* const character = g_Players.GetActiveCharacterName(m_ClientID);
+        wchar_t address[DECOMP_CLIENT_ADDRESS_CHARS] = {};
+        GetAddress(address, DECOMP_CLIENT_ADDRESS_CHARS);
+        std::string line = "Client " + std::to_string((unsigned int)m_ClientID) + " (" +
+                           (character != nullptr ? ToLogText(character) : "no character") + ", " +
+                           ToLogText(address) + ") is disconnected: " + reason;
+        if (s_RefusalLinesLeftOut != 0)
+            line += " (" + std::to_string(s_RefusalLinesLeftOut) + " more clients before, not logged)";
+        s_RefusalLinesLeftOut = 0;
+        s_ServerLog(ErrorCode{FDUMP_WARNING}, "%s", line.c_str());
+    }
+    Refuse();
+}
+
 // Retail: 0x06b392a0
 void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size)
 {
@@ -601,7 +673,7 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         unsigned short header;
         if (remaining < (int)sizeof(header))
         {
-            Refuse();
+            RefuseMessage("a single byte after the last packet of a message");
             return;
         }
         memcpy(&header, cursor, sizeof(header));
@@ -610,31 +682,36 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         cursor += sizeof(header);
         remaining -= (int)sizeof(header);
 
+        CPacketFactory* const factory = g_Client.GetPacketFactory();
+        char const* const typeName = factory != nullptr ? factory->GetTypeName(channel, opcode) : nullptr;
+        if (typeName == nullptr)
+        {
+            RefuseMessage("unknown packet type, channel " + std::to_string(channel) + ", number " +
+                          std::to_string(opcode));
+            return;
+        }
         // Tested before the packet is allocated.
         if (channel == PACKET_CHANNEL_SERVER ||
-            (channel == PACKET_CHANNEL_CLIENT && RemoteClientIsUnsentClientType(opcode)) ||
-            (!m_LoginAccepted && (channel != PACKET_CHANNEL_CLIENT ||
-                                 opcode != FLPacketOpcode(FLPACKET_CLIENT_LOGIN))))
+            (channel == PACKET_CHANNEL_CLIENT && RemoteClientIsUnsentClientType(opcode)))
         {
-            Refuse();
+            RefuseMessage(std::string("no client sends ") + typeName);
+            return;
+        }
+        if (!m_LoginAccepted && (channel != PACKET_CHANNEL_CLIENT ||
+                                 opcode != FLPacketOpcode(FLPACKET_CLIENT_LOGIN)))
+        {
+            RefuseMessage(std::string(typeName) + " before the login");
             return;
         }
 
         CDAPacket* packet = nullptr;
         unsigned int decodedSize = 0;
-        // Without a packet the client is disconnected.
-        CPacketFactory* const factory = g_Client.GetPacketFactory();
-        if (factory != nullptr)
-            factory->Allocate(channel, opcode, &packet);
-        if (packet == nullptr)
-        {
-            Refuse();
-            return;
-        }
-        if (packet->Decode(cursor, remaining, &decodedSize) != 0)
+        factory->Allocate(channel, opcode, &packet);
+        unsigned int const error = packet->Decode(cursor, remaining, &decodedSize);
+        if (error != 0)
         {
             packet->Release();
-            Refuse();
+            RefuseMessage(std::string(typeName) + " cannot be read: " + DecodeErrorText(error));
             return;
         }
 
