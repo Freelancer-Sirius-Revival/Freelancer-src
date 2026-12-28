@@ -630,10 +630,14 @@ namespace
     {
         if (IsSetID(lane->GotoTargetID))
             return;
-        if (lane->TargetShipName.Length != 0)
+        // System is set when the player enters a lane. Before that the name is looked up in the
+        // system of the player.
+        CSystemInfo* const system =
+            lane->System != nullptr ? lane->System : lane->Player->GetSystemRecord();
+        if (lane->TargetShipName.Length != 0 && system != nullptr)
         {
             WorldObjectID const targetID =
-                lane->System->FindObjectIDByName(lane->TargetShipName, lane->ControllerID);
+                system->FindObjectIDByName(lane->TargetShipName, lane->ControllerID);
             if (targetID != NO_OBJECT_ID)
             {
                 lane->GotoTargetID = targetID;
