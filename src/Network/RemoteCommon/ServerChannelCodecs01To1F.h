@@ -20,8 +20,6 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-// Fields whose meaning is not known are named after their offset.
-
 // 0x05. ObjectID starts uninitialised. Wire: dword ObjectID, byte Destroyed, dword Cause, dword
 // InflictorID, word entry count, then per entry word SubObjID, byte Fate, float HitPts. The
 // inflictor's owner is not sent.
@@ -37,63 +35,47 @@ public:
     DamageList Damage;
 };
 
-// 0x06. Wire: dword, byte.
-class CServerDestroyObjectPacket : public CDAPacket
+// 0x06.
+class CServerDestroyObjectPacket : public CFieldPacket<CServerDestroyObjectPacket, FLPACKET_SERVER_DESTROYOBJECT>
 {
 public:
-    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), ObjectID(NO_OBJECT_ID), DestroyType(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
+    auto Fields() { return std::tie(ObjectID, DestroyType); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     // DESTROY_VANISH, DESTROY_FUSE or DESTROY_TRACTORED: what CObserver::OnObjectDestroyed gets.
-    unsigned char DestroyType;
+    unsigned char DestroyType = 0;
 };
 
-// 0x07. The three ids start uninitialised. Wire: three dwords, position, orientation.
-class CServerLaunchPacket : public CDAPacket
+// 0x07.
+class CServerLaunchPacket : public CFieldPacket<CServerLaunchPacket, FLPACKET_SERVER_LAUNCH>
 {
 public:
-    CServerLaunchPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(ShipID, LaunchObjID, LaunchPosIndex, Position, Orientation); }
     void Dump(std::ostream& out) const override;
-    WorldObjectID ShipID;
-    WorldObjectID LaunchObjID;
-    unsigned int LaunchPosIndex;
-    Vector Position;
-    Quaternion Orientation;
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID LaunchObjID = NO_OBJECT_ID;
+    unsigned int LaunchPosIndex = 0;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
 };
 
-// 0x08. Both fields start uninitialised. Wire: dword, double.
-class CServerCharSelectVerifiedPacket : public CDAPacket
+// 0x08.
+class CServerCharSelectVerifiedPacket : public CFieldPacket<CServerCharSelectVerifiedPacket, FLPACKET_SERVER_CHARSELECTVERIFIED>
 {
 public:
-    CServerCharSelectVerifiedPacket() : CDAPacket(FLPACKET_SERVER_CHARSELECTVERIFIED) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(RepInstance, Time); }
     void Dump(std::ostream& out) const override;
-    unsigned int RepInstance;
-    double Time;
+    unsigned int RepInstance = 0;
+    double Time = 0.0;
 };
 
-// 0x0a. The fields start uninitialised. Wire: dword, byte, dword.
-class CServerActivateObjectPacket : public CDAPacket
+// 0x0a.
+class CServerActivateObjectPacket : public CFieldPacket<CServerActivateObjectPacket, FLPACKET_SERVER_ACTIVATEOBJECT>
 {
 public:
-    CServerActivateObjectPacket() : CDAPacket(FLPACKET_SERVER_ACTIVATEOBJECT) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
-    unsigned char Activate;
-    unsigned int ActivateParam; // index of the activate state (IClientArgs.h)
+    auto Fields() { return std::tie(ObjectID, Activate, ActivateParam); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned char Activate = 0;
+    unsigned int ActivateParam = 0; // index of the activate state (IClientArgs.h)
 };
 
 // 0x0b: the ship, dock and base ids in that order.
@@ -101,12 +83,12 @@ using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
 // 0x0d: the base id, then the room id.
 using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
 
-// One dword each; Value starts uninitialised.
-using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID, false>;
-using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID, false>;
-using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID, false>;
-using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID, false>;
-using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID, false>;
+// One dword each.
+using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID>;
+using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID>;
+using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID>;
+using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID>;
+using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID>;
 
 // The base or room id, then the key of the entry to remove.
 using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;

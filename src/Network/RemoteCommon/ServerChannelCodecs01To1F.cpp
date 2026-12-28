@@ -66,64 +66,6 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06bf03e0 (RemoteServer), 0x06b5cf10 (RemoteClient)
-unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(DestroyType);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf0500 (RemoteServer), 0x06b5d030 (RemoteClient)
-unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(DestroyType);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5e00 (RemoteServer), 0x06b4b2e0 (RemoteClient)
-CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH)
-{
-    Position = {0.0f, 0.0f, 0.0f};
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-}
-
-// Retail: 0x06bf2fc0 (RemoteServer), 0x06b5e770 (RemoteClient)
-unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ShipID);
-    stream.Put(LaunchObjID);
-    stream.Put(LaunchPosIndex);
-    stream.Put(Position);
-    stream.Put(Orientation);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf31c0 (RemoteServer), 0x06b5e970 (RemoteClient)
-unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ShipID);
-    stream.Get(LaunchObjID);
-    stream.Get(LaunchPosIndex);
-    stream.Get(Position);
-    stream.Get(Orientation);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06bf3360 (RemoteServer), 0x06b5eb10 (RemoteClient)
 void CServerLaunchPacket::Dump(std::ostream& out) const
 {
@@ -132,54 +74,10 @@ void CServerLaunchPacket::Dump(std::ostream& out) const
     out << "   Z: " << Position.z << "\n";
 }
 
-// Retail: 0x06bf4aa0 (RemoteServer), 0x06b5fed0 (RemoteClient)
-unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(RepInstance);
-    stream.Put(Time);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf4bc0 (RemoteServer), 0x06b5fff0 (RemoteClient)
-unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(RepInstance);
-    stream.Get(Time);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06bf4cd0 (RemoteServer), 0x06b60100 (RemoteClient)
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
 {
     out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
-}
-
-// Retail: 0x06bf0130 (RemoteServer), 0x06b5cc60 (RemoteClient)
-unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(Activate);
-    stream.Put(ActivateParam);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf0280 (RemoteServer), 0x06b5cdb0 (RemoteClient)
-unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(Activate);
-    stream.Get(ActivateParam);
-    return stream.FinishDecode(outLength);
 }
 
 // Retail: 0x06be5340

@@ -9,100 +9,6 @@
 #include <new>
 #include <utility>
 
-// Retail: 0x06beef60 (RemoteServer), 0x06b5ba90 (RemoteClient)
-unsigned int CServerRequestCreateShipRespPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(Success);
-    stream.Put(ShipID);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bef080 (RemoteServer), 0x06b5bbb0 (RemoteClient)
-unsigned int CServerRequestCreateShipRespPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(Success);
-    stream.Get(ShipID);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bf21b0 (RemoteServer), 0x06b5e230 (RemoteClient)
-unsigned int CServerAdjustAttitudePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(VibeHandle);
-    stream.Put(Attitude);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf22d0 (RemoteServer), 0x06b5e350 (RemoteClient)
-unsigned int CServerAdjustAttitudePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(VibeHandle);
-    stream.Get(Attitude);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be55d0 (RemoteServer), 0x06b4aab0 (RemoteClient)
-CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER)
-{
-    ArchetypeNickname = NO_ARCHETYPE_ID;
-    ObjID = NO_OBJECT_ID;
-    OwnerPlayer = NO_CLIENT_ID;
-    OwnerID = NO_OBJECT_ID;
-    SubObjID = SUBOBJ_ID_NONE;
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-    Position = {0.0f, 0.0f, 0.0f};
-    Velocity = {0.0f, 0.0f, 0.0f};
-    AngularVelocity = {0.0f, 0.0f, 0.0f};
-}
-
-// Retail: 0x06bf1c40 (RemoteServer), 0x06b5dcc0 (RemoteClient)
-unsigned int CServerCreateCounterPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ArchetypeNickname);
-    stream.Put(ObjID);
-    stream.Put(OwnerPlayer);
-    stream.Put(OwnerID);
-    stream.Put(SubObjID);
-    stream.Put(Orientation);
-    stream.Put(Position);
-    stream.Put(Velocity);
-    stream.Put(AngularVelocity);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf1f30 (RemoteServer), 0x06b5dfb0 (RemoteClient)
-unsigned int CServerCreateCounterPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ArchetypeNickname);
-    stream.Get(ObjID);
-    stream.Get(OwnerPlayer);
-    stream.Get(OwnerID);
-    stream.Get(SubObjID);
-    stream.Get(Orientation);
-    stream.Get(Position);
-    stream.Get(Velocity);
-    stream.Get(AngularVelocity);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06be4f60 (RemoteServer), 0x06b4a460 (RemoteClient)
 CServerCreateGuidedPacket::CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED)
 {
@@ -145,104 +51,6 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
     stream.Get(ObjID);
     stream.Get(Position);
     RPCWireGetOrientation(stream, Orientation);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5290 (RemoteServer), 0x06b4a790 (RemoteClient)
-CServerSystemSwitchInPacket::CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN)
-{
-    Position = {0.0f, 0.0f, 0.0f};
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-}
-
-// Retail: 0x06bf08a0 (RemoteServer), 0x06b5d3d0 (RemoteClient)
-unsigned int CServerSystemSwitchInPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ShipID);
-    stream.Put(JumpObjTypeBits);
-    stream.Put(Position);
-    stream.Put(Orientation);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf0a70 (RemoteServer), 0x06b5d5a0 (RemoteClient)
-unsigned int CServerSystemSwitchInPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ShipID);
-    stream.Get(JumpObjTypeBits);
-    stream.Get(Position);
-    stream.Get(Orientation);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be56b0 (RemoteServer), 0x06b4ab90 (RemoteClient)
-CServerExplodeAsteroidMinePacket::CServerExplodeAsteroidMinePacket()
-    : CDAPacket(FLPACKET_SERVER_EXPLODEASTEROIDMINE)
-{
-    MineID = NO_OBJECT_ID;
-    std::memset(&Position, 0, sizeof(Position));
-}
-
-// Retail: 0x06bdb9a0 (RemoteServer), 0x06b42c90 (RemoteClient)
-unsigned int CServerExplodeAsteroidMinePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(MineID);
-    stream.Put(Position);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bdbaf0 (RemoteServer), 0x06b42de0 (RemoteClient)
-unsigned int CServerExplodeAsteroidMinePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(MineID);
-    stream.Get(Position);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5010 (RemoteServer), 0x06b4a510 (RemoteClient)
-CServerItemTractoredPacket::CServerItemTractoredPacket() : CDAPacket(FLPACKET_SERVER_ITEMTRACTORED)
-{
-    LootID = NO_OBJECT_ID;
-    ShipID = NO_OBJECT_ID;
-    TractorEquipID = 0;
-    UnitsTaken = 0;
-}
-
-// Retail: 0x06befe50 (RemoteServer), 0x06b5c980 (RemoteClient)
-unsigned int CServerItemTractoredPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(LootID);
-    stream.Put(ShipID);
-    stream.Put(TractorEquipID);
-    stream.Put(UnitsTaken);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06beffd0 (RemoteServer), 0x06b5cb00 (RemoteClient)
-unsigned int CServerItemTractoredPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(LootID);
-    stream.Get(ShipID);
-    stream.Get(TractorEquipID);
-    stream.Get(UnitsTaken);
     return stream.FinishDecode(outLength);
 }
 
@@ -346,29 +154,6 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06bf3410 (RemoteServer), 0x06b5ebc0 (RemoteClient)
-unsigned int CServerSetMissionObjectiveStatePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(MissionID);
-    stream.Put(ObjectiveIndex);
-    stream.Put(State);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf3560 (RemoteServer), 0x06b5ed10 (RemoteClient)
-unsigned int CServerSetMissionObjectiveStatePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(MissionID);
-    stream.Get(ObjectiveIndex);
-    stream.Get(State);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06bf3b70 (RemoteServer), 0x06b5f320 (RemoteClient)
 unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -458,37 +243,6 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
         stream.Get(record.State);
         RPCWireGetText(stream, record.Text);
     }
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be70d0 (RemoteServer), 0x06b4c4d0 (RemoteClient)
-CServerRepairObjectPacket::CServerRepairObjectPacket() : CDAPacket(FLPACKET_SERVER_REPAIROBJECT)
-{
-    ObjectID = NO_OBJECT_ID;
-    EquipID = 0;
-    Points = 0;
-}
-
-// Retail: 0x06bf7b50 (RemoteServer), 0x06b61970 (RemoteClient)
-unsigned int CServerRepairObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(EquipID);
-    stream.Put(Points);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf7ca0 (RemoteServer), 0x06b61ac0 (RemoteClient)
-unsigned int CServerRepairObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(EquipID);
-    stream.Get(Points);
     return stream.FinishDecode(outLength);
 }
 

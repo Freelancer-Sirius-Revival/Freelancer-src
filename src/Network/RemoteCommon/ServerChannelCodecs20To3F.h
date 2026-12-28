@@ -18,34 +18,26 @@ public:
 using CServerSetEquipmentPacket = CServerEquipListPacket<FLPACKET_SERVER_SETEQUIPMENT>;
 using CServerSetCargoPacket = CServerEquipListPacket<FLPACKET_SERVER_SETCARGO>;
 
-// 0x21. Both dwords start uninitialised.
+// 0x21: the ship and the jump object.
 using CServerSystemSwitchOutPacket = CDwordPairPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT>;
 
-// 0x27. The fields start uninitialised. Wire: byte, dword.
-class CServerRequestCreateShipRespPacket : public CDAPacket
+// 0x27.
+class CServerRequestCreateShipRespPacket : public CFieldPacket<CServerRequestCreateShipRespPacket, FLPACKET_SERVER_REQUESTCREATESHIPRESP>
 {
 public:
-    CServerRequestCreateShipRespPacket() : CDAPacket(FLPACKET_SERVER_REQUESTCREATESHIPRESP) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(Success, ShipID); }
     // The result of IServerImpl::RequestCreateShip and the new ship's id.
-    unsigned char Success;
-    WorldObjectID ShipID;
+    unsigned char Success = 0;
+    WorldObjectID ShipID = NO_OBJECT_ID;
 };
 
-// 0x2a. The fields start uninitialised. Wire: dword, float.
-class CServerAdjustAttitudePacket : public CDAPacket
+// 0x2a.
+class CServerAdjustAttitudePacket : public CFieldPacket<CServerAdjustAttitudePacket, FLPACKET_SERVER_ADJUSTATTITUDE>
 {
 public:
-    CServerAdjustAttitudePacket() : CDAPacket(FLPACKET_SERVER_ADJUSTATTITUDE) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    unsigned int VibeHandle; // the vibe whose attitude towards the player changes
-    float Attitude;          // the change, for Reputation::Vibe::AdjustAttitude
+    auto Fields() { return std::tie(VibeHandle, Attitude); }
+    unsigned int VibeHandle = 0; // the vibe whose attitude towards the player changes
+    float Attitude = 0.0f;       // the change, for Reputation::Vibe::AdjustAttitude
 };
 
 // 0x2f: the item id, the count and the result of the removal.
@@ -60,63 +52,51 @@ public:
     }
 };
 
-// 0x30, 0x3e and 0x3f. Value starts uninitialised.
-using CServerSetCashPacket = CScalarPacket<FLPACKET_SERVER_SETCASH, unsigned int, false>;
-using CServerSetNumKillsPacket = CScalarPacket<FLPACKET_SERVER_SETNUMKILLS, unsigned int, false>;
-using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, unsigned int, false>;
+// 0x30, 0x3e and 0x3f.
+using CServerSetCashPacket = CScalarPacket<FLPACKET_SERVER_SETCASH, unsigned int>;
+using CServerSetNumKillsPacket = CScalarPacket<FLPACKET_SERVER_SETNUMKILLS, unsigned int>;
+using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, unsigned int>;
 
 // 0x23.
 using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
-// 0x39. Both dwords start uninitialised.
+// 0x39: the ship that scans and the id of the good.
 using CServerScanNotifyPacket = CDwordPairPacket<FLPACKET_SERVER_SCANNOTIFY>;
 
 // 0x20 and 0x26.
 using CServerGFMissionVendorAcceptancePacket = CServerBlobPacket<FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE>;
 using CServerGFUpdateCharPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATECHAR>;
 
-// 0x22. The two dwords start uninitialised. Wire: dword, dword, Position, Orientation.
-class CServerSystemSwitchInPacket : public CDAPacket
+// 0x22.
+class CServerSystemSwitchInPacket : public CFieldPacket<CServerSystemSwitchInPacket, FLPACKET_SERVER_SYSTEM_SWITCH_IN>
 {
 public:
-    CServerSystemSwitchInPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ShipID;
-    unsigned int JumpObjTypeBits;
-    Vector Position;
-    Quaternion Orientation;
+    auto Fields() { return std::tie(ShipID, JumpObjTypeBits, Position, Orientation); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    unsigned int JumpObjTypeBits = 0;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
 };
 
-// 0x31. Wire: dword, Vector.
-class CServerExplodeAsteroidMinePacket : public CDAPacket
+// 0x31.
+class CServerExplodeAsteroidMinePacket : public CFieldPacket<CServerExplodeAsteroidMinePacket, FLPACKET_SERVER_EXPLODEASTEROIDMINE>
 {
 public:
-    CServerExplodeAsteroidMinePacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(MineID, Position); }
     // As in MineExplosion (IClientArgs.h); Position is the offset of the explosion from the mine.
-    WorldObjectID MineID;
-    Vector Position;
+    WorldObjectID MineID = NO_OBJECT_ID;
+    Vector Position = {0.0f, 0.0f, 0.0f};
 };
 
-// 0x38. Wire: dword, dword, word, word.
-class CServerItemTractoredPacket : public CDAPacket
+// 0x38.
+class CServerItemTractoredPacket : public CFieldPacket<CServerItemTractoredPacket, FLPACKET_SERVER_ITEMTRACTORED>
 {
 public:
-    CServerItemTractoredPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID LootID;
-    WorldObjectID ShipID;  // the ship that uses the tractor beam
-    unsigned short TractorEquipID;
-    unsigned short UnitsTaken;
+    auto Fields() { return std::tie(LootID, ShipID, TractorEquipID, UnitsTaken); }
+    WorldObjectID LootID = NO_OBJECT_ID;
+    WorldObjectID ShipID = NO_OBJECT_ID; // the ship that uses the tractor beam
+    unsigned short TractorEquipID = 0;
+    unsigned short UnitsTaken = 0;
 };
 
 // 0x2e. Only HardpointSize and Mission are initialised. Wire: ArchID, ID, Count, Health, byte
@@ -158,18 +138,14 @@ public:
     std::vector<char> Name;  // with its terminator; empty without a name
 };
 
-// 0x33. The fields start uninitialised. Wire: dword, dword, word.
-class CServerSetMissionObjectiveStatePacket : public CDAPacket
+// 0x33.
+class CServerSetMissionObjectiveStatePacket : public CFieldPacket<CServerSetMissionObjectiveStatePacket, FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE>
 {
 public:
-    CServerSetMissionObjectiveStatePacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    ContentControllerID MissionID;
-    unsigned int ObjectiveIndex;   // sent as a dword, but only a byte is used
-    unsigned short State;
+    auto Fields() { return std::tie(MissionID, ObjectiveIndex, State); }
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
+    unsigned int ObjectiveIndex = 0; // sent as a dword, but only a byte is used
+    unsigned short State = 0;
 };
 
 // 0x34. Wire: dword, dword, Text.
@@ -215,40 +191,35 @@ public:
     std::list<RPCServerMissionObjectiveRecord> Objectives;
 };
 
-// 0x3c. Wire: three dwords.
-class CServerRepairObjectPacket : public CDAPacket
+// 0x3c.
+class CServerRepairObjectPacket : public CFieldPacket<CServerRepairObjectPacket, FLPACKET_SERVER_REPAIROBJECT>
 {
 public:
-    CServerRepairObjectPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(ObjectID, EquipID, Points); }
     void Dump(std::ostream& out) const override;
-    WorldObjectID ObjectID;
-    unsigned int EquipID;
-    int Points;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned int EquipID = 0;
+    int Points = 0;
 };
 
-// 0x2d. Wire: four dwords, word, Orientation, three Vectors. The fields are those of
-// ServerCreateProjectileInfo (CreateInfo.h).
-class CServerCreateCounterPacket : public CDAPacket
+// 0x2d. The fields are those of ServerCreateProjectileInfo (CreateInfo.h).
+class CServerCreateCounterPacket : public CFieldPacket<CServerCreateCounterPacket, FLPACKET_SERVER_CREATECOUNTER>
 {
 public:
-    CServerCreateCounterPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    GameArchetypeID ArchetypeNickname;
-    WorldObjectID ObjID;
-    GameClientID OwnerPlayer;
-    WorldObjectID OwnerID;
-    unsigned short SubObjID;
-    Quaternion Orientation;
-    Vector Position;
-    Vector Velocity;
-    Vector AngularVelocity;
+    auto Fields()
+    {
+        return std::tie(ArchetypeNickname, ObjID, OwnerPlayer, OwnerID, SubObjID, Orientation, Position,
+                        Velocity, AngularVelocity);
+    }
+    GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
+    WorldObjectID ObjID = NO_OBJECT_ID;
+    GameClientID OwnerPlayer = NO_CLIENT_ID;
+    WorldObjectID OwnerID = NO_OBJECT_ID;
+    unsigned short SubObjID = SUBOBJ_ID_NONE;
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Vector AngularVelocity = {0.0f, 0.0f, 0.0f};
 };
 
 // 0x37. Only Position and Orientation are initialised. Wire: u16 small id of ArchetypeNickname,

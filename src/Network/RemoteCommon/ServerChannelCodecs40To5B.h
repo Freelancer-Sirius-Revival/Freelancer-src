@@ -6,18 +6,18 @@
 
 #include "ServerChannelCodecs.h"
 
-// 0x40. Value starts uninitialised.
-using CServerSetMissionFailuresPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONFAILURES, unsigned int, false>;
-// 0x43. Value starts uninitialised.
-using CServerSetStoryCuePacket = CScalarPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int, false>;
+// 0x40.
+using CServerSetMissionFailuresPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONFAILURES, unsigned int>;
+// 0x43.
+using CServerSetStoryCuePacket = CScalarPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int>;
 // 0x56.
-using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, VoiceLineID, true>;
-// 0x59. Value starts uninitialised.
-using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, unsigned int, false>;
-// 0x5a. Value starts uninitialised.
-using CServerGFMissionVendorWhyEmptyPacket = CScalarPacket<FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, unsigned char, false>;
-// 0x5b. Value starts uninitialised.
-using CServerMissionSaveAPacket = CScalarPacket<FLPACKET_SERVER_MISSIONSAVEA, unsigned int, false>;
+using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, VoiceLineID>;
+// 0x59.
+using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, unsigned int>;
+// 0x5a.
+using CServerGFMissionVendorWhyEmptyPacket = CScalarPacket<FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, unsigned char>;
+// 0x5b.
+using CServerMissionSaveAPacket = CScalarPacket<FLPACKET_SERVER_MISSIONSAVEA, unsigned int>;
 // 0x49.
 using CSetHullStatusPacket = CScalarPacket<FLPACKET_SERVER_SETHULLSTATUS, float>;
 // 0x4c.
@@ -25,37 +25,29 @@ using CServerRevertCameraPacket = CEmptyPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 // 0x58.
 using CServerCancelMusicPacket = CEmptyPacket<FLPACKET_SERVER_CANCEL_MUSIC>;
 
-// 0x41. The fields are those of ServerBurnFuseInfo. Wire: three dwords, word, two floats, byte.
-class CServerBurnFusePacket : public CDAPacket
+// 0x41. The fields are those of ServerBurnFuseInfo.
+class CServerBurnFusePacket : public CFieldPacket<CServerBurnFusePacket, FLPACKET_SERVER_BURNFUSE>
 {
 public:
-    CServerBurnFusePacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID SourceID;
-    WorldObjectID ObjectID;
-    unsigned int FuseID;
-    unsigned short SubObjID;
-    float AtT;
-    float Lifetime;
-    unsigned char Lit;
+    auto Fields() { return std::tie(SourceID, ObjectID, FuseID, SubObjID, AtT, Lifetime, Lit); }
+    WorldObjectID SourceID = NO_OBJECT_ID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned int FuseID = 0;
+    unsigned short SubObjID = SUBOBJ_ID_NONE;
+    float AtT = 0.0f;
+    float Lifetime = -1.0f;
+    unsigned char Lit = 0;
 };
 
-// 0x44. The fields start uninitialised. Wire: dword, three bytes.
-class CServerRequestReturnedPacket : public CDAPacket
+// 0x44.
+class CServerRequestReturnedPacket : public CFieldPacket<CServerRequestReturnedPacket, FLPACKET_SERVER_REQUEST_RETURNED>
 {
 public:
-    CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;       // id of the ship that made the request
-    unsigned char RequestType;    // the receiver zero-extends it
-    unsigned char Response;       // the receiver sign-extends it
-    unsigned char DockPort;     // the receiver sign-extends it
+    auto Fields() { return std::tie(ObjectID, RequestType, Response, DockPort); }
+    WorldObjectID ObjectID = NO_OBJECT_ID; // the ship that made the request
+    unsigned char RequestType = 0;         // the receiver zero-extends it
+    unsigned char Response = 0;            // the receiver sign-extends it
+    unsigned char DockPort = 0;            // the receiver sign-extends it
 };
 
 // 0x45. Type starts uninitialised. Wire: Type, Text.
@@ -71,124 +63,90 @@ public:
     unsigned int Type;            // MissionMessageType
 };
 
-// 0x46. The fields start uninitialised. Wire: dword, byte.
-class CServerMarkObjPacket : public CDAPacket
+// 0x46.
+class CServerMarkObjPacket : public CFieldPacket<CServerMarkObjPacket, FLPACKET_SERVER_MARKOBJ>
 {
 public:
-    CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
-    unsigned char MarkType;       // low byte of a MarkObjMode
+    auto Fields() { return std::tie(ObjectID, MarkType); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned char MarkType = 0; // low byte of a MarkObjMode
 };
 
-// 0x47. The fields start uninitialised. Wire: NotifType, byte Enable, Param. The receiver makes
-// Enable 0 or 1.
-class CServerCfgInterfaceNotificationPacket : public CDAPacket
+// 0x47. The receiver makes Enable 0 or 1.
+class CServerCfgInterfaceNotificationPacket : public CFieldPacket<CServerCfgInterfaceNotificationPacket, FLPACKET_SERVER_CFGINTERFACENOTIFICATION>
 {
 public:
-    CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    unsigned int NotifType;
-    unsigned int Param;
-    unsigned char Enable;
+    auto Fields() { return std::tie(NotifType, Enable, Param); }
+    unsigned int NotifType = 0;
+    unsigned int Param = 0;
+    unsigned char Enable = 0;
 };
 
-// 0x4a. Wire: dword, dword, word.
-class CServerSetGuidedTargetPacket : public CDAPacket
+// 0x4a.
+class CServerSetGuidedTargetPacket : public CFieldPacket<CServerSetGuidedTargetPacket, FLPACKET_SERVER_SETGUIDEDTARGET>
 {
 public:
-    CServerSetGuidedTargetPacket()
-        : CDAPacket(FLPACKET_SERVER_SETGUIDEDTARGET), GuidedID(NO_OBJECT_ID), TargetID(NO_OBJECT_ID), TargetSubObjID(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID GuidedID;
-    WorldObjectID TargetID;
-    unsigned short TargetSubObjID;
+    auto Fields() { return std::tie(GuidedID, TargetID, TargetSubObjID); }
+    WorldObjectID GuidedID = NO_OBJECT_ID;
+    WorldObjectID TargetID = NO_OBJECT_ID;
+    unsigned short TargetSubObjID = 0;
 };
 
-// 0x4b. Fov and Aspect start uninitialised. Wire: Position, Orientation, two floats.
-class CServerSetCameraPacket : public CDAPacket
+// 0x4b.
+class CServerSetCameraPacket : public CFieldPacket<CServerSetCameraPacket, FLPACKET_SERVER_SET_CAMERA>
 {
 public:
-    CServerSetCameraPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    Vector Position;
-    Quaternion Orientation;
-    float Fov;
-    float Aspect;
+    auto Fields() { return std::tie(Position, Orientation, Fov, Aspect); }
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    float Fov = 0.0f;
+    float Aspect = 0.0f;
 };
 
-// 0x51. Wire: dword, word, word.
-class CServerUseItemPacket : public CDAPacket
+// 0x51.
+class CServerUseItemPacket : public CFieldPacket<CServerUseItemPacket, FLPACKET_SERVER_USE_ITEM>
 {
 public:
-    CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), ObjectID(NO_OBJECT_ID), EquipID(0), Count(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
-    unsigned short EquipID;
-    unsigned short Count;
+    auto Fields() { return std::tie(ObjectID, EquipID, Count); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned short EquipID = 0;
+    unsigned short Count = 0;
 };
 
-// 0x53. Wire: dword, Offset.
-class CServerFormationUpdatePacket : public CDAPacket
+// 0x53.
+class CServerFormationUpdatePacket : public CFieldPacket<CServerFormationUpdatePacket, FLPACKET_SERVER_FORMATION_UPDATE>
 {
 public:
-    CServerFormationUpdatePacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID LeaderID;
-    Vector Offset;
+    auto Fields() { return std::tie(LeaderID, Offset); }
+    WorldObjectID LeaderID = NO_OBJECT_ID;
+    Vector Offset = {0.0f, 0.0f, 0.0f};
 };
 
-// 0x55: one EquipDesc. Wire: dword, dword, word, word, float, byte.
-class CServerObjectCargoUpdatePacket : public CDAPacket
+// 0x55: one EquipDesc.
+class CServerObjectCargoUpdatePacket : public CFieldPacket<CServerObjectCargoUpdatePacket, FLPACKET_SERVER_OBJECTCARGOUPDATE>
 {
 public:
-    CServerObjectCargoUpdatePacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
-    GameArchetypeID ArchID;
-    unsigned short EquipID;
-    unsigned short Count;         // low word of EquipDesc::Count
-    float Status;                 // EquipDesc::Health
-    unsigned char Mission;
+    auto Fields() { return std::tie(ObjectID, ArchID, EquipID, Count, Status, Mission); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    GameArchetypeID ArchID = NO_ARCHETYPE_ID;
+    unsigned short EquipID = 0;
+    unsigned short Count = 1; // low word of EquipDesc::Count
+    float Status = 1.0f;      // EquipDesc::Health
+    unsigned char Mission = 0;
 };
 
-// 0x57. The fields start uninitialised. Wire: four dwords, byte, float.
-class CServerSetMusicPacket : public CDAPacket
+// 0x57.
+class CServerSetMusicPacket : public CFieldPacket<CServerSetMusicPacket, FLPACKET_SERVER_SET_MUSIC>
 {
 public:
-    CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(SpaceMusic, DangerMusic, BattleMusic, OverrideMusic, NoLoop, Fade); }
     // The fields of pub::Audio::Tryptich; NoLoop is its PlayOnce.
-    unsigned int SpaceMusic;
-    unsigned int DangerMusic;
-    unsigned int BattleMusic;
-    unsigned int OverrideMusic;
-    unsigned char NoLoop;
-    float Fade;
+    unsigned int SpaceMusic = 0;
+    unsigned int DangerMusic = 0;
+    unsigned int BattleMusic = 0;
+    unsigned int OverrideMusic = 0;
+    unsigned char NoLoop = 0;
+    float Fade = 0.0f;
 };
 
 // 0x4d: one serialized CBaseHint. Wire: Size, Kind, Size bytes.
