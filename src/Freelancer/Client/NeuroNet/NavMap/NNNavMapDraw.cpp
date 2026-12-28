@@ -340,7 +340,7 @@ void CNNNavMap::DrawMapItems(WorldObjectID targetID)
             item->Variant == NavMapItem::UNLISTED_STOP)
             continue;
         if (m_DrawnOnce &&
-            (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH))
+            IsRouteMarker(item->Kind))
         {
             DrawRouteMarker(item);
             continue;
@@ -528,14 +528,21 @@ void CNNNavMap::Draw()
     m_DrawnOnce = true;
 
     DrawVisible({m_UniverseButton, m_LabelButton, m_ShipButton, m_CloseButton, m_DebugText,
-                 m_TeleportButton, m_TeleportText, m_NoBestPathText, m_PhysicalFilter,
-                 m_LegendFilter, m_BaseListFilter, m_PoliticalFilter, m_FactionLabels[0],
-                 m_FactionLabels[1], m_FactionLabels[2], m_FactionLabels[3], m_PatrolFilter,
-                 m_MissionFilter, m_MineableFilter, m_FilterTitle, m_NeutralFilter,
-                 m_HostileFilter, m_FriendlyFilter, m_InZoomButton, m_OutZoomButton, m_InfoButton,
-                 m_ClearWaypointButton, m_OptionBridge, m_SetWaypointButton, m_BestPathButton,
-                 m_JumpGateButton, m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton,
-                 m_CloseInfocardText});
+                 m_TeleportButton, m_TeleportText, m_NoBestPathText});
+    // The missions filter lies over its neighbours.
+    for (CWinControl* const button : m_FilterButtons)
+    {
+        if (button != nullptr && button != m_FilterButtons[NAV_MAP_FILTER_MISSION])
+            DrawIfVisible(button);
+    }
+    for (CWinControl* const label : m_FactionLabels)
+        DrawIfVisible(label);
+    DrawVisible({m_FilterButtons[NAV_MAP_FILTER_MISSION], m_FilterTitle});
+    for (CWinControl* const button : m_ZoneFilterButtons)
+        DrawIfVisible(button);
+    DrawVisible({m_InZoomButton, m_OutZoomButton, m_InfoButton, m_ClearWaypointButton,
+                 m_OptionBridge, m_SetWaypointButton, m_BestPathButton, m_JumpGateButton,
+                 m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton, m_CloseInfocardText});
     for (CWinControl* const letter : m_GridLetters)
         DrawIfVisible(letter);
     for (CWinControl* const number : m_GridNumbers)
@@ -666,7 +673,7 @@ void CNNNavMap::DrawLabels()
     }
     FontAtlasSetDrawColor((unsigned)PackRGBA(colour));
 
-    if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
+    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
         for (NavMapItem* const item : m_Items)
             item->LabelCrowded = false;
@@ -797,7 +804,7 @@ void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
     float const width = (float)widthExt;
     float const depth = m_MapLabelOrigin.z;
 
-    bool const zoomed = (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) ||
+    bool const zoomed = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ||
                          (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED);
     float x = 0.0f;
     float y = 0.0f;

@@ -94,9 +94,7 @@ void CNNNavMap::BuildJumpLinks()
         {
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
-            unsigned char const visitFlags = GetPlayerVisitFlags((unsigned)connection.ObjectID);
-            unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
-            if ((flags & VISIT_SHOWN) == 0)
+            if ((NavMapKnownVisit((unsigned)connection.ObjectID, connection.Visit) & VISIT_SHOWN) == 0)
                 continue;
 
             for (NavMapItem* const to : m_Items)
@@ -321,6 +319,32 @@ bool CNNNavMap::IsMapCovered()
            g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST;
 }
 
+void CNNNavMap::ShowFilterButtons(bool show)
+{
+    for (int filter = 0; filter < NAV_MAP_FILTERS; ++filter)
+    {
+        bool const usable = filter != NAV_MAP_FILTER_MISSION || !m_MissionZoneIDs.empty();
+        if (m_FilterButtons[filter] != nullptr)
+            m_FilterButtons[filter]->SetVisible(show && usable);
+    }
+}
+
+void CNNNavMap::ShowZoneFilterButtons(bool show)
+{
+    bool const used = g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
+                      g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL;
+    for (CWinControl* const button : m_ZoneFilterButtons)
+        button->SetVisible(show && used);
+}
+
+void CNNNavMap::ShowFilterControls(bool show)
+{
+    m_LabelButton->SetVisible(show);
+    m_FilterTitle->SetVisible(show);
+    ShowFilterButtons(show);
+    ShowZoneFilterButtons(show);
+}
+
 // Retail: 0x004a0220
 void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
 {
@@ -342,56 +366,28 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_CloseInfocardText->HideAndDeactivate();
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
-            for (int index = 0; index < FACTION_LABELS; ++index)
-                m_FactionLabels[index]->SetVisible(g_NavMapPluginSwitches.HouseLabels);
+            for (CWinControl* const label : m_FactionLabels)
+                label->SetVisible(g_NavMapPluginSwitches.HouseLabels);
         }
         else
         {
-            m_PhysicalFilter->ShowAndActivate();
-            m_PoliticalFilter->ShowAndActivate();
-            m_PatrolFilter->ShowAndActivate();
-            m_LegendFilter->ShowAndActivate();
-            m_BaseListFilter->ShowAndActivate();
-            m_MineableFilter->ShowAndActivate();
-            m_LabelButton->ShowAndActivate();
-            if (!m_MissionZoneIDs.empty())
-                m_MissionFilter->ShowAndActivate();
+            m_LabelButton->Show();
+            ShowFilterButtons(true);
         }
     }
 
     g_NavMapChoices.FilterMode = mode;
-    m_PhysicalFilter->SetLit(mode == NAV_MAP_FILTER_PHYSICAL);
-    m_PoliticalFilter->SetLit(mode == NAV_MAP_FILTER_POLITICAL);
-    m_PatrolFilter->SetLit(mode == NAV_MAP_FILTER_PATROL);
-    m_MissionFilter->SetLit(mode == NAV_MAP_FILTER_MISSION);
-    m_LegendFilter->SetLit(mode == NAV_MAP_FILTER_LEGEND);
-    m_BaseListFilter->SetLit(mode == NAV_MAP_FILTER_BASE_LIST);
-    m_MineableFilter->SetLit(mode == NAV_MAP_FILTER_MINEABLE);
-
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
-        (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL))
+    for (int filter = 0; filter < NAV_MAP_FILTERS; ++filter)
     {
-        m_NeutralFilter->Show();
-        m_HostileFilter->Show();
-        m_FriendlyFilter->Show();
+        if (m_FilterButtons[filter] != nullptr)
+            m_FilterButtons[filter]->SetLit(filter == mode);
     }
-    else
-    {
-        m_NeutralFilter->Hide();
-        m_HostileFilter->Hide();
-        m_FriendlyFilter->Hide();
-    }
+    ShowZoneFilterButtons(m_ViewMode != NAV_MAP_VIEW_UNIVERSE);
 
     if (mode == NAV_MAP_FILTER_INFO_CARD)
     {
-        m_PhysicalFilter->HideAndDeactivate();
-        m_PoliticalFilter->HideAndDeactivate();
-        m_PatrolFilter->HideAndDeactivate();
-        m_MissionFilter->HideAndDeactivate();
-        m_LegendFilter->HideAndDeactivate();
-        m_BaseListFilter->HideAndDeactivate();
-        m_MineableFilter->HideAndDeactivate();
-        m_LabelButton->HideAndDeactivate();
+        m_LabelButton->Hide();
+        ShowFilterButtons(false);
     }
 
     m_FilterTitle->SetTextIDs(s_NavMapFilterTitleIds[mode]);
@@ -419,7 +415,7 @@ void CNNNavMap::RefreshMissionZones()
         return;
 
     bool const hasZones = !m_MissionZoneIDs.empty();
-    m_MissionFilter->SetVisible(hasZones);
+    m_FilterButtons[NAV_MAP_FILTER_MISSION]->SetVisible(hasZones);
     if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 }

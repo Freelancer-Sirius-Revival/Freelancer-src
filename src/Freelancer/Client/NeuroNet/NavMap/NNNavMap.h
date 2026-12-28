@@ -43,7 +43,6 @@ namespace Universe
 enum NavMapItemKind : int
 {
     NAV_MAP_ITEM_SOLAR = 0,     // a system object, or a star of the universe view
-    NAV_MAP_ITEM_UNUSED = 1,
     NAV_MAP_ITEM_PLAYER = 2,
     NAV_MAP_ITEM_WAYPOINT = 3,
     NAV_MAP_ITEM_BEST_PATH = 4
@@ -79,7 +78,7 @@ struct NavMapItem
     // Variant of a best-path marker that is not drawn.
     static constexpr int UNLISTED_STOP = -1;
     int Ordinal = 0;                            // the slot + 1, then the auto id of the waypoint
-    Universe::ISystem const* System = nullptr;  // only in the universe view
+    Universe::ISystem const* System = nullptr;  // a star, or the target of a jump gate
     float PulseRate = 0.0f;                     // pulses per second
     float PulsePhase = 0.0f;                    // 0..1
     unsigned ID = 0;
@@ -173,14 +172,16 @@ enum NavMapFilterMode : int
     NAV_MAP_FILTER_LEGEND = 4,
     NAV_MAP_FILTER_MINEABLE = 5,
     NAV_MAP_FILTER_INFO_CARD = 6,
-    NAV_MAP_FILTER_BASE_LIST = 7
+    NAV_MAP_FILTER_BASE_LIST = 7,
+    NAV_MAP_FILTERS = 8
 };
 
 enum NavMapZoneFilter : int
 {
     NAV_MAP_ZONE_FILTER_NEUTRAL = 0, // the button is named "NavMapAllFilter"
     NAV_MAP_ZONE_FILTER_HOSTILE = 1,
-    NAV_MAP_ZONE_FILTER_FRIENDLY = 2
+    NAV_MAP_ZONE_FILTER_FRIENDLY = 2,
+    NAV_MAP_ZONE_FILTERS = 3
 };
 
 enum NavMapView : int
@@ -282,6 +283,13 @@ public:
     void HideObjectTools();
     void RefreshObjectives();
     void SetFilterMode(NavMapFilterMode mode);
+    // The missions filter is only shown with a zone of the mission.
+    void ShowFilterButtons(bool show);
+    // Shown only with a filter that uses them.
+    void ShowZoneFilterButtons(bool show);
+    // All controls that belong to the map of a system: the filters, their title and the button for
+    // the labels.
+    void ShowFilterControls(bool show);
     // Whether the legend, the info card or the list of bases lies over the map.
     static bool IsMapCovered();
     // Collects the zones of the best path and shows the mission filter when there are any.
@@ -289,8 +297,8 @@ public:
     // The pulse of the stars.
     void AnimateItems();
     // The position of the object that docks with the base, of a solar created by a mission, or
-    // zero. The last result for an object of the system is cached. Returns out.
-    Vector* CachedBasePosition(Vector* out, UniverseBaseID baseID, Universe::ISystem const* system);
+    // zero. The last result for an object of the system is cached.
+    Vector CachedBasePosition(UniverseBaseID baseID, Universe::ISystem const* system);
     // The objects, trade lanes and zones of the system. Without a visited object or zone there are
     // no trade lanes.
     void BuildSystemItems();
@@ -301,7 +309,8 @@ public:
     void BuildMapZones();
     // Whether an object other than a lane ring or sun, or a zone of the map, has been visited.
     bool HasVisitedContent() const;
-    bool IsSkippedSystem(Universe::ISystem const* system) const;
+    // False for the systems whose map stays empty.
+    bool HasSystemMap() const;
     // The place of the player on the current view and the heading in degrees. A docked player is at
     // the object of the base. systemScale is the scale of the player's system; the universe view
     // does not use it.
@@ -462,8 +471,9 @@ private:
     CWinControl* m_TeleportText = nullptr;
     CWinControl* m_NoBestPathText = nullptr;
     bool m_ViewSwitch = false;              // a switch between universe and system runs
-    CWinControl* m_PhysicalFilter = nullptr;
-    CWinControl* m_PoliticalFilter = nullptr;
+    CWinControl* m_FilterButtons[NAV_MAP_FILTERS] = {};  // null for the info card
+    // How the zones of the political and the patrol filter are chosen.
+    CWinControl* m_ZoneFilterButtons[NAV_MAP_ZONE_FILTERS] = {};
     CWinControl* m_InZoomButton = nullptr;
     CWinControl* m_OutZoomButton = nullptr;
     CWinControl* m_InfoButton = nullptr;
@@ -503,8 +513,6 @@ private:
     static constexpr int GRID_LABELS = 8;
     CWinControl* m_GridLetters[GRID_LABELS] = {};
     CWinControl* m_GridNumbers[GRID_LABELS] = {};
-    CWinControl* m_PatrolFilter = nullptr;
-    CWinControl* m_MissionFilter = nullptr;
     CWinControl* m_FilterTitle = nullptr;
     // The zones of the best path.
     std::vector<SpaceZoneID> m_MissionZoneIDs;
@@ -526,15 +534,9 @@ private:
     TexShape* m_WaypathShape = nullptr;
     static constexpr int TRADE_LANE_FRAMES = 16;
     TexShape* m_TradeLaneShapes[TRADE_LANE_FRAMES] = {};
-    CWinControl* m_LegendFilter = nullptr;
-    CWinControl* m_BaseListFilter = nullptr;
     CClientMeshHolder m_LegendMesh;
     static constexpr int LEGEND_LABELS = 5;
     CWinControl* m_LegendLabels[LEGEND_LABELS] = {};
-    CWinControl* m_MineableFilter = nullptr;
-    CWinControl* m_NeutralFilter = nullptr;
-    CWinControl* m_HostileFilter = nullptr;
-    CWinControl* m_FriendlyFilter = nullptr;
     bool m_ItemClamped = false;             // the player marker is held at the edge of the map
     float m_NoBestPathTimer = 0.0f;         // seconds for which m_NoBestPathText stays
     float m_GroupPollTimer = 0.0f;          // seconds since the last request of the group positions
@@ -759,8 +761,8 @@ extern NavMapPluginSwitches g_NavMapPluginSwitches;
 
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
-// CNNNavMap::CachedBasePosition without the cache. Returns out.
-Vector* NavMapBasePosition(Vector* out, UniverseBaseID baseID, StarSystemID systemID);
+// CNNNavMap::CachedBasePosition without the cache.
+Vector NavMapBasePosition(UniverseBaseID baseID, StarSystemID systemID);
 
 // The smallest zone around pos in the XZ plane, null for none. named and info ask for a zone with a
 // name or an info card. Without showAll only visited zones count.

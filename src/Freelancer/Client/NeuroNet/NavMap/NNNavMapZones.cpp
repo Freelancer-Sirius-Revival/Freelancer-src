@@ -218,9 +218,7 @@ namespace
 
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
-        unsigned char const flags = GetPlayerVisitFlags((unsigned)zone->GetID());
-        unsigned char const own = zone->GetVisit();
-        return ((flags | own) & bit) != 0;
+        return (NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit()) & bit) != 0;
     }
 
     bool ShadeZoneQualifies(Universe::IZone const* zone, int population, NavMapFilterMode filterMode,

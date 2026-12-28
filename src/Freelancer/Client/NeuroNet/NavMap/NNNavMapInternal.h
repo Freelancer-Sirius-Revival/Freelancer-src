@@ -102,6 +102,15 @@ float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
 double const NAV_MAP_PLANE_DEPTH = -0.55;
 float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
 
+// A waypoint or a stop of the best path.
+inline bool IsRouteMarker(NavMapItemKind kind)
+{
+    return kind == NAV_MAP_ITEM_WAYPOINT || kind == NAV_MAP_ITEM_BEST_PATH;
+}
+
+// The visit flags of the player together with those of the game data (own).
+unsigned char NavMapKnownVisit(unsigned id, unsigned char own);
+
 // The position of the first object of the system that docks with the base; false without one.
 bool NavMapFindDockingObject(Universe::ISystem const& system, UniverseBaseID baseID, Vector* outPos);
 

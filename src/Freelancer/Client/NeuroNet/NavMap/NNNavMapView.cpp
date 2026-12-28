@@ -219,32 +219,7 @@ void CNNNavMap::EnterSystemView()
     AddPlayerMarker();
     m_UniverseButton->Show();
 
-    bool const showRow = m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
-    m_LabelButton->SetVisible(showRow);
-    m_PhysicalFilter->SetVisible(showRow);
-    m_PoliticalFilter->SetVisible(showRow);
-    m_PatrolFilter->SetVisible(showRow);
-    m_MineableFilter->SetVisible(showRow);
-
-    m_MissionFilter->SetVisible(showRow && !m_MissionZoneIDs.empty());
-
-    if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
-        g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL)
-    {
-        m_NeutralFilter->SetVisible(showRow);
-        m_HostileFilter->SetVisible(showRow);
-        m_FriendlyFilter->SetVisible(showRow);
-    }
-    else
-    {
-        m_NeutralFilter->Hide();
-        m_HostileFilter->Hide();
-        m_FriendlyFilter->Hide();
-    }
-
-    m_FilterTitle->SetVisible(showRow);
-    m_LegendFilter->SetVisible(showRow);
-    m_BaseListFilter->SetVisible(showRow);
+    ShowFilterControls(HasSystemMap());
     for (int index = 0; index < FACTION_LABELS; ++index)
         m_FactionLabels[index]->Hide();
 
@@ -253,9 +228,10 @@ void CNNNavMap::EnterSystemView()
     PlaceItems();
     PlaceGridLabels();
     for (int index = 0; index < GRID_LABELS; ++index)
+    {
         m_GridLetters[index]->Show();
-    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->Show();
+    }
 }
 
 // Retail: 0x0049e550
@@ -283,34 +259,19 @@ void CNNNavMap::EnterUniverseView()
         break;
     }
 
-    m_LabelButton->Hide();
     m_UniverseButton->Hide();
-    m_PhysicalFilter->Hide();
-    m_PoliticalFilter->Hide();
-    m_PatrolFilter->Hide();
-    m_MissionFilter->Hide();
-    m_MineableFilter->Hide();
-    m_LegendFilter->Hide();
-    m_BaseListFilter->Hide();
-    m_NeutralFilter->Hide();
-    m_HostileFilter->Hide();
-    m_FriendlyFilter->Hide();
-    m_FilterTitle->Hide();
-    for (int index = 0; index < FACTION_LABELS; ++index)
-    {
-        // A plugin can hide the labels of the houses.
-        if (g_NavMapPluginSwitches.HouseLabels)
-            m_FactionLabels[index]->Show();
-        else
-            m_FactionLabels[index]->Hide();
-    }
+    ShowFilterControls(false);
+    // A plugin can hide the labels of the houses.
+    for (CWinControl* const label : m_FactionLabels)
+        label->SetVisible(g_NavMapPluginSwitches.HouseLabels);
 
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();
     for (int index = 0; index < GRID_LABELS; ++index)
+    {
         m_GridLetters[index]->Hide();
-    for (int index = 0; index < GRID_LABELS; ++index)
         m_GridNumbers[index]->Hide();
+    }
     m_SystemNameText->SetTextIDs(IDS_SIRIUS_SECTOR);
 }
 

@@ -663,56 +663,55 @@ void CNNNavMap::CreateTeleportButton()
 
 void CNNNavMap::CreateFilterButtons()
 {
-    m_LegendFilter =
+    m_FilterButtons[NAV_MAP_FILTER_LEGEND] =
         CreateFilterButton(this, "NavMapLegendFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_legendtoggle.3db",
                            {0.092f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_LEGEND]);
-    m_BaseListFilter =
+    m_FilterButtons[NAV_MAP_FILTER_BASE_LIST] =
         CreateFilterButton(this, "NavMapBaseListFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_knownbases.3db",
                            {0.138f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_BASE_LIST]);
-    m_PhysicalFilter =
+    m_FilterButtons[NAV_MAP_FILTER_PHYSICAL] =
         CreateFilterButton(this, "NavMapPhysicalFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_physical.3db",
                            {-0.092f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PHYSICAL]);
-    m_PhysicalFilter->SetLit(true);
-    m_PoliticalFilter =
+    m_FilterButtons[NAV_MAP_FILTER_PHYSICAL]->SetLit(true);
+    m_FilterButtons[NAV_MAP_FILTER_POLITICAL] =
         CreateFilterButton(this, "NavMapPoliticalFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_political.3db",
                            {-0.046f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_POLITICAL]);
-    m_PatrolFilter =
+    m_FilterButtons[NAV_MAP_FILTER_PATROL] =
         CreateFilterButton(this, "NavMapPatrolFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_patrol.3db",
                            {0.0f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_PATROL]);
-    m_MineableFilter =
+    m_FilterButtons[NAV_MAP_FILTER_MINEABLE] =
         CreateFilterButton(this, "NavMapmineableFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_minablezonefilter.3db",
                            {0.046f, 0.295f, 0.0f},
                            (unsigned)s_FilterTooltipIds[FILTER_TOOLTIP_MINEABLE]);
-    m_MissionFilter =
+    m_FilterButtons[NAV_MAP_FILTER_MISSION] =
         CreateFilterButton(this, "NavMapMissionFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_filter_missions.3db",
                            {-0.018f, 0.295f, 0.0f}, IDS_TIP_MISSION_ZONES);
-    m_NeutralFilter =
+    m_ZoneFilterButtons[NAV_MAP_ZONE_FILTER_NEUTRAL] =
         CreateFilterButton(this, "NavMapAllFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_allzonefilter.3db",
                            {0.161f, 0.246f, 0.0f}, IDS_TIP_NEUTRAL);
-    m_NeutralFilter->Hide();
-    m_HostileFilter =
+    m_ZoneFilterButtons[NAV_MAP_ZONE_FILTER_HOSTILE] =
         CreateFilterButton(this, "NavMapHostileFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_hostilezonefilter.3db",
                            {0.207f, 0.246f, 0.0f}, IDS_TIP_HOSTILE);
-    m_HostileFilter->Hide();
-    m_FriendlyFilter =
+    m_ZoneFilterButtons[NAV_MAP_ZONE_FILTER_FRIENDLY] =
         CreateFilterButton(this, "NavMapFriendlyFilter",
                            "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_friendlyzonefilter.3db",
                            {0.253f, 0.246f, 0.0f}, IDS_TIP_FRIENDLY);
-    m_FriendlyFilter->Hide();
+    for (CWinControl* const button : m_ZoneFilterButtons)
+        button->Hide();
 }
 
 void CNNNavMap::CreateObjectTools()
@@ -940,38 +939,10 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned, unsigned)
         if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
             m_UniverseButton->Show();
-            bool const showFilters =
-                m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
-            if (showFilters)
-            {
-                m_LabelButton->Show();
-                m_PhysicalFilter->Show();
-                m_PoliticalFilter->Show();
-                m_PatrolFilter->Show();
-                m_FilterTitle->Show();
-                m_LegendFilter->Show();
-                m_BaseListFilter->Show();
-                m_MineableFilter->Show();
-
-                bool const hasZones = !m_MissionZoneIDs.empty();
-                m_MissionFilter->SetVisible(hasZones);
-                if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
-                    SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
-
-                if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
-                    g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL)
-                {
-                    m_NeutralFilter->Show();
-                    m_HostileFilter->Show();
-                    m_FriendlyFilter->Show();
-                }
-                else
-                {
-                    m_NeutralFilter->Hide();
-                    m_HostileFilter->Hide();
-                    m_FriendlyFilter->Hide();
-                }
-            }
+            if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION && m_MissionZoneIDs.empty() &&
+                HasSystemMap())
+                SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
+            ShowFilterControls(HasSystemMap());
 
             for (int index = 0; index < FACTION_LABELS; ++index)
                 m_FactionLabels[index]->Hide();
@@ -1082,18 +1053,7 @@ void CNNNavMap::InitialShow()
     }
 
     m_UniverseButton->Hide();
-    m_LabelButton->Hide();
-    m_PhysicalFilter->Hide();
-    m_PoliticalFilter->Hide();
-    m_PatrolFilter->Hide();
-    m_MissionFilter->Hide();
-    m_MineableFilter->Hide();
-    m_FilterTitle->Hide();
-    m_LegendFilter->Hide();
-    m_BaseListFilter->Hide();
-    m_NeutralFilter->Hide();
-    m_HostileFilter->Hide();
-    m_FriendlyFilter->Hide();
+    ShowFilterControls(false);
 
     // CButtonMover has an Update of its own, so the class is named.
     static_cast<CWin3D*>(this)->Update();
@@ -1151,13 +1111,18 @@ void CNNNavMap::BuildUniverseItems()
     BuildJumpLinks();
 }
 
+unsigned char NavMapKnownVisit(unsigned id, unsigned char own)
+{
+    return (unsigned char)(GetPlayerVisitFlags(id) | own);
+}
+
 // m_DebugShowAll shows items that are not discovered, but their info cards stay limited.
 void CNNNavMap::RefreshItemVisit(NavMapItem* item)
 {
     if (item->ID == 0)
         return;
 
-    item->Visit |= GetPlayerVisitFlags(item->ID);
+    item->Visit = NavMapKnownVisit(item->ID, item->Visit);
     item->Shown = (item->Visit & VISIT_SHOWN) != 0;
     if (m_DebugShowAll)
         item->Shown = true;
