@@ -32,13 +32,6 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        unsigned LookupHPType(char const* name)
-        {
-            unsigned value = HP_TYPE_GUN;
-            TryLookupHPType(name, &value);
-            return value;
-        }
-
         // The guns whose missing projectile has been logged.
         std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
@@ -197,7 +190,7 @@ namespace Archetype
         if (!reader.IsValue("hp_gun_type"))
             return false;
 
-        ReadHPTypes(reader, HPGunTypes);
+        ReadHPTypes(reader, Nickname, HPGunTypes);
         return true;
     }
 
@@ -482,7 +475,8 @@ namespace Archetype
 
         if (reader.IsValue("hp_type"))
         {
-            HPType = LookupHPType(reader.GetValueString());
+            HPType = HP_TYPE_GUN;
+            ReadHPType(reader, 0, Nickname, "it is hp_gun", &HPType);
             return true;
         }
 

@@ -10,8 +10,10 @@
 #include "Core/IDLists.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
+#include <set>
 
 // Constants local to this file.
 namespace
@@ -79,6 +81,18 @@ namespace
                deltaY * deltaY <= SAME_POINT_TOLERANCE_SQUARED &&
                deltaZ * deltaZ <= SAME_POINT_TOLERANCE_SQUARED;
     }
+
+    // Once for each label: a system builds its paths each time that it is loaded.
+    void ReportPathGap(IDString const& label, int missingIndex, int indexCount, int unusedCount)
+    {
+        static std::set<unsigned int> s_ReportedLabels;
+        if (!s_ReportedLabels.insert(label.ID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: path_label %s has %d numbers, but number %d is missing; the path "
+                "leaves out %d of its zones\n",
+                __FILE__, __LINE__, label.GetLogString(), indexCount, missingIndex, unusedCount);
+    }
 } // namespace
 
 float GetPatrolPathObjectDistance()
@@ -101,19 +115,27 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         indexCount += (int)it->Indices.size();
 
     // The labels ordered by their path index. A label with several indices is used for each of
-    // them, and a gap in the numbers is skipped.
+    // them. The numbers run from 1 to their count: after a gap, those above the count are left out.
     std::vector<ZonePathLabel*> steps;
+    int missingIndex = 0;
     for (int index = 1; index <= indexCount; ++index)
     {
         ZonePathLabel* step = *first;
         while (step != *last && !Contains(step->Indices, index))
             ++step;
         if (step == *last)
+        {
+            if (missingIndex == 0)
+                missingIndex = index;
             continue;
+        }
         SystemZone* zone = System->FindZone(step->ZoneID);
         zone->GetPathEnds(&step->Start, &step->End);
         steps.push_back(step);
     }
+
+    if (missingIndex != 0)
+        ReportPathGap(Label, missingIndex, indexCount, indexCount - (int)steps.size());
 
     BuildPoints(steps);
     for (size_t index = 0; index < steps.size(); ++index)

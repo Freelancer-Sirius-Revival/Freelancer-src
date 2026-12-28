@@ -562,6 +562,18 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     return instance;
 }
 
+InstanceIndex MiscUtilLoadArchetypeInstance(Archetype::CRootArchetype const& arch, AnimScriptSet* scripts,
+                                            std::vector<Archetype::CliMaterialEntry*>* entries,
+                                            long* outHandle)
+{
+    InstanceIndex const instance = MiscUtilLoadEngineInstance(
+        arch.DAArchetype.Value, scripts, Archetype::CliObjMaterialPaths(arch.Companion), entries,
+        outHandle);
+    if (instance == INVALID_INSTANCE_INDEX)
+        Archetype::ReportMissingModel(arch);
+    return instance;
+}
+
 // Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {

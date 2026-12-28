@@ -18,6 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/INIPlace.h"
 
 #include <cstring>
 #include <utility>
@@ -27,6 +28,21 @@ namespace
 {
     // By base id.
     std::map<UniverseBaseID, CContentBase> s_ContentBases;
+
+    // Logs a value of the current line that names nothing. problem goes on after "which".
+    void ReportWrongName(INIReader* reader, char const* section, char const* what, unsigned int index,
+                         char const* problem)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] names %s %s, which %s\n", __FILE__,
+                __LINE__, GetINIPlace(*reader).c_str(), section, what,
+                reader->GetValueString(index), problem);
+    }
+
+    bool RoomExists(BaseRoomID roomID)
+    {
+        int placement = 0;
+        return pub::GF::GetCharacterPlacementByName(roomID, "", placement) != PUB_RESULT_NOT_FOUND;
+    }
 } // namespace
 
 // Retail: 0x06ea7f60
@@ -69,16 +85,17 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
             else
             {
                 g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s line %d: %s names a story stage or a reputation "
+                        "%s(%d) : *** ERROR: %s: %s names a story stage or a reputation "
                         "level that does not exist; the line is left out\n",
-                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
-                        reader->GetNamePtr());
+                        __FILE__, __LINE__, GetINIPlace(*reader).c_str(), reader->GetNamePtr());
             }
         }
         else if (reader->IsValue("room"))
         {
             BaseRoomID roomID = pub::GF::FindLocation(baseID, reader->GetValueString());
             npc->Rooms.push_back(roomID);
+            if (!RoomExists(roomID))
+                ReportWrongName(reader, "GF_NPC", "room", 0, "the base does not have; the npc is not there");
         }
     }
 
@@ -111,7 +128,8 @@ namespace
         {
             if (reader->IsValue("faction"))
             {
-                pub::Reputation::GetReputationGroup(faction.Group, reader->GetValueString());
+                if (pub::Reputation::GetReputationGroup(faction.Group, reader->GetValueString()) != 0)
+                    ReportWrongName(reader, "BaseFaction", "faction", 0, "does not exist; it offers no jobs");
             }
             else if (reader->IsValue("weight"))
             {
@@ -185,11 +203,15 @@ void CContentBase::FindBaseSection(INIReader* reader) const
 void CContentBase::LoadRoom(INIReader* reader)
 {
     BaseRoom room;
+    bool roomExists = false;
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
             room.RoomID = pub::GF::FindLocation(BaseID, reader->GetValueString());
+            roomExists = RoomExists(room.RoomID);
+            if (!roomExists)
+                ReportWrongName(reader, "MRoom", "room", 0, "the base does not have; its persons are missing");
         }
         else if (reader->IsValue("character_density"))
         {
@@ -210,6 +232,15 @@ void CContentBase::LoadRoom(INIReader* reader)
                     fixture->Role = reader->GetValueString(3);
                     room.Fixtures.push_back(fixture);
                 }
+                else if (roomExists)
+                {
+                    ReportWrongName(reader, "MRoom", "place", 1, "the room does not have; the person is missing");
+                }
+            }
+            else
+            {
+                ReportWrongName(reader, "MRoom", "person", 0,
+                                "has no [GF_NPC] above this line; the person is missing");
             }
         }
     }

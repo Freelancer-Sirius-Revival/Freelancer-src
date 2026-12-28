@@ -104,6 +104,9 @@ struct COMMON_API ShipPlaceInfo
     std::string LaunchingScript;    // "launching_script" of a [PlayerShipPlacement]
 };
 
+// The Behavior of a [Hotspot] whose "behavior" is missing or unknown.
+constexpr int NO_HOTSPOT_BEHAVIOR = -1;
+
 // The values of the "behavior" key of a [Hotspot]. The client's NavBar uses them as well.
 enum HotspotBehavior : int
 {
@@ -128,7 +131,7 @@ struct COMMON_API RoomButtonInfo
     std::string RoomSwitch;         // "room_switch="
     std::string VirtualRoom;        // "virtual_room="
     std::string TargetVirtualRoom;  // "set_virtual_room="
-    int Behavior = -1;              // "behavior=", HotspotBehavior, -1 for an unknown text
+    int Behavior = NO_HOTSPOT_BEHAVIOR;  // "behavior=", HotspotBehavior
     unsigned int StateRead = 0;     // "state_read=" bitmask
     std::string StateTransition[4]; // "state_transition=", up to 4 entries
 };

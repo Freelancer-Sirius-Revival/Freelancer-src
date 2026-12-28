@@ -648,7 +648,8 @@ void CSrvEqObj::ProcessDockQueue()
     }
 }
 
-// Whether the hardpoint HpMount of the ship is inside.
+// Whether the hardpoint HpMount of the ship is inside. A ship without it docks with its centre, as
+// its pilot flies it.
 bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 {
     CEqObj const* const ce = Ceqobj();
@@ -660,10 +661,13 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 
     long hpHandle = 0;
     HardpointInfo hp;
-    FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp);
     Transform hpXform;
-    hpXform.rotation = hp.Orient;
-    hpXform.translation = hp.Position;
+    TransformSetIdentity(hpXform);
+    if (FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp))
+    {
+        hpXform.rotation = hp.Orient;
+        hpXform.translation = hp.Position;
+    }
 
     Transform const* const shipXform = DALib::g_Engine->GetInstanceTransform(shipObj->GetIndex());
 

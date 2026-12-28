@@ -19,8 +19,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
-
 // A point this close to the centre has no direction. Its distance is the smallest radius, negative.
 constexpr double NEAR_CENTRE_LENGTH = 1.0e-4;
 constexpr double MIN_ELLIPSOID_PRODUCT = 1.0e-4;
@@ -139,10 +137,8 @@ inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
     return frame;
 }
 
-inline void ZoneTypeNotSupported(const char* file, int line)
-{
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", file, line, ZONE_TYPE_NOT_SUPPORTED);
-}
+// A zone without a valid shape. Logged once for each zone.
+void ReportZoneShape(SpaceZoneID zoneID);
 
 // From the middle of the ring's cross section to its surface. w has the length 1.
 inline double RingSurfaceScale(Vector const& size, Vector const& w)

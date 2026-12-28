@@ -117,7 +117,7 @@ namespace
     // "id [, oneshot]"
     void ReadSoundLine(INIReader& reader, IDString& sound, bool& loop)
     {
-        sound.ID = CreateID(reader.GetValueString(0));
+        sound.ID = CreateNicknameID(reader.GetValueString(0));
         loop = reader.IsValueEmpty(1) || CallDacomStricmp(reader.GetValueString(1), "oneshot") != 0;
     }
 
@@ -384,7 +384,12 @@ void RoomData::ReadFromINI(char const* relPath)
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: room file %s cannot be opened; the room is black and has no buttons\n",
+                __FILE__, __LINE__, relPath);
         return;
+    }
     reader.WarnUnknownNames(ROOM_NAMES);
 
     while (reader.ReadHeader())
@@ -801,6 +806,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
     };
 
     RoomButtonInfo& button = *AppendRoomRecord(Hotspots);
+    std::string behaviorName;
 
     while (reader->ReadValue())
     {
@@ -808,7 +814,8 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
             button.Name = reader->GetValueString();
         else if (reader->IsValue("behavior"))
         {
-            std::string text = reader->GetValueString();
+            behaviorName = reader->GetValueString();
+            std::string text = behaviorName;
             button.Behavior = (int)SelectOptionFromString(
                 text.data(), HOTSPOT_BEHAVIORS, (int)std::size(HOTSPOT_BEHAVIORS));
         }
@@ -836,6 +843,20 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         {
             WarnObsoleteKey(*reader, OBSOLETE_ZOOM_KEYS);
         }
+    }
+
+    if (button.Behavior == NO_HOTSPOT_BEHAVIOR && behaviorName.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Hotspot] %s has no behavior; the button is missing\n",
+                __FILE__, __LINE__, reader->GetFileName(), button.Name.c_str());
+    }
+    else if (button.Behavior == NO_HOTSPOT_BEHAVIOR)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Hotspot] %s names behavior %s, which does not exist; the "
+                "button is missing\n",
+                __FILE__, __LINE__, reader->GetFileName(), button.Name.c_str(), behaviorName.c_str());
     }
 }
 

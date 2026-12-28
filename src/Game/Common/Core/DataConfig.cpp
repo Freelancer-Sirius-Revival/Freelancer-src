@@ -175,6 +175,8 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     {
         reader.WarnUnknownNames(FREELANCER_INI_NAMES);
         abort = ReadDataSections(reader, factory, progress);
+        if (!abort)
+            Archetype::CheckExplosionNames();
 
         char stateGraphPath[PATH_CHARS];
         GetFileSysPath(stateGraphPath, "AI\\state_graph.db", nullptr);

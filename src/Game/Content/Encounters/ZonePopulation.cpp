@@ -20,8 +20,11 @@
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/INIPlace.h"
 
 #include <cstdlib>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -57,6 +60,13 @@ namespace
             }
         }
     }
+
+    // True the first time for a name in a zone: a zone is read each time that its system is loaded.
+    bool IsFirstReport(SpaceZoneID zoneID, char const* name)
+    {
+        static std::set<std::pair<SpaceZoneID, std::string>> s_ReportedNames;
+        return s_ReportedNames.insert(std::make_pair(zoneID, std::string(name))).second;
+    }
 } // namespace
 
 // Takes the faction lines that follow an encounter line, too.
@@ -74,14 +84,25 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
         EncounterParameters parameters;
         if (!system->GetEncounterParameters(encounterID, &parameters))
         {
-            g_Fdump(FDUMP_ERROR,
-                    "%s(%d) : *** ERROR: %s line %d: [Zone] 0x%08x names encounter %s, which has "
-                    "no [EncounterParameters] in the system; the encounter is left out\n",
-                    __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
-                    (unsigned int)zone->ZoneID, reader->GetValueString(0));
+            if (IsFirstReport(zone->ZoneID, reader->GetValueString(0)))
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Zone] %s names encounter %s, which has no "
+                        "[EncounterParameters] in the system; the encounter is left out\n",
+                        __FILE__, __LINE__, GetINIPlace(*reader).c_str(),
+                        FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
+            }
             SkipFactionLines(reader);
             PopulationKeysRead = true;
             return true;
+        }
+        if (reader->IsValueEmpty(2) && IsFirstReport(zone->ZoneID, reader->GetValueString(0)))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Zone] %s has no weight for encounter %s; only its "
+                    "formations with a star spawn\n",
+                    __FILE__, __LINE__, GetINIPlace(*reader).c_str(),
+                    FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
         }
         parameters.SetZoneID(zone->ZoneID);
         parameters.ApplyDifficulty(level);
@@ -102,7 +123,15 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                     break;
                 }
                 ReputationGroupID faction;
-                pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
+                if (pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0)) != 0 &&
+                    IsFirstReport(zone->ZoneID, reader->GetValueString(0)))
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s: [Zone] %s names faction %s, which does not "
+                            "exist; the faction has no ships\n",
+                            __FILE__, __LINE__, GetINIPlace(*reader).c_str(),
+                            FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
+                }
                 float const weight = reader->GetValueFloat(1);
                 factions.Items.push_back(std::pair<ReputationGroupID, float>(faction, weight));
             }

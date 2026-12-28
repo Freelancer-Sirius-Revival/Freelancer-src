@@ -452,9 +452,14 @@ namespace Archetype
     COMMON_API GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID);
 
     void ArchDBDumpNoNickname(char const* kindName);
+    // Once for each id.
     void ArchDBDumpMiss(GameArchetypeID nicknameID);
     void ArchDBDumpMiss(IDString const& name);
     void RegisterLargeID(GameArchetypeID largeID);
+
+    // Logs each explosion_arch and separation_explosion that names no [Explosion]. For the time
+    // when all files are loaded.
+    void CheckExplosionNames();
 
     // The archetypes of one kind by nickname id. Archetype::Free deletes them, not this class.
     template <typename T>
@@ -595,6 +600,10 @@ namespace Archetype
     // The id at index of the archetypes of one class, in the order of the ids, and their number.
     COMMON_API GameArchetypeID __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
     COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
+
+    // An error line with the section of an archetype whose DA_archetype cannot be loaded, once for
+    // each archetype. An archetype without DA_archetype is no error.
+    COMMON_API void __cdecl ReportMissingModel(CRootArchetype const& arch);
 
     // The hit points of a ship, a solar or equipment, without the fraction. 1 for any other id.
     COMMON_API int __cdecl GetArchMaxHitPts(GameArchetypeID largeID);

@@ -45,7 +45,7 @@ to: current = nullptr;
 `ReadInheritingValues` processes keys in order: `inherit` copies the values of a previously loaded ship, and the archetype's `Read` method reads the remaining keys.
 
 :::excerpt src/Game/Common/Archetypes/ArchetypeLoader.cpp
-from: void ReadInheritingValues
+from: bool ReadInheritingValues
 to: Archetype::InheritFrom
 :::
 

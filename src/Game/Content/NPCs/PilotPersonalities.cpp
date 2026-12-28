@@ -1025,6 +1025,11 @@ bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPerso
     return true;
 }
 
+bool IsPilotKnown(unsigned int pilotID)
+{
+    return s_Pilots.count(pilotID) != 0;
+}
+
 // Blocks that are unknown leave the personality as it is. The job of the inherited pilot comes
 // before the pilot's own.
 // Retail: 0x06f3e020

@@ -110,7 +110,7 @@ public:
     void DrawTranslucent(ICamera* camera) override;
     void DrawEffects(ICamera* camera) override;
 
-    CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
+    CHardpointSummary const* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
     // Shows the flame of the first engine in the player's equipment at each hardpoint HpEngine01,
     // HpEngine02, ...

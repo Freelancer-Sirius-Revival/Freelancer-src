@@ -52,11 +52,11 @@ Every section of the archetype files except `[Motor]`, `[Explosion]`, `[Collisio
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | id (`str[0]`) | none (record rejected) | Record key. |
-| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the stock files name `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. |
+| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the stock files name `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. When the model is used and the file cannot be loaded, the object has no model, and the log has one error line with its section. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. |
 | `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). |
 | `ids_name` | int | 0 | String-resource id of the display name. |
 | `ids_info` | int | 0 | String-resource id of the infocard. |
-| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. |
+| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. For an unknown name there is no explosion, and the log has an error line at the start. |
 | `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. |
 | `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points: `CSimple::Init` starts the object at this value, and a mounted item gets its loadout health fraction times this value (`CEqObj` equipment setup). An object or an unmounted item with 0 counts as undamaged. |
 | `mass` | float | 1.0 | Mass of the physics body built for the object (ship, solar, loot, projectile) or for a part that breaks off. Thrust, drag and impulses act against it. |
@@ -192,7 +192,7 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default.** |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default,** with an error line. |
 | `shield_type` | id | 0 | Shield type matched against the `shield_mod` entries of a munition's `weapon_type` in `WeaponModDB.ini`: `CEShield::GetWeaponModifier` multiplies munition damage to the shield by the average of these modifiers over the shield's generators (1.0 for no entry). |
 | `regeneration_rate` | float | 0.0 | Shield hit points per second `CEShieldGenerator::Update` restores while the shield is below full and the ship's power covers the draw. |
 | `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |
@@ -200,7 +200,7 @@ linear_drag = 0.4
 | `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
 | `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold` and the hull is not at 0. With several generators the longest time counts. |
 | `offline_threshold` | float | 0.0 | Share of the maximum capacity (0..1) at or below which the shield goes offline. With several generators their average counts. |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped without a message. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
+| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped with an error line. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
 
 ### `[Thruster]`
 

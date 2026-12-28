@@ -14,7 +14,7 @@ All three sections are `Launcher` records: `Root` + `Equipment` + `CAttachedEqui
 |---|---|---|---|
 | `damage_per_fire` | float | 0.0 | Damage value of one shot. Stored, but no code in `src/` reads it. |
 | `power_usage` | float | 0.0 | Energy per barrel taken from the ship's power for each shot. The launcher fires only while the ship has at least barrels * `power_usage` (`CELauncher::PowerNeedsMet`, `DrawPower`). |
-| `refire_delay` | float | 0.0 | Seconds between shots. |
+| `refire_delay` | float | 0.0 | Seconds between shots. A `[Gun]` without a value above 0 fires in each frame and gives an error line. |
 | `muzzle_velocity` | float | 0.0 | Projectile speed in m/s along the aim direction, added to the ship's velocity (`CELauncher::ComputeLaunchInfoOneBarrel`). The gun's lead calculation for unguided munitions and the range `lifetime * muzzle_velocity` of a munition without `motor` use it too. |
 | `projectile_archetype` | id (whole value) | 0 | Nickname of the projectile: a `Munition` for a `Gun`, a `Mine` for a `MineDropper`, a `CounterMeasure` for a `CounterMeasureDropper`. A launcher that names equipment of another class logs an error and has no projectile. |
 | `use_animation` | cstr (whole value) | empty | Animation of the launcher's model, played when it fires. In the decomp, an underscore before the name plays the animation of the ship or station that carries the launcher. |
@@ -34,7 +34,7 @@ Launcher keys plus:
 | `turn_rate` | float, degrees/s | 15 | Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint towards the aim angle by at most this rate. |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped without a message. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). |
+| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped with an error line. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 
@@ -74,7 +74,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | `seeker_fov_deg` | float, degrees | 0 | The seeker sees a target only when the angle between the munition's nose and the target direction is at most this value (`CGuided::SeekerCanSee`). |
 | `max_angular_velocity` | float | 100.0 | Highest turn rate in radians per second that the server's homing steering of a guided munition requests (`CSrvGuided`). |
 | `detonation_dist` | float | 0.0 | Proximity fuse radius in metres: above 0, the server gives the guided munition a sphere of this radius that detonates it when an object enters, except the owner while `owner_safe_time` runs. |
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4. |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4, with an error line. |
 | `cruise_disruptor` | bool | false | When true, the guided munition's explosion has the cause `CRUISE_DISRUPTER`, which takes every ship it damages out of cruise (the server for NPC ships, the client for the player's ship) and starts `[EngineEquipConsts] CRUISE_DISRUPT_TIME`. |
 
 Example (synthetic):
@@ -130,4 +130,4 @@ The 63 names ([Archetype.cpp](../../src/Game/Common/Archetypes/Archetype.cpp)) a
 | `hp_torpedo_special_1` | 0x24 | `hp_fighter_shield_special_1` ... `_10` | 0x25 ... 0x2e |
 | `hp_elite_shield_special_1` ... `_10` | 0x2f ... 0x38 | `hp_freighter_shield_special_1` ... `_10` | 0x39 ... 0x42 |
 
-The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). A `Ship hp_type` line with a name that is not in the table is skipped without a message.
+The two torpedo specials are in swapped order (`_1` = 0x24, `_2` = 0x23). A `Ship hp_type` line with a name that is not in the table is skipped with an error line.
