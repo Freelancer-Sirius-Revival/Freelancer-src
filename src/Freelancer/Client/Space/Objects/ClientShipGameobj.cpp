@@ -72,7 +72,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <new>
 #include <set>
 #include <string>
 #include <windows.h>
@@ -1757,11 +1756,10 @@ void CClientShipGameobj::SetJumpState(JumpState state)
 void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
 {
     m_JumpEffect.reset();
-    m_JumpEffect.reset(new (std::nothrow) JumpShipEffect(this, static_cast<CClientSolarGameobj*>(gate)));
+    m_JumpEffect = std::make_unique<JumpShipEffect>(this, static_cast<CClientSolarGameobj*>(gate));
 
     unsigned gateType = 0;
-    if (gate != nullptr)
-        gate->GetType(gateType);
+    gate->GetType(gateType);
 
     SetJumpState(JUMP_STATE_JUMP_OUT);
 
@@ -1788,10 +1786,9 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
     }
 
     m_JumpEffect.reset();
-    m_JumpEffect.reset(new (std::nothrow) JumpShipEffect(this));
-    JumpShipEffect* const effect = m_JumpEffect.get();
-    effect->JumpInPosition = *pos;
-    effect->JumpInOrientation = *orient;
+    m_JumpEffect = std::make_unique<JumpShipEffect>(this);
+    m_JumpEffect->JumpInPosition = *pos;
+    m_JumpEffect->JumpInOrientation = *orient;
     SetJumpState(JUMP_STATE_JUMP_IN);
 }
 

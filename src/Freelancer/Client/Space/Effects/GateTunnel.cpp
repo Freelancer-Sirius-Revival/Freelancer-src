@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <new>
 #include "Common/ColorRGB.h"
 #include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"

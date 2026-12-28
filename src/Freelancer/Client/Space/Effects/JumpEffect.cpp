@@ -23,7 +23,6 @@
 
 #include <list>
 #include <memory>
-#include <new>
 
 namespace
 {
@@ -36,10 +35,6 @@ namespace
     constexpr float DEFAULT_JUMP_SHAKE_AMPLITUDE = 0.015f;
     float s_JumpShakeAmplitude = DEFAULT_JUMP_SHAKE_AMPLITUDE;
 
-    // For a jump without a gate.
-    constexpr float DEFAULT_TUNNEL_TIME = 5.0f;
-    constexpr float DEFAULT_KILL_TIME_BEFORE_DONE = 0.5f;
-
     const DecompExtended::Key JUMP_EFFECT_KEYS[] = {
         DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, DEFAULT_JUMP_SHAKE_AMPLITUDE,
                             DecompExtended::SIDE_CLIENT, "radians",
@@ -51,21 +46,7 @@ namespace
 
     DecompExtended::Registration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
 
-    CSolar const* AsSolar(CObject const* obj)
-    {
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SOLAR))
-            return nullptr;
-        return static_cast<CSolar const*>(obj);
-    }
 } // namespace
-
-// Retail: 0x00502de0
-JumpGateRingFX::JumpGateRingFX()
-{
-    Created = false;
-    CreateTime = 0.0f;
-    Position = {0.0f, 0.0f, 0.0f};
-}
 
 namespace
 {
@@ -89,23 +70,14 @@ namespace
 
 // Retail: 0x00502ba0
 JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
+    : Desc(FindJumpEffectDesc(*solar))
+    , Solar(solar)
 {
-    Solar = solar;
-    if (solar == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "null solar passed to JumpGateEffect constructor");
-    }
-
-    Desc = FindJumpEffectDesc(*Solar);
-
-    Clock = 0.0f;
-    Firing = false;
-
-    // A ring whose hardpoint is missing is at the hardpoint jumpOutHP.
-    CSolar const* const solarObj = AsSolar(Solar != nullptr ? Solar->GetObject() : nullptr);
-    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
-    HardpointInfo info;
+    // A ring whose hardpoint is missing is at the hardpoint jumpOutHP, without that one at the
+    // origin.
+    Archetype::CSolarArchetype const* const arch =
+        static_cast<Archetype::CSolarArchetype const*>(Solar->GetObject()->GetArchetype());
+    HardpointInfo info = {};
     long hpHandle = 0;
     FindHardpointPS(Solar->GetIndex(), arch->JumpOutHP.Value, hpHandle, info);
 
@@ -121,7 +93,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
 // Retail: 0x00502e40
 JumpGateEffect::~JumpGateEffect()
 {
-    if (Solar != nullptr && Desc != nullptr)
+    if (Desc != nullptr)
     {
         for (int ring = 0; ring < Desc->RingCount; ++ring)
             Solar->RemoveEffect(&Rings[ring].FX);
@@ -174,7 +146,7 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "no JumpShipEffectDesc was loaded, creating a default");
-        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
+        s_JumpShipEffectDesc = std::make_unique<JumpShipEffectDesc>();
     }
     return s_JumpShipEffectDesc.get();
 }
@@ -184,7 +156,7 @@ namespace
     // Replaces the descriptor of an earlier section.
     void ReadJumpShipEffectSection(INIReader& reader)
     {
-        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
+        s_JumpShipEffectDesc = std::make_unique<JumpShipEffectDesc>();
 
         while (reader.ReadValue())
         {
@@ -357,61 +329,21 @@ void JumpEffectDescsClear()
 
 // Retail: 0x005038c0
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
+    : Desc(JumpShipEffectDescGet())
+    , Ship(ship)
 {
     TunnelEffect.Clear();
-
+    MatrixSetIdentity(JumpInOrientation);
     TransformSetIdentity(GateHardpointFrame);
-
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "no JumpShipEffect descriptor found");
-    }
-
-    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
-    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
-    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
-    JumpInTime = 0.5f;
-    Tunnel = nullptr;
-    TunnelEffectKilled = false;
-    Clock = 0.0f;
-    SkipFirstJumpInTick = false;
-    JumpOutTime = 0.0f;
-    Ambient = nullptr;
-    Color = nullptr;
-    Ship = ship;
 }
 
 // The times come from the gate. Only the player's ship flies through the tunnel.
 // Retail: 0x00503440
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar)
+    : JumpShipEffect(ship)
 {
-    TunnelEffect.Clear();
-    TransformSetIdentity(GateHardpointFrame);
-
-    if (gateSolar == nullptr || ship == nullptr)
-        return;
-
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "no JumpShipEffect descriptor found");
-    }
-
-    Ship = ship;
-    Tunnel = nullptr;
-    TunnelEffectKilled = false;
-    Clock = 0.0f;
-    SkipFirstJumpInTick = false;
-    JumpOutTime = 0.0f;
-    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
-    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
+    // An unknown gate effect ends the jump without a delay.
     JumpInTime = 0.0f;
-    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
-    Ambient = nullptr;
-    Color = nullptr;
 
     JumpEffectDesc const* const gateDesc = FindJumpEffectDesc(*gateSolar);
     if (gateDesc != nullptr)
@@ -430,7 +362,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj con
     }
 
     // The hardpoint jumpOutHP of the gate.
-    CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
+    CSolar const* const solarObj = static_cast<CSolar const*>(gateSolar->Cobject());
     long const instance = solarObj->GetIndex();
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     HardpointInfo info;
