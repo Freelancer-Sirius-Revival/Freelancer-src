@@ -4,23 +4,16 @@
 
 #pragma once
 
+#include "Space/ObjectLighting.h"
+
 #include "EngBase/IEngineInstance.h"
 
 struct CSpaceCamera;
 struct ICamera;
 struct CNebulaEffect;
-struct CEngineLight;
 struct IObjInspect;
 class CClientGameobj;
 class CClientEquippedObj;
-
-
-double EffectPerfOneMinus();
-
-// Sets the ambient light, the fog of nebula (can be null) and the nearby lights. fogFactor is the
-// part of the nebula's ambient colour.
-void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera, CNebulaEffect* nebula,
-                                float fogFactor, bool includeDynamicLights);
 
 // value is an environment map name or the bits of a cloak opacity. False when the engine has no
 // IFLAppearance or refuses.
@@ -39,10 +32,6 @@ enum SceneLayer
     SCENE_LAYER_DEBRIS = 0x400,
     SCENE_LAYER_LOOT = 0x800
 };
-
-// Up to maxSlots lights, the longest range first.
-int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                        bool includeDynamicLights);
 
 // Meters. Distant solars, the star sphere and asteroid bands are drawn up to here ([Space]
 // distant_far_plane).

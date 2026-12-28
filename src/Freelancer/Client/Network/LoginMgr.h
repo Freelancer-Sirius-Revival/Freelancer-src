@@ -76,11 +76,9 @@ struct LoginRecord
     unsigned int Time = 0;          // "time"
 };
 
-// The login history of CLoginMgr: the last login's server id and one record per server.
+// The login history of CLoginMgr: one record per server, by the ID of the server.
 struct LoginHistory
 {
-    LoginHistory();
-
     // True on every path: the map cleared, then HKCU\<Freelancer>\MP\Logins\Login1, Login2, ...
     // read until one fails to open.
     bool Load();
@@ -91,13 +89,9 @@ struct LoginHistory
     bool Contains(unsigned int id) const;
     // Records[id]: inserts a default record when id is absent.
     LoginRecord& GetRecord(unsigned int id);
-    // Records[CurrentID].Time = time.
-    void SetTime(unsigned int timeValue);
-    // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
-    // passed.
-    unsigned int GetTime(unsigned int serverID);
+    // The time of the last login on this server, 0 without a login.
+    unsigned int GetTime(unsigned int id) const;
 
-    unsigned int CurrentID;         // the last login's server id (set by CLoginMgr::SaveLogin)
     std::map<unsigned int, LoginRecord> Records;
 };
 
@@ -114,6 +108,9 @@ enum ServerWaitResult : int
     SERVER_WAIT_WRONG_PASSWORD = 6,  // the connect error DPNERR_INVALIDPASSWORD
     SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
 };
+
+// CLoginMgr::GetLoginStatus until the server answers a login. The server never sends this value.
+constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
 
 class CLoginMgr : public Gun2::IGUNQueueRead, public CDPClient
 {
@@ -136,13 +133,9 @@ public:
     bool SetupSinglePlayer();
     bool Logout();
     ServerWaitResult Login();
-    // After a multiplayer login: the current server's id becomes the history's CurrentID, its
-    // record gets the login name and time(nullptr), and the history is saved. Returns Save's
-    // result (Login ignores it).
+    // After a multiplayer login: writes the login name and the time into the record of the current
+    // server and saves the history. Returns Save's result (Login ignores it).
     bool SaveLogin();
-    std::wstring GetLoginName() const;              // A copy of m_LoginName
-    std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
-    ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
     void OnLoginResponse(GameClientID clientID, unsigned char const* status);
     ServerWaitResult RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
@@ -197,7 +190,7 @@ public:
     // The same match over m_RetryDirectServers, any entry, no count change.
     void RemoveRetryDirect(ServerInfo const& server);
     bool IsKnownLogin(ServerInfo const& server) const;
-    unsigned int GetLoginTime(ServerInfo const& server);
+    unsigned int GetLoginTime(ServerInfo const& server) const;
     void SetSelectCharacterName(wchar_t const* name);
 
     // The Characters walks. Each walks from the head and returns the record, or null at the end
@@ -228,12 +221,10 @@ public:
     void SetAppGUID(GUID const& guid);
     void LoadConfig(char const* iniPath);
 
-    // m_CurrentServer itself (GetCurrentServer hands out a copy).
-    ServerInfo const& GetCurrentServerRef() const { return m_CurrentServer; }
+    ServerInfo const& GetCurrentServer() const { return m_CurrentServer; }
     void SetServerPassword(std::wstring const& value) { m_ServerPassword = value; }
     void SetServerPassword(wchar_t const* value) { m_ServerPassword = value; }
-    // m_LoginName itself (GetLoginName hands out a copy).
-    std::wstring const& GetLoginNameRef() const { return m_LoginName; }
+    std::wstring const& GetLoginName() const { return m_LoginName; }
     void SetLoginName(wchar_t const* value) { m_LoginName = value; }
     void SetLoginName(std::wstring&& value) { m_LoginName = std::move(value); }
     void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
@@ -302,11 +293,6 @@ extern bool g_NoPlayerDamage; // "+G" or "-G" of the command line; for the next 
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
 
-// Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
-// after mpTimeout seconds. Both timeouts count from the start of the request.
-// The WaitForServerResponse timeouts of every request: the multiplayer dialog opens after the
-// first, the wait ends after the second.
-constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
-constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
-
-ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout);
+// Pumps the server for up to 60 seconds. In multiplayer a dialog that the player can cancel opens
+// after 5 seconds.
+ServerWaitResult WaitForServerResponse(bool const* response);

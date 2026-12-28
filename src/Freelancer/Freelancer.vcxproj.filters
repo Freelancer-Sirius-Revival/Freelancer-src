@@ -486,6 +486,9 @@
     <ClCompile Include="Client\Space\Environment\SpaceDust.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\ObjectLighting.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\SceneObjDraw.cpp">
       <Filter>Space</Filter>
     </ClCompile>
@@ -1294,6 +1297,9 @@
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\SpaceDust.h">
       <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\ObjectLighting.h">
+      <Filter>Space</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\SceneObjDraw.h">
       <Filter>Space</Filter>

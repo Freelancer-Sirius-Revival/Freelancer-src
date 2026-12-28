@@ -1126,6 +1126,8 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         }
     }
 
+    // A mod or its server can send a behaviour without a script. The sequence then ends in the next
+    // frame.
     sequence->Play();
 }
 

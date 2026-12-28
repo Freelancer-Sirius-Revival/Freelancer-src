@@ -14,10 +14,9 @@
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
-#include <iterator>
 #include <math.h>
-#include <string.h>
-#include <utility>
+
+#include <variant>
 
 namespace
 {
@@ -65,10 +64,6 @@ void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height
 
 namespace UIPage
 {
-    CPage::CPage()
-    {
-    }
-
     // Retail: 0x00591510
     CPage::~CPage()
     {
@@ -79,76 +74,42 @@ namespace UIPage
         m_Widgets.clear();
     }
 
-    // Retail: 0x00415070
-    unsigned CPage::GetCount() const
-    {
-        return (unsigned)m_Widgets.size();
-    }
-
-    // Retail: 0x00591900
-    char const* CPage::GetWidgetName(unsigned index) const
-    {
-        if (index >= m_Widgets.size())
-            return nullptr;
-        return std::next(m_Widgets.begin(), index)->first.c_str();
-    }
-
-    // Retail: 0x00591980
-    CWin3D* CPage::GetWidget(unsigned index) const
-    {
-        if (index >= m_Widgets.size())
-            return nullptr;
-        return std::next(m_Widgets.begin(), index)->second;
-    }
-
     // Retail: 0x005919f0
-    CWin3D* CPage::FindWidget(char const* name)
+    CWin3D* CPage::FindWidget(char const* name) const
     {
-        std::map<std::string, CWin3D*>::iterator it = m_Widgets.find(std::string(name));
-        if (it == m_Widgets.end())
-            return nullptr;
-        return it->second;
+        auto const it = m_Widgets.find(name);
+        return it != m_Widgets.end() ? it->second : nullptr;
     }
 
-    // Nested widgets are children of widget, but their positions are relative to the page.
     // Retail: 0x005916b0
-    bool CPage::Instantiate(UIWidgetEntry** entries, CWin3D* parent,
-                           Transform const* mat)
+    bool CPage::Instantiate(UIPageData& data, CWin3D* parent, Transform const& mat)
     {
-        bool result = true;
-        if (entries == nullptr || *entries == nullptr)
-            return result;
-
-        for (UIWidgetEntry** cursor = entries; *cursor != nullptr; ++cursor)
+        for (UIWidgetEntry& entry : data.Entries)
         {
-            UIWidgetEntry const* entry = *cursor;
-
-            CWin3D* widget =
-                WinFactoryCreate(entry->InstanceName, entry->TypeName, parent, entry->Payload);
+            void* const payload =
+                std::visit([](auto& value) -> void* { return &value; }, entry.Payload);
+            CWin3D* const widget = WinFactoryCreate(entry.InstanceName.c_str(),
+                                                    entry.TypeName.c_str(), parent, payload);
             if (widget == nullptr)
                 return false;
 
             Transform local;
             MatrixSetIdentity(local.rotation);
-            local.translation = {entry->Left, entry->Top, 0.0f};
-
-
-            Transform placed = MultiplyTransforms(*mat, local);
+            local.translation = {entry.Left, entry.Top, 0.0f};
+            Transform const placed = MultiplyTransforms(mat, local);
             widget->SetTransform(&placed);
 
             // The earlier widget of the same name is not deleted with the page.
-            m_Widgets[std::string(entry->InstanceName)] = widget;
-
-            result = Instantiate(entry->NestedChildren, widget, mat);
+            m_Widgets[entry.InstanceName] = widget;
         }
-        return result;
+        return true;
     }
 
     // Retail: 0x00594590
-    std::unique_ptr<CPage> CreatePage(UIPageData const* data, Transform const* mat, CWin3D* parent)
+    std::unique_ptr<CPage> CreatePage(UIPageData& data, Transform const& mat, CWin3D* parent)
     {
         std::unique_ptr<CPage> newPage = std::make_unique<CPage>();
-        if (!newPage->Instantiate(data->Entries, parent, mat))
+        if (!newPage->Instantiate(data, parent, mat))
             return nullptr;
         return newPage;
     }
@@ -192,20 +153,12 @@ namespace UIPage
         float const height = topLeft.y - bottomRight.y;
 
         Transform frame;
+        MatrixSetIdentity(frame.rotation);
         frame.rotation.e[0][0] = height;
-        frame.rotation.e[0][1] = 0.0f;
-        frame.rotation.e[0][2] = 0.0f;
-        frame.rotation.e[1][0] = 0.0f;
         frame.rotation.e[1][1] = height;
-        frame.rotation.e[1][2] = 0.0f;
-        frame.rotation.e[2][0] = 0.0f;
-        frame.rotation.e[2][1] = 0.0f;
-        frame.rotation.e[2][2] = 1.0f;
-        frame.translation.x = 0.0f;
-        frame.translation.y = 0.0f;
-        frame.translation.z = MASTER_WIN_DEPTH_BIAS + topLeft.z;
+        frame.translation = {0.0f, 0.0f, MASTER_WIN_DEPTH_BIAS + topLeft.z};
 
-        m_PageObject = CreatePage(m_PageData, &frame, this);
+        m_PageObject = CreatePage(*m_PageData, frame, this);
         return m_PageObject != nullptr;
     }
 
@@ -219,32 +172,8 @@ namespace UIPage
         CWin3D::Unregister(this);
     }
 
-    // Retail: 0x00591c60
-    unsigned CMasterWin::GetCount() const
-    {
-        if (m_PageObject == nullptr)
-            return 0;
-        return m_PageObject->GetCount();
-    }
-
-    // Retail: 0x00591c70
-    char const* CMasterWin::GetWidgetName(unsigned index) const
-    {
-        if (m_PageObject == nullptr)
-            return nullptr;
-        return m_PageObject->GetWidgetName(index);
-    }
-
-    // Retail: 0x00591c90
-    CWin3D* CMasterWin::GetWidget(unsigned index) const
-    {
-        if (m_PageObject == nullptr)
-            return nullptr;
-        return m_PageObject->GetWidget(index);
-    }
-
     // Retail: 0x00591cb0
-    CWin3D* CMasterWin::FindWidget(char const* name)
+    CWin3D* CMasterWin::FindWidget(char const* name) const
     {
         if (m_PageObject == nullptr)
             return nullptr;
@@ -252,7 +181,7 @@ namespace UIPage
         if (widget == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s has no widget %s, which the page needs\n",
-                    __FILE__, __LINE__, m_PageData->File, name);
+                    __FILE__, __LINE__, m_PageData->File.c_str(), name);
         }
         return widget;
     }

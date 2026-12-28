@@ -16,6 +16,7 @@
 #include "Interface/EventHandler.h"
 
 #include <list>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -97,6 +98,15 @@ struct GFScriptSettings
     BaseRoomID Location = NO_ROOM_ID; // where the player goes at the end, 0 = nowhere
 };
 
+// The player's character before a script moves him.
+struct PlayerPose
+{
+    Csys Pose;
+    float FloorHeight;
+    void* DeformInstance;
+    CCharacterObject* Character;
+};
+
 struct GFScript
 {
     GFScript();
@@ -150,8 +160,7 @@ struct GFScript
     void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
     CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);
-    void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                            float const* cameraProps3);
+    void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnCamera(ThornEntitySnap const* snap);
     CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);
@@ -175,11 +184,8 @@ struct GFScript
     bool IsSkippingToEnd() const { return m_SkipToEnd; }
     std::vector<CThornComponent*> const& GetSpawned() const { return m_Spawned; }
     bool GetOwnScript() const { return m_Settings.OwnScript; }
-    bool HasPlayerActor() const { return m_PlayerActor; }
-    Csys const& GetPlayerCsys() const { return m_PlayerCsys; }
-    float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
-    void* GetPlayerDeformInstance() const { return m_PlayerDeformInstance; }
-    CCharacterObject* GetPlayerCharacter() const { return m_PlayerCharacter; }
+    // Empty when the script does not move the player's character.
+    std::optional<PlayerPose> const& GetPlayerPose() const { return m_PlayerPose; }
     char const* GetScriptFile() const { return m_ScriptFile.c_str(); }
 
 private:
@@ -195,11 +201,7 @@ private:
     GFScriptSettings m_Settings;        // of the sequence; the scene can set another Priority
     bool m_FadeStarted;
     bool m_Finished;
-    bool m_PlayerActor;                // the script moves the player's character
-    Csys m_PlayerCsys;                  // its pose before the script
-    float m_PlayerFloorHeight;
-    void* m_PlayerDeformInstance;
-    CCharacterObject* m_PlayerCharacter;
+    std::optional<PlayerPose> m_PlayerPose;
     std::string m_Name;                 // of the sequence, empty for none
     std::string m_ScriptFile;
     std::list<GFScriptSoundEvent> m_SoundEvents;

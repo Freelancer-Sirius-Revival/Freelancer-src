@@ -65,7 +65,7 @@ Only `[Receiver]`, `[Maneuvers]`, `[Steer]` and `[Button]`, which adds a button 
 
 ## Lifetime
 
-1. `CSpaceApp::Init` creates the NeuroNet bar, then the player's ship, then calls [[InitPlayerCockpitSlice]]. This function loads the cockpit of the ship and the elements of `hud.ini`.
+1. `CSpaceApp::Init` creates the NeuroNet bar, then the player's ship, then calls [[LoadPlayerCockpit]]. This function loads the cockpit of the ship and the elements of `hud.ini`.
 2. [[CHUDCamera::Attach]] passes the ship to every element through [[CHUDItem::SetTarget]]. The elements keep a watcher that becomes empty when the ship is deleted.
 3. [[HUDElementListShutdown]] deletes all elements when the player leaves space. Docking and launching therefore create the HUD again, and a panel cannot keep a value in its members. [[CHUDTarget]] and [[CHUD_Status]] store in the game session whether they are open.
 

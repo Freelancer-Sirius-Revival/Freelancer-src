@@ -99,9 +99,6 @@ void CUITextMsgButton::ApplyCaptionLayout()
     CJustifyNode justify(TEXT_JUSTIFY_CENTER);
     AppendNode(justify);
 
-    CRDLRefNode captionRef(m_CaptionBodyList);
-    AppendNode(captionRef);
-
     CStyleNode style(TEXT_STYLE_BUTTON);
     AppendNode(style);
 
@@ -143,7 +140,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     SetAlignMode(RICH_ALIGN_MIDDLE);
 
     char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
-    if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
+    if (styleName != nullptr)
     {
         if (strcmp(styleName, "<default>") == 0)
             SetMesh(UI_TEXT_MSG_BUTTON_DEFAULT_STYLE, nullptr);
@@ -162,33 +159,14 @@ void CUITextMsgButton::Draw()
     ColorRGBA8 pulse = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
 
-    bool relayout = false;
+    unsigned long color = s_TextMsgButtonInactiveAttrs.Packed & TEXT_ATTR_COLOR_MASK;
     if (m_Interactive)
+        color = hovered ? PackRGBA(pulse) << 8 : s_TextMsgButtonIdleAttrs.Packed & TEXT_ATTR_COLOR_MASK;
+    if ((m_CaptionAttrs.Packed & TEXT_ATTR_COLOR_MASK) != color)
     {
-        if (hovered)
-        {
-            unsigned long const color = PackRGBA(pulse) << 8;
-            if ((m_CaptionAttrs.Packed & TEXT_ATTR_COLOR_MASK) != color)
-            {
-                m_CaptionAttrs.Packed = (m_CaptionAttrs.Packed & ~TEXT_ATTR_COLOR_MASK) | color;
-                relayout = true;
-            }
-        }
-        else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonIdleAttrs.Packed) &
-                  TEXT_ATTR_COLOR_MASK) != 0)
-        {
-            m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
-            relayout = true;
-        }
-    }
-    else if (((m_CaptionAttrs.Packed ^ s_TextMsgButtonInactiveAttrs.Packed) &
-              TEXT_ATTR_COLOR_MASK) != 0)
-    {
-        m_CaptionAttrs = s_TextMsgButtonInactiveAttrs;
-        relayout = true;
-    }
-    if (relayout)
+        m_CaptionAttrs.Packed = (m_CaptionAttrs.Packed & ~TEXT_ATTR_COLOR_MASK) | color;
         ApplyCaptionLayout();
+    }
 
     if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);

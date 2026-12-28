@@ -50,22 +50,17 @@ namespace
     bool s_QuitDialogReady = false;
     bool s_QuitDialogPending = false;
 
-    bool IsSinglePlayerSession()
-    {
-        return SinglePlayer();
-    }
-
     // A single-player game waits while its window is not active, unless a setting says otherwise.
     void OnActivateApp(bool active)
     {
         const bool fullscreen = g_Display.Fullscreen != 0;
         const bool keepRunning =
             !fullscreen && (g_Display.PresentWhenInactive || s_DrawWhenInactive);
-        if (!IsSinglePlayerSession() || keepRunning)
+        if (!SinglePlayer() || keepRunning)
             s_PresentAllowed = true;
         else
             s_PresentAllowed = active;
-        s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
+        s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || SinglePlayer());
 
         if (!s_AppActive && active)
             RenderMgrOnReactivated();
@@ -176,13 +171,15 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         // Keeps Alt from opening the window menu.
         return 0;
     case WM_SYSCOMMAND:
-        if (wparam == SC_CLOSE)
+        // Windows uses the low four bits itself. They are set for a double click on the icon.
+        switch (wparam & 0xfff0)
         {
+        case SC_CLOSE:
             OnSysCommandClose();
             return 0;
-        }
-        if (wparam == SC_SCREENSAVE)
+        case SC_SCREENSAVE:
             return 0;
+        }
         break;
     case WM_MOUSEWHEEL:
         // With [Mouse] touchpad_scrolling.

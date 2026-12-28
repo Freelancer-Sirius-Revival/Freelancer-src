@@ -4,21 +4,9 @@
 
 #pragma once
 
-#include <list>
-#include <set>
-
-struct UIWidgetEntry
-{
-    char* TypeName;          // "UIStaticText", ...
-    void* Payload;           // a UIPayload... for the type
-    char* InstanceName;      // name for CPage::FindWidget
-    float Left;
-    float Top;
-    float Right;             // width
-    float Bottom;            // height
-    // Ends with null. The page file cannot define children, so this is null.
-    UIWidgetEntry** NestedChildren;
-};
+#include <deque>
+#include <string>
+#include <variant>
 
 // For CUIStaticText and CUITextEdit.
 struct UIPayloadText
@@ -77,51 +65,47 @@ struct UIPayloadScrollCycle
     bool Horizontal;
 };
 
-struct UIPageData
+struct UIWidgetEntry
 {
-    UIWidgetEntry** Entries;       // ends with null; null before LoadFromFile
-    char const* File;              // for messages; null before LoadFromFile
+    UIWidgetEntry() = default;
+
+    std::string TypeName;          // "UIStaticText", ...
+    std::string InstanceName;      // name for CPage::FindWidget
+    float Left = 0.0f;
+    float Top = 0.0f;
+    // The texts that Payload points to.
+    std::wstring Caption;
+    std::string MeshPath;
+    // The widget's Create gets the address of the value.
+    std::variant<UIPayloadBounds, UIPayloadText, UIPayloadTextMsgButton, UIPayloadWinObject,
+                 UIPayloadTable, UIPayloadScrollCycle>
+        Payload;
+
+private:
+    UIWidgetEntry(UIWidgetEntry const&) = delete;
+    UIWidgetEntry& operator=(UIWidgetEntry const&) = delete;
 };
 
-// Owns all memory of the entries. LoadFromFile and the destructor free it.
+struct UIPageData
+{
+    // The payloads point to texts of their entries, so an entry must not move.
+    std::deque<UIWidgetEntry> Entries;
+    std::string File;              // for messages
+};
+
 class UIPageDesc
 {
 public:
-    UIPageDesc();
-    ~UIPageDesc();
+    UIPageDesc() = default;
 
-    // False when the file cannot be opened or a line is wrong; a wrong line is logged. The old
-    // content is lost in both cases.
+    // False when the file cannot be opened or a line is wrong; a wrong line is logged. The page is
+    // empty in both cases.
     bool LoadFromFile(char const* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
 
 private:
-    void ClearAllocations();
-    // The memory is freed by ClearAllocations.
-    void* TrackedNew(unsigned size);
-    char* TrackedDup(char const* src);
-    wchar_t* TrackedWiden(char const* src);
-    UIWidgetEntry* NewEntry(char const* type, char const* name, float left, float top,
-                             float right, float bottom);
-    // type is the first word of the line. Null for an unknown type or a wrong number of fields.
-    // command keeps its value when the line has none.
-    UIWidgetEntry* ParseLine(char const* line, char* type, float& command);
-    // Null for a wrong number of fields, and for a table without columns. type and name are buffers
-    // for the words of the line.
-    UIWidgetEntry* ParseTextLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char* type, char* name,
-                                          float& command);
-    UIWidgetEntry* ParseWinObjectLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseBoundsLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
-    UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);
-    // Fills m_Data.
-    void PublishEntries();
-
-    std::list<UIWidgetEntry*> m_EntryList;
     UIPageData m_Data;
-    std::set<void*> m_Allocations;
 
     UIPageDesc(UIPageDesc const&) = delete;
     UIPageDesc& operator=(UIPageDesc const&) = delete;

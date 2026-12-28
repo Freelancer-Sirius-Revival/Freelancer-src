@@ -24,7 +24,6 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// The copy of the name is never freed.
 // Retail: 0x00453e60
 void CThornPsys::BindVisEffect(char const* effectName)
 {
@@ -39,18 +38,18 @@ void CThornPsys::BindVisEffect(char const* effectName)
 }
 
 // Retail: 0x00453f00
-Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform)
 {
-    m_Local.Pos = transform12->translation;
-    m_Local.Orient = transform12->rotation;
+    m_Local.Pos = transform->translation;
+    m_Local.Orient = transform->rotation;
     return GR_OK;
 }
 
 // Retail: 0x00453f60
-Genresult DACOM_API CThornPsys::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornPsys::GetTransform(Transform* outTransform)
 {
-    outTransform12->rotation = m_Local.Orient;
-    outTransform12->translation = m_Local.Pos;
+    outTransform->rotation = m_Local.Orient;
+    outTransform->translation = m_Local.Pos;
     return GR_OK;
 }
 
@@ -62,9 +61,9 @@ Genresult DACOM_API CThornPsys::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00453ee0
-Genresult DACOM_API CThornPsys::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornPsys::SetOrientation(const Matrix* orient)
 {
-    m_Local.Orient = *orient9;
+    m_Local.Orient = *orient;
     return GR_OK;
 }
 
@@ -76,9 +75,9 @@ Genresult DACOM_API CThornPsys::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00453f40
-Genresult DACOM_API CThornPsys::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornPsys::GetOrientation(Matrix* outOrient)
 {
-    *outOrient9 = m_Local.Orient;
+    *outOrient = m_Local.Orient;
     return GR_OK;
 }
 
@@ -202,5 +201,5 @@ void CThornPlayerEnginePsys::Stop()
 // Retail: 0x00454140
 InstanceIndex CThornPlayerEnginePsys::GetEngineInstance() const
 {
-    return (intptr_t)THORN_SLOT_NOT_IMPLEMENTED;
+    return INVALID_INSTANCE_INDEX;
 }

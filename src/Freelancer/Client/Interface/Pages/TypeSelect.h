@@ -53,12 +53,11 @@ private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
     CWin3D* m_Statics[BUTTON_COUNT];     // pictures of the buttons
     CWin3D* m_Version;                   // version line, deleted by Destroy
-    unsigned m_PollIntervalMs;          // time between two calls of ProbeMultiplayerAvailable
-    unsigned m_LastPollMs;              // timeGetTime of the last call
+    unsigned m_LastPollMs;              // timeGetTime of the last call of ProbeMultiplayerAvailable
     double m_AnimTime;
     MenuState m_PendingCommand;
     bool m_Animating;
-    int m_Phase;                        // frames since the buttons have moved out
+    int m_HiddenFrames;                 // frames since the buttons have moved out
 
     // False when DirectPlay is not available.
     bool ProbeMultiplayerAvailable();
@@ -68,6 +67,8 @@ private:
     void BuildVersion();
     // Places the button and its picture for m_AnimTime.
     void PlaceColumnButton(unsigned index);
+    // The buttons move out, then NextState gets command. False when they are already moving out.
+    bool StartLeaving(MenuState command);
 };
 
 CTypeSelect& GetTypeSelect();

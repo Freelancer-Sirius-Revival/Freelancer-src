@@ -44,9 +44,6 @@ bool g_NoPlayerDamage = false;
 // Constants local to this file.
 namespace
 {
-    // m_LoginStatus until the server answers a login; no LoginStatus value of the server.
-    constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
-
     // The list server's port (28810) unless [ListServer] port sets another.
     constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 28810;
 
@@ -55,13 +52,6 @@ namespace
 
     // The list server's view of Freelancer servers, asked for page by page.
     constexpr unsigned long SERVER_LIST_VIEW_ID = 0x65;
-
-    // The fields of a list-server type code 0xSDKK (Protocol.h): D says request, response or
-    // event, S the service. The service test also covers the byte above S.
-    constexpr unsigned long GUN_TYPE_DIRECTION_MASK = 0xf00;
-    constexpr unsigned long GUN_TYPE_DIRECTION_RESPONSE = 0x200;
-    constexpr unsigned long GUN_TYPE_SERVICE_MASK = 0xff000;
-    constexpr unsigned long GUN_TYPE_SERVICE_HOST_BROWSE = 0x7000;
 
     // A list-server row with fewer columns is skipped.
     constexpr unsigned long MIN_SERVER_ROW_COLUMNS = 6;
@@ -340,11 +330,6 @@ ServerInfo::ServerInfo()
 {
 }
 
-LoginHistory::LoginHistory()
-    : CurrentID(0)
-{
-}
-
 // Retail: 0x005b6be0
 bool LoginHistory::Contains(unsigned int id) const
 {
@@ -357,18 +342,11 @@ LoginRecord& LoginHistory::GetRecord(unsigned int id)
     return Records[id];
 }
 
-// The key is CurrentID.
-// Retail: 0x005b6c40
-void LoginHistory::SetTime(unsigned int timeValue)
-{
-    Records[CurrentID].Time = timeValue;
-}
-
-// The same key as SetTime; the argument is never read.
 // Retail: 0x005b6c60
-unsigned int LoginHistory::GetTime(unsigned int)
+unsigned int LoginHistory::GetTime(unsigned int id) const
 {
-    return Records[CurrentID].Time;
+    std::map<unsigned int, LoginRecord>::const_iterator const it = Records.find(id);
+    return it != Records.end() ? it->second.Time : 0;
 }
 
 // Called from the CLoginMgr constructor.
@@ -497,28 +475,10 @@ CLoginMgr::CLoginMgr()
 // Retail: 0x005a9440
 bool CLoginMgr::SaveLogin()
 {
-    m_Logins.CurrentID = m_CurrentServer.ID;
-    m_Logins.Records[m_Logins.CurrentID].Account = m_LoginName;
-    m_Logins.SetTime((unsigned int)time(nullptr));
+    LoginRecord& record = m_Logins.GetRecord(m_CurrentServer.ID);
+    record.Account = m_LoginName;
+    record.Time = (unsigned int)time(nullptr);
     return m_Logins.Save();
-}
-
-// Retail: 0x005a96b0
-std::wstring CLoginMgr::GetLoginName() const
-{
-    return m_LoginName;
-}
-
-// Retail: 0x005a9800
-std::wstring CLoginMgr::GetLoginPassword() const
-{
-    return m_LoginPassword;
-}
-
-// Retail: 0x005684a0
-ServerInfo CLoginMgr::GetCurrentServer() const
-{
-    return m_CurrentServer;
 }
 
 // Member destructors and ~CDPClient follow implicitly.
@@ -537,11 +497,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage const* message)
 {
     Gun2::GUNPageRes const* body = static_cast<Gun2::GUNPageRes*>(message->Body);
     unsigned long const type = body->Type;
-    if ((type & GUN_TYPE_DIRECTION_MASK) != GUN_TYPE_DIRECTION_RESPONSE ||
-        (type & GUN_TYPE_SERVICE_MASK) != GUN_TYPE_SERVICE_HOST_BROWSE || type != GUN_TYPE_PAGE_RES)
-    {
+    if (type != GUN_TYPE_PAGE_RES)
         return 0;
-    }
 
     Gun2::GUNServerRow** entries = nullptr;
     unsigned long entryCount = 0;
@@ -731,7 +688,7 @@ ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
     }
     g_Server->Connect(address, password);
 
-    return WaitForServerResponse(&m_ConnectedFlag, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_ConnectedFlag);
 }
 
 // Called by IClientImpl::OnConnect after it sets g_ServerConnected.
@@ -792,6 +749,7 @@ ServerWaitResult CLoginMgr::Login()
     }
 
     m_LoginResponse = false;
+    m_LoginStatus = LOGIN_STATUS_UNANSWERED;
 
     LoginInfo info = {};
     info.CreateFlag = m_CreateAccount;
@@ -799,11 +757,11 @@ ServerWaitResult CLoginMgr::Login()
     CopyToBuffer(info.Password, m_LoginPassword.c_str());
     g_Server->Login(info, GetPlayerConnectionID());
 
-    ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse);
+    if (result == SERVER_WAIT_CANCELLED)
+        return SERVER_WAIT_CANCELLED;
     if (result != SERVER_WAIT_ANSWERED || m_LoginStatus != LOGIN_ACCEPTED)
-    {
         return SERVER_WAIT_FAILED;
-    }
 
     if (!SinglePlayer())
     {
@@ -841,7 +799,7 @@ ServerWaitResult CLoginMgr::RequestCharacterInfo()
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
-    return WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_CharacterInfoArrived);
 }
 
 // Retail: 0x005aa8f0
@@ -855,7 +813,7 @@ ServerWaitResult CLoginMgr::DestroyCharacter(CharacterID const& charID)
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->DestroyCharacter(charID, GetPlayerConnectionID());
-    return WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_CharacterInfoArrived);
 }
 
 // An empty reply triggers a fresh character list request to distinguish a refused name.
@@ -870,7 +828,7 @@ ServerWaitResult CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->CreateNewCharacter(info, GetPlayerConnectionID());
-    ServerWaitResult result = WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    ServerWaitResult result = WaitForServerResponse(&m_CharacterInfoArrived);
 
     // No answer, or an answer that brought characters -> the wait's result.
     if (!m_CharacterInfoArrived || Characters.GetHead() != nullptr)
@@ -1256,9 +1214,8 @@ bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
     return m_Logins.Contains(server.ID);
 }
 
-// GetTime uses the last login, whatever server is passed.
 // Retail: 0x005a9970
-unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
+unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server) const
 {
     return m_Logins.GetTime(server.ID);
 }
@@ -1424,7 +1381,7 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
     }
     m_CharacterSelectResponse = false;
     g_Server->CharacterSelect(info->ID, GetPlayerConnectionID());
-    WaitForServerResponse(&m_CharacterSelectResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    WaitForServerResponse(&m_CharacterSelectResponse);
     if (!m_CharacterSelectResponse)
     {
         return false;

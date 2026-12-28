@@ -12,6 +12,9 @@ struct CRoomObject;
 
 void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
 
+// Also the answer of PlayScript when it fails.
+unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
+
 struct CThornCompound : CThornComponent
 {
     CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
@@ -23,13 +26,13 @@ struct CThornCompound : CThornComponent
     Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     void Stop() override;
     InstanceIndex GetEngineInstance() const override;
@@ -40,8 +43,6 @@ struct CThornCompound : CThornComponent
     // Also finds the hardpoints of the instance.
     void SetInstance(long instance);
 
-    void ResetMotionSlots();
-
     static const int MOTION_SLOTS = 16;
 
     void SetObject(CRoomObject* value) { m_Object = value; }
@@ -49,6 +50,20 @@ struct CThornCompound : CThornComponent
     void SetUseScene(bool value) { m_UseScene = value; }
 
 private:
+    struct MotionSlot
+    {
+        unsigned long Playback = COMPOUND_NO_PLAYBACK; // of g_Anim
+        int EventID = -1;                              // unique id of the START_MOTION event
+        bool Playing = false;
+    };
+
+    // Null when all slots are in use.
+    MotionSlot* FindFreeMotion();
+    // Null when the event has no slot.
+    MotionSlot* FindMotion(int eventID);
+    // Also empties the slot.
+    void StopMotionSlot(MotionSlot& motion);
+
     // The pose of the instance, relative to the script frame and without m_Offset.
     void LocalFromInstance(Vector& outPos, Matrix& outOrient) const;
     // The position of the instance for m_Local, relative to the script frame.
@@ -56,15 +71,12 @@ private:
     // The same for the orientation.
     Matrix InstanceOrientFromLocal() const;
 
-
     CRoomObject* m_Object;               // can be null
     long m_Instance;
     void* m_AnimScript;                  // COMPOUND_NO_ANIM_SCRIPT = none
     bool m_UseScene = false;            // the object uses the ambient colour of the scene
     Csys m_Offset;                       // of the instance relative to the entity
     Csys m_Local;                        // the pose that the script set last
-    unsigned long m_Playback[MOTION_SLOTS]; // playback ids of g_Anim
-    int m_EventID[MOTION_SLOTS];         // unique ids of the START_MOTION events
-    bool m_Playing[MOTION_SLOTS];
+    MotionSlot m_Motions[MOTION_SLOTS];
     CHardpointSummary m_Hardpoints;       // of m_Instance
 };

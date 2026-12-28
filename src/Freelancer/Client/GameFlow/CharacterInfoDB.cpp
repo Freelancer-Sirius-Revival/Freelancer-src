@@ -51,6 +51,11 @@ CharacterInfoDB::CharacterInfoDB()
 // Retail: 0x00434b90
 CharacterInfoDB::~CharacterInfoDB()
 {
+    Clear();
+}
+
+void CharacterInfoDB::Clear()
+{
     m_ScriptFiles.clear();
     m_Scripts.clear();
     m_Queued.clear();
@@ -59,6 +64,19 @@ CharacterInfoDB::~CharacterInfoDB()
         DALib::g_Anim->CloseScript(m_AnimScript);
         m_AnimScript = NoAnimScript();
     }
+}
+
+void CharacterInfoDB::AddScripts(char const* path, char const** names, int count)
+{
+    IFileSystem* file = nullptr;
+    DAEngineCreateFilesystem(path, &file, nullptr);
+    if (file == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
+        return;
+    }
+    DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, count);
+    DAEngineReleaseFilesystem(&file);
 }
 
 // Retail: 0x00434d10
@@ -72,20 +90,8 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
     CharacterScript& script = it->second;
     if (script.RefCount == 0)
     {
-        char const* const path = script.File->c_str();
-        IFileSystem* file = nullptr;
-        DAEngineCreateFilesystem(path, &file, nullptr);
-        if (file != nullptr)
-        {
-            char const* names[1];
-            names[0] = script.Name.c_str();
-            DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, 1);
-            DAEngineReleaseFilesystem(&file);
-        }
-        else
-        {
-            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
-        }
+        char const* name = script.Name.c_str();
+        AddScripts(script.File->c_str(), &name, 1);
     }
     ++script.RefCount;
     return m_AnimScript;
@@ -235,18 +241,7 @@ void CharacterInfoDB::FlushQueuedScripts()
             continue;
         }
 
-        char const* const path = file->c_str();
-        IFileSystem* fs = nullptr;
-        DAEngineCreateFilesystem(path, &fs, nullptr);
-        if (fs != nullptr)
-        {
-            DALib::g_Anim->AddScriptNames(m_AnimScript, fs, names, count);
-            DAEngineReleaseFilesystem(&fs);
-        }
-        else
-        {
-            g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
-        }
+        AddScripts(file->c_str(), names, count);
     }
 }
 
@@ -265,14 +260,7 @@ void LoadCharacterInfo()
 // Retail: 0x00435500
 void CharacterInfoDB::Shutdown()
 {
-    s_CharacterInfoDB.m_ScriptFiles.clear();
-    s_CharacterInfoDB.m_Scripts.clear();
-    s_CharacterInfoDB.m_Queued.clear();
-    if (s_CharacterInfoDB.m_AnimScript != NoAnimScript())
-    {
-        DALib::g_Anim->CloseScript(s_CharacterInfoDB.m_AnimScript);
-        s_CharacterInfoDB.m_AnimScript = NoAnimScript();
-    }
+    s_CharacterInfoDB.Clear();
 }
 
 // Retail: 0x004355e0

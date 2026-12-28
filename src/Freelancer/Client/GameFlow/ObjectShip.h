@@ -17,6 +17,7 @@
 class CHardpointSummary;
 struct CacheString;
 struct ICamera;
+struct IDString;
 struct ISoundSource;
 
 namespace Archetype
@@ -72,6 +73,14 @@ struct ObjectShipEngineSound
     ObjectShipEngineSound();
     // The sound ends after its current pass.
     ~ObjectShipEngineSound();
+
+    // Plays the sound with this nickname in a loop at the hardpoint. An earlier sound plays on.
+    void Start(IDString const* soundName);
+    // The sound ends after its current pass.
+    void EndLoop();
+    void FollowInstance();
+    // In dB.
+    void SetAttenuation(float attenuation);
 
     InstanceIndex Instance;            // part with the hardpoint
     ISoundSource* Source;
@@ -150,6 +159,8 @@ private:
     ShipScriptState m_ScriptState;
 
     void Load(ObjectShipDesc const& desc);
+    // Also the effects and sounds.
+    void DestroyModel();
     // Creates one entry per hardpoint.
     void BuildHardpointArrays();
     // After a launch script the mission briefing follows.

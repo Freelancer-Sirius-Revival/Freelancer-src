@@ -631,7 +631,7 @@ Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUD
 
 ## `[Lighting]`
 
-Declared in [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp), [SceneObjDraw.cpp](../../src/Freelancer/Client/Space/SceneObjDraw.cpp).
+Declared in [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp), [ObjectLighting.cpp](../../src/Freelancer/Client/Space/ObjectLighting.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

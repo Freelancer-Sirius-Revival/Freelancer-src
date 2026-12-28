@@ -88,19 +88,19 @@ bool GFFogIsActive()
     return wFogAbility != 0;
 }
 
-void GFFogSetColor(int const* rgb3)
+void GFFogSetColor(int const* rgb)
 {
-    unsigned const r = (unsigned)rgb3[0] & 0xff;
-    unsigned const g = (unsigned)rgb3[1] & 0xff;
-    unsigned const b = (unsigned)rgb3[2] & 0xff;
+    unsigned const r = (unsigned)rgb[0] & 0xff;
+    unsigned const g = (unsigned)rgb[1] & 0xff;
+    unsigned const b = (unsigned)rgb[2] & 0xff;
     s_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
-void GFFogGetColor(int* rgb3)
+void GFFogGetColor(int* rgb)
 {
-    rgb3[0] = (int)((s_GFFog.Color >> 16) & 0xff);
-    rgb3[1] = (int)((s_GFFog.Color >> 8) & 0xff);
-    rgb3[2] = (int)(s_GFFog.Color & 0xff);
+    rgb[0] = (int)((s_GFFog.Color >> 16) & 0xff);
+    rgb[1] = (int)((s_GFFog.Color >> 8) & 0xff);
+    rgb[2] = (int)(s_GFFog.Color & 0xff);
 }
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
@@ -186,16 +186,16 @@ Genresult DACOM_API CThornScene::GetOn(bool* outOn)
 }
 
 // Retail: 0x00454500
-Genresult DACOM_API CThornScene::SetColor(int const* rgb3)
+Genresult DACOM_API CThornScene::SetColor(int const* rgb)
 {
-    GFFogSetColor(rgb3);
+    GFFogSetColor(rgb);
     return GR_OK;
 }
 
 // Retail: 0x00454530
-Genresult DACOM_API CThornScene::GetColor(int* outRGB3)
+Genresult DACOM_API CThornScene::GetColor(int* outRGB)
 {
-    GFFogGetColor(outRGB3);
+    GFFogGetColor(outRGB);
     return GR_OK;
 }
 
@@ -280,15 +280,15 @@ InstanceIndex CThornScene::GetEngineInstance() const
 }
 
 // Retail: 0x00453ec0
-Genresult DACOM_API CThornScene::SetAmbient(int const* rgb3)
+Genresult DACOM_API CThornScene::SetAmbient(int const* rgb)
 {
-    std::copy_n(rgb3, 3, m_Ambient);
+    std::copy_n(rgb, 3, m_Ambient);
     return GR_OK;
 }
 
 // Retail: 0x00454770
-Genresult DACOM_API CThornScene::GetAmbient(int* outRGB3)
+Genresult DACOM_API CThornScene::GetAmbient(int* outRGB)
 {
-    std::copy_n(m_Ambient, 3, outRGB3);
+    std::copy_n(m_Ambient, 3, outRGB);
     return GR_OK;
 }

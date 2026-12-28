@@ -189,7 +189,6 @@ CPageServerSelect::CPageServerSelect()
     , m_SlideT(0.0)
     , m_Leaving(false)
     , m_LeaveDirection(SERVER_SELECT_LEAVE_NONE)
-    , m_FirstVisible(0)
     , m_UpPip(nullptr)
     , m_DownPip(nullptr)
     , m_Locked(nullptr)
@@ -521,11 +520,11 @@ void CPageServerSelect::RebuildTable()
     int const visibleRows = rowCount - 1;
     m_ServerScroll->SetPage((float)visibleRows);
     m_ServerScroll->SetStep(1.0f);
-    m_FirstVisible = (int)m_ServerScroll->GetValue();
     m_ServerScroll->SetShown(serverCount > visibleRows && !m_Leaving);
 
+    int const firstVisible = (int)m_ServerScroll->GetValue();
     int row = 1;
-    for (int index = m_FirstVisible; index < serverCount; ++index, ++row)
+    for (int index = firstVisible; index < serverCount; ++index, ++row)
     {
         if (row >= rowCount)
             return;
