@@ -4,7 +4,7 @@
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp and dx8_texture.h.
 
 #include "RP9Internal.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/MappedFile.h"
 #include "Render/Slots.h"
 #include "Image.h"
 #include "Decomp/TextBuffer.h"
@@ -12,6 +12,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+
+#include <wrl/client.h>
+
+using Microsoft::WRL::ComPtr;
 
 // Constants local to this file.
 namespace
@@ -39,6 +43,27 @@ struct RpTextureHandle
 // Helpers local to this file.
 namespace
 {
+    // Null without a texture. Takes over the reference.
+    RpTextureHandle* NewTextureHandle(IDirect3DTexture9* texture)
+    {
+        if (texture == nullptr)
+            return nullptr;
+        RpTextureHandle* handle = new RpTextureHandle;
+        handle->Texture = texture;
+        handle->Kind = RpTextureHandle::TEXTURE_KIND_2D;
+        return handle;
+    }
+
+    RpTextureHandle* NewTextureHandle(IDirect3DCubeTexture9* texture)
+    {
+        if (texture == nullptr)
+            return nullptr;
+        RpTextureHandle* handle = new RpTextureHandle;
+        handle->CubeTexture = texture;
+        handle->Kind = RpTextureHandle::TEXTURE_KIND_CUBE;
+        return handle;
+    }
+
     // For a cube texture too, level selects a mip level. An unknown kind leaves desc unchanged.
     bool TextureGetDesc(RpTextureHandle const* handle, UINT level, D3DSURFACE_DESC* desc)
     {
@@ -138,14 +163,7 @@ Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int
                                               D3DPOOL_MANAGED, &texture, nullptr);
     if (hr < 0)
         FdumpHr("create_texture: %s", hr, __LINE__, __FILE__);
-    RpTextureHandle* handle = nullptr;
-    if (texture != nullptr)
-    {
-        handle = new RpTextureHandle;
-        handle->Texture = texture;
-        handle->Kind = RpTextureHandle::TEXTURE_KIND_2D;
-    }
-    *outHandle = handle;
+    *outHandle = NewTextureHandle(texture);
     return (Genresult)(hr);
 }
 
@@ -195,17 +213,10 @@ Genresult DACOM_API CDirectX9::LockTexture(RpTextureHandle* handle, int level, R
     D3DSURFACE_DESC desc;
     if (!TextureGetDesc(handle, (UINT)level, &desc))
         return GR_GENERIC;
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
+    ComPtr<IDirect3DSurface9> surface;
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, surface.GetAddressOf());
     if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return GR_GENERIC;
-    }
     const unsigned long lockFlags = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
     D3DLOCKED_RECT locked;
     hr = surface->LockRect(&locked, nullptr, lockFlags);
@@ -216,8 +227,6 @@ Genresult DACOM_API CDirectX9::LockTexture(RpTextureHandle* handle, int level, R
     out->Height = desc.Height;
     out->Pitch = locked.Pitch;
     out->Bits = locked.pBits;
-    surface->Release();
-    surface = nullptr;
     return (Genresult)(hr);
 }
 
@@ -229,20 +238,11 @@ Genresult DACOM_API CDirectX9::UnlockTexture(RpTextureHandle* handle, int level)
         return ready;
     if (handle == nullptr)
         return GR_INVALID_PARMS;
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
+    ComPtr<IDirect3DSurface9> surface;
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, surface.GetAddressOf());
     if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return GR_GENERIC;
-    }
     hr = surface->UnlockRect();
-    surface->Release();
-    surface = nullptr;
     return (Genresult)(hr);
 }
 
@@ -278,7 +278,7 @@ Genresult DACOM_API CDirectX9::GetTextureDim(RpTextureHandle const* handle, unsi
         return ready;
     if (handle == nullptr || handle->Texture == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "set_texture_dim: invalid texture\n", __FILE__);
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "get_texture_dim: invalid texture\n", __FILE__);
         return GR_GENERIC;
     }
     D3DSURFACE_DESC desc;
@@ -308,7 +308,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int 
     if (handle == nullptr || handle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed", __FILE__);
+                 " set_texture_level_data: invalid texture handle passed", __FILE__);
         return GR_INVALID_PARMS;
     }
     if (*srcFormat == 0)
@@ -323,17 +323,10 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int 
     D3DSURFACE_DESC level0Desc;
     if (!TextureGetDesc(handle, 0, &level0Desc))
         return GR_GENERIC;
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, &surface);
+    ComPtr<IDirect3DSurface9> surface;
+    HRESULT hr = TextureGetSubSurface(handle, (UINT)level, surface.GetAddressOf());
     if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return GR_GENERIC;
-    }
     RECT srcRect;
     SetRect(&srcRect, 0, 0, srcW, srcH);
     DWORD filter = D3DX_FILTER_NONE;
@@ -341,9 +334,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int 
     hr = surface->GetDesc(&desc);
     if (hr < 0)
     {
-        FdumpHr("get_texture_dim: %s", hr, __LINE__, __FILE__);
-        surface->Release();
-        surface = nullptr;
+        FdumpHr("set_texture_level_data: %s", hr, __LINE__, __FILE__);
         return (Genresult)(hr);
     }
     if (desc.Width != (UINT)srcW || desc.Height != (UINT)srcH)
@@ -363,13 +354,11 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int 
             paletteEntries[index].peFlags = PALETTE_OPAQUE_ALPHA;
         }
     }
-    hr = Rp9LoadSurfaceFromMemory(surface, nullptr, nullptr, pixels,
+    hr = Rp9LoadSurfaceFromMemory(surface.Get(), nullptr, nullptr, pixels,
                                   (D3DFORMAT)(PfToD3d(*srcFormat)), pitch,
                                   srcPalette, &srcRect, filter, 0);
     if (hr < 0)
         FdumpHr("set_texture_level_data: %s", hr, __LINE__, __FILE__);
-    surface->Release();
-    surface = nullptr;
     return (Genresult)(hr);
 }
 
@@ -381,45 +370,25 @@ Genresult DACOM_API CDirectX9::BlitTexture(RpTextureHandle* dstHandle, int dstLe
     if (dstHandle == nullptr || dstHandle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed", __FILE__);
+                 " blit_texture: invalid texture handle passed", __FILE__);
         return GR_INVALID_PARMS;
     }
     if (srcHandle == nullptr || srcHandle->Texture == nullptr)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed", __FILE__);
+                 " blit_texture: invalid texture handle passed", __FILE__);
         return GR_INVALID_PARMS;
     }
-    IDirect3DSurface9* dstSurf = nullptr;
-    HRESULT hr = TextureGetSubSurface(dstHandle, (UINT)dstLevel, &dstSurf);
+    ComPtr<IDirect3DSurface9> dstSurf;
+    HRESULT hr = TextureGetSubSurface(dstHandle, (UINT)dstLevel, dstSurf.GetAddressOf());
     if (hr < 0)
-    {
-        if (dstSurf != nullptr)
-        {
-            dstSurf->Release();
-            dstSurf = nullptr;
-        }
         return GR_GENERIC;
-    }
-    IDirect3DSurface9* srcSurf = nullptr;
-    hr = TextureGetSubSurface(srcHandle, (UINT)srcLevel, &srcSurf);
+    ComPtr<IDirect3DSurface9> srcSurf;
+    hr = TextureGetSubSurface(srcHandle, (UINT)srcLevel, srcSurf.GetAddressOf());
     if (hr < 0)
-    {
-        if (srcSurf != nullptr)
-        {
-            srcSurf->Release();
-            srcSurf = nullptr;
-        }
-        dstSurf->Release();
-        dstSurf = nullptr;
         return GR_GENERIC;
-    }
-    hr = Rp9LoadSurfaceFromSurface(dstSurf, nullptr, nullptr, srcSurf, nullptr, nullptr,
+    hr = Rp9LoadSurfaceFromSurface(dstSurf.Get(), nullptr, nullptr, srcSurf.Get(), nullptr, nullptr,
                                    D3DX_FILTER_POINT, 0);
-    srcSurf->Release();
-    srcSurf = nullptr;
-    dstSurf->Release();
-    dstSurf = nullptr;
     return (Genresult)(hr);
 }
 
@@ -567,17 +536,7 @@ void CDirectX9::GetOutputClientRect(RECT* outRect)
 {
     // The rectangle is relative to the monitor of the adapter, because the copy of the front buffer
     // holds only this monitor.
-    HWND window = nullptr;
-    if (m_WindowOverride == nullptr)
-    {
-        window = m_Hwnd;
-        SetRect(outRect, 0, 0, m_Mode.Width, m_Mode.Height);
-    }
-    else
-    {
-        window = m_WindowOverride;
-        SetRect(outRect, m_WindowX, m_WindowY, m_WindowX + m_WindowW, m_WindowY + m_WindowH);
-    }
+    HWND const window = m_WindowOverride != nullptr ? m_WindowOverride : m_Hwnd;
     GetClientRect(window, outRect);
     MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(outRect), 2);
     MONITORINFO monitor;
@@ -614,28 +573,18 @@ Genresult DACOM_API CDirectX9::PrintScreen(void const* parentFileSystem, const c
         FdumpHr("print_screen_get_display_mode: %s", hr, __LINE__, __FILE__);
         return (Genresult)(hr);
     }
-    IDirect3DSurface9* surface = nullptr;
+    ComPtr<IDirect3DSurface9> surface;
     hr = m_Device->CreateOffscreenPlainSurface(mode.Width, mode.Height, D3DFMT_A8R8G8B8,
-                                              D3DPOOL_SYSTEMMEM, &surface, nullptr);
+                                              D3DPOOL_SYSTEMMEM, surface.GetAddressOf(), nullptr);
     if (hr < 0)
     {
         FdumpHr("print_screen_create_copy: %s", hr, __LINE__, __FILE__);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return (Genresult)(hr);
     }
-    hr = m_Device->GetFrontBufferData(0, surface);
+    hr = m_Device->GetFrontBufferData(0, surface.Get());
     if (hr < 0)
     {
         FdumpHr("print_screen_get_front_buffer: %s", hr, __LINE__, __FILE__);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return (Genresult)(hr);
     }
     RECT clientRect;
@@ -645,83 +594,29 @@ Genresult DACOM_API CDirectX9::PrintScreen(void const* parentFileSystem, const c
         sourceRect = &clientRect;
         GetOutputClientRect(sourceRect);
     }
-    hr = Rp9SaveSurfaceToFileA(fileName, format, surface, nullptr, sourceRect);
+    hr = Rp9SaveSurfaceToFileA(fileName, format, surface.Get(), nullptr, sourceRect);
     if (hr < 0)
     {
         FdumpHr("print_screen_save_surface: %s", hr, __LINE__, __FILE__);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
         return (Genresult)(hr);
-    }
-    if (surface != nullptr)
-    {
-        surface->Release();
-        surface = nullptr;
     }
     return GR_OK;
 }
 
-// Types and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
-    struct Rp9TextureFileMap
+    // GR_NOT_FOUND or FILE_MAPPING_FAILED when the file cannot be opened or mapped.
+    HRESULT OpenTextureFile(MappedFile& file, IFileSystem* fileSystem, const char* name, const char* caller)
     {
-        IFileSystem* FileSystem;
-        int Handle;
-        int Mapping;
-        unsigned long Size;
-        const void* View;
-    };
-
-    // Returns GR_NOT_FOUND or FILE_MAPPING_FAILED when the file cannot be opened or mapped.
-    HRESULT OpenTextureFileMap(Rp9TextureFileMap* map, const char* name)
-    {
-        map->Handle = (int)NO_FILE_HANDLE;
-        map->Size = 0;
-        map->View = nullptr;
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        HRESULT hr = (HRESULT)GR_GENERIC;
-        map->Handle = map->FileSystem->OpenByDesc(&desc);
-        if (map->Handle == (int)NO_FILE_HANDLE)
+        if (file.Open(fileSystem, name))
+            return S_OK;
+        if (!file.IsOpen())
             return (HRESULT)GR_NOT_FOUND;
-        map->Size = map->FileSystem->GetSize((unsigned long)map->Handle, 0);
-        map->Mapping = map->FileSystem->CreateMapping((unsigned long)map->Handle, 0, PAGE_READONLY, 0, 0, 0);
-        if (map->Mapping == (int)NO_FILE_HANDLE)
-            return FILE_MAPPING_FAILED;
-        map->View = map->FileSystem->MapFileView((unsigned long)map->Mapping, FILE_MAP_READ, 0, 0, 0);
-        if (map->View != nullptr)
-            hr = S_OK;
-        return hr;
-    }
-
-    void CloseTextureFileMap(Rp9TextureFileMap* map)
-    {
-        if (map->Handle == (int)NO_FILE_HANDLE)
-            return;
-        if (map->Mapping != (int)NO_FILE_HANDLE)
-        {
-            if (map->View != nullptr)
-            {
-                map->FileSystem->UnmapFileView(map->View);
-                map->View = nullptr;
-            }
-            map->FileSystem->CloseFile((unsigned long)map->Mapping);
-        }
-        map->FileSystem->CloseFile((unsigned long)map->Handle);
-        map->Handle = (int)NO_FILE_HANDLE;
-    }
-
-    void FdumpTextureMapping(const char* format, IFileSystem const* fileSystem, const char* name, int line)
-    {
         char text[0x2000];
-        FormatToBuffer(text, format,
-                       (unsigned int)((uintptr_t)fileSystem),
-                       name != nullptr ? name : "<null>");
-        Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, __FILE__);
+        FormatToBuffer(text, "%s: couldnt create file mapping %s", caller, name != nullptr ? name : "<null>");
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
+        return FILE_MAPPING_FAILED;
     }
 } // namespace
 
@@ -733,38 +628,16 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
     const Genresult ready = NeedDeviceLifetime("load_texture() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    Rp9TextureFileMap map;
-    map.FileSystem = fileSystem;
-    if (fileSystem != nullptr)
-        fileSystem->AddRef();
-    HRESULT hr = OpenTextureFileMap(&map, fileName);
+    MappedFile file;
+    HRESULT hr = OpenTextureFile(file, fileSystem, fileName, "load_texture");
     if (hr < 0)
-    {
-        if (hr == FILE_MAPPING_FAILED)
-            FdumpTextureMapping("load_texture: couldnt create file mapping %x %s", fileSystem,
-                                fileName, __LINE__);
-    }
+        return (Genresult)(hr);
+    IDirect3DTexture9* texture = nullptr;
+    hr = Rp9CreateTextureFromFileInMemory(m_Device, file.GetData(), file.GetSize(), &texture);
+    if (hr < 0)
+        FdumpHr("load_texture: %s", hr, __LINE__, __FILE__);
     else
-    {
-        IDirect3DTexture9* texture = nullptr;
-        hr = Rp9CreateTextureFromFileInMemory(m_Device, map.View, map.Size, &texture);
-        if (hr < 0)
-            FdumpHr("load_texture: %s", hr, __LINE__, __FILE__);
-        if (hr >= 0)
-        {
-            RpTextureHandle* handle = nullptr;
-            if (texture != nullptr)
-            {
-                handle = new RpTextureHandle;
-                handle->Texture = texture;
-                handle->Kind = RpTextureHandle::TEXTURE_KIND_2D;
-            }
-            *outHandle = handle;
-        }
-    }
-    CloseTextureFileMap(&map);
-    if (fileSystem != nullptr)
-        fileSystem->Release();
+        *outHandle = NewTextureHandle(texture);
     return (Genresult)(hr);
 }
 
@@ -778,31 +651,21 @@ Genresult DACOM_API CDirectX9::LoadSurfaceData(RpTextureHandle* handle, int leve
         return ready;
     if (handle == nullptr || handle->Texture == nullptr)
     {
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "load_tga_surface_data: invalid texture\n", __FILE__);
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "load_surface_data: invalid texture\n", __FILE__);
         return GR_INVALID_PARMS;
     }
-    IDirect3DSurface9* surface = nullptr;
-    const HRESULT subHr = TextureGetSubSurface(handle, (UINT)level, &surface);
+    ComPtr<IDirect3DSurface9> surface;
+    const HRESULT subHr = TextureGetSubSurface(handle, (UINT)level, surface.GetAddressOf());
     if (subHr < 0)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
-                 "load_tga_surface_data: invalid sub surface specified\n", __FILE__);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
+                 "load_surface_data: invalid sub surface specified\n", __FILE__);
         return GR_INVALID_PARMS;
     }
-    const HRESULT hr = Rp9LoadSurfaceFromFileInMemory(surface, nullptr, nullptr, srcData, srcSize,
+    const HRESULT hr = Rp9LoadSurfaceFromFileInMemory(surface.Get(), nullptr, nullptr, srcData, srcSize,
                                                       nullptr, D3DX_FILTER_NONE, 0, nullptr);
     if (hr < 0)
         FdumpHr("load_surface_data: %s", hr, __LINE__, __FILE__);
-    if (surface != nullptr)
-    {
-        surface->Release();
-        surface = nullptr;
-    }
     return (Genresult)(hr);
 }
 
@@ -823,40 +686,17 @@ Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* 
     const Genresult ready = NeedDeviceLifetime("load_cubemap() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    HRESULT hr = (HRESULT)GR_NOT_IMPLEMENTED;
     if (m_Ability[Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS] == 0)
-        return (Genresult)(hr);
-    Rp9TextureFileMap map;
-    map.FileSystem = fileSystem;
-    if (fileSystem != nullptr)
-        fileSystem->AddRef();
-    hr = OpenTextureFileMap(&map, fileName);
+        return GR_NOT_IMPLEMENTED;
+    MappedFile file;
+    HRESULT hr = OpenTextureFile(file, fileSystem, fileName, "load_cubemap");
     if (hr < 0)
-    {
-        if (hr == FILE_MAPPING_FAILED)
-            FdumpTextureMapping("load_texture: couldnt create file maopping %x %s", fileSystem,
-                                fileName, __LINE__);
-    }
+        return (Genresult)(hr);
+    IDirect3DCubeTexture9* texture = nullptr;
+    hr = Rp9CreateCubeTextureFromFileInMemory(m_Device, file.GetData(), file.GetSize(), &texture);
+    if (hr < 0)
+        FdumpHr("load_cubemap: %s", hr, __LINE__, __FILE__);
     else
-    {
-        IDirect3DCubeTexture9* cubeTexture = nullptr;
-        hr = Rp9CreateCubeTextureFromFileInMemory(m_Device, map.View, map.Size, &cubeTexture);
-        if (hr < 0)
-            FdumpHr("load_texture: %s", hr, __LINE__, __FILE__);
-        if (hr >= 0)
-        {
-            RpTextureHandle* handle = nullptr;
-            if (cubeTexture != nullptr)
-            {
-                handle = new RpTextureHandle;
-                handle->CubeTexture = cubeTexture;
-                handle->Kind = RpTextureHandle::TEXTURE_KIND_CUBE;
-            }
-            *outHandle = handle;
-        }
-    }
-    CloseTextureFileMap(&map);
-    if (fileSystem != nullptr)
-        fileSystem->Release();
+        *outHandle = NewTextureHandle(texture);
     return (Genresult)(hr);
 }
