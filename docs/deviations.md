@@ -195,11 +195,15 @@ The original offers 4:3 resolutions only. The decomp offers resolutions of any a
 - Each resolution is listed once, with 32-bit colour. The original lists 16-bit colour as well.
 - Without a saved resolution, full screen starts at the desktop resolution.
 - The interface keeps its 4:3 shape and scales with the height. The status panel and the NeuroNet buttons are at the right edge, the target, contact and comm windows, the arrival text, the chat and the descriptions of buttons at the left edge.
-- The bars of cutscenes disappear on screens wider than 1.85:1.
+- Cutscenes show the part of the scene that the original shows on 4:3, as large as possible. The bars at the top and bottom are thin at 16:9; screens wider than 1.85:1 get bars at the left and right. The scenes are made for 4:3: with more at both sides people wait or appear at the edges, and overlays and floors end inside the picture. `[Cinematics] original_picture = false` shows more at both sides, `letterbox_aspect = 1.333` shows the whole 4:3 picture.
 
 ![Planet Manhattan at 4:3 and 16:9 with the corner HUD windows at the screen edges](media/deviations/widescreen_pair.png)
 
 The same frame at 1200×900 (left) and 1600×900 (right).
+
+![The landing of the freighter in the first cutscene at 16:9: on the left the blue news overlay ends before both edges, on the right it covers the picture](media/deviations/cutscene_picture_pair.png)
+
+The first cutscene at 16:9 with `original_picture = false` (left) and with the default (right).
 
 ## Built-in client and server changes
 

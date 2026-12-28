@@ -130,6 +130,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 ## Differences in display settings
 
 - **Widescreen** (`jflp.dll`, HUD Shift): the picture shows more at the sides, and the corner windows of the HUD are at the [edges of the screen](deviations.md#widescreen).
+- **Cutscenes on wide screens** (edited `.thn` files): the decomp shows the picture of 4:3 instead. `[Cinematics] original_picture = false` shows more at the sides, as the mod does, but without its changes to the scenes.
 - **Resolutions** (FLSharp): Options lists at most 32 resolutions, in the mod up to 127. Resolutions with the aspect ratio of the desktop come first.
 
 ## Features outside the decomp

@@ -33,7 +33,8 @@ namespace
         DecompExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
                             DecompExtended::SIDE_CLIENT, "width / height",
                             "Aspect ratio of the picture between the letterbox bars of a "
-                            "cutscene; a screen at least this wide gets no bars.")
+                            "cutscene. A wider screen gets bars at the sides, or none with "
+                            "original_picture off. 1.333 shows the whole 4:3 picture.")
             .AtLeast(0.1),
         DecompExtended::Bool("Cinematics", "original_picture", &s_OriginalPicture, true,
                            DecompExtended::SIDE_CLIENT,
