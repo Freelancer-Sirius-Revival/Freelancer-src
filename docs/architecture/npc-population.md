@@ -162,6 +162,10 @@ A story mission can also own encounters: a [`[MsnRandEnc]`](../ini/missions.md#m
 
 A guide without a dock at its destination turns back at once. During the flight, the [[CCargoScanRoute]] of a patrol can interrupt the route: it follows a ship nearby, scans its cargo and demands the goods in `scan_for_cargo` of the patrol's faction. Its steps are `CargoScanState`.
 
+> **Original bug, fixed in the decomp:** [GA-280](../retail_bugs_fixed.md#ga-280)
+>
+> The leader of a patrol with several ships scans no cargo after its first landing.
+
 Missions use two more guides, which a [`[MetaBehavior]`](../ini/missions.md#metabehavior) section creates: [[CGotoGuide]] leads the player to a point and [[CDockGuide]] leads the player to a dock and docks there.
 
 ### Population exclusion spheres

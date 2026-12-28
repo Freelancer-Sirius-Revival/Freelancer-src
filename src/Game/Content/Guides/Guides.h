@@ -212,7 +212,15 @@ public:
         , m_Type(desc->Type)
     {
     }
-    CContentGuide(CContentGuide const& other) = default;
+    // The copy has no ship until SetShip, so that SetShip does not end the messages for the ship
+    // of the original.
+    CContentGuide(CContentGuide const& other)
+        : CContentRefObject(other)
+        , m_Ship(nullptr)
+        , m_Type(other.m_Type)
+        , m_Done(other.m_Done)
+    {
+    }
 
     ~CContentGuide() override = default;
     virtual CContentGuide* Clone() = 0;
