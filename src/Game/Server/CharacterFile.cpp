@@ -979,7 +979,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
     Universe::IBase const* base = Universe::GetBase(CurrentBase);
     if (base != nullptr)
     {
-        fprintf(out, "%s = %s\n", "base", base->Nickname.Value);
+        fprintf(out, "base = %s\n", base->Nickname.Value);
         fprintf(out, "\n");
 
         if (!SinglePlayer())
@@ -1028,11 +1028,9 @@ void PlayerData::WriteSaveShip(FILE* out) const
     Archetype::CShipArchetype const* const ship = ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
-        char archBuf[32];
-        sprintf_s(archBuf, "%u", (unsigned int)ship->GetID());
-        fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
+        fprintf(out, "ship_archetype = %u\n", (unsigned int)ship->GetID());
         if (RelativeHealth < 1.0f)
-            fprintf(out, "%s = %g\n", "hull_status", (double)RelativeHealth);
+            fprintf(out, "hull_status = %g\n", (double)RelativeHealth);
         WriteCollisionGroups(out, ship, CollisionGroups, false);
     }
     fprintf(out, "\n");
@@ -1046,10 +1044,9 @@ void PlayerData::WriteRespawnShip(FILE* out)
         return;
 
     SavedCharacter const& baseRecord = SavedCharacters[SelectedCharacter];
-    fprintf(out, "%s = %s\n", "last_base", lastBase->Nickname.Value);
+    fprintf(out, "last_base = %s\n", lastBase->Nickname.Value);
     fprintf(out, "\n");
-    fprintf(out, "%s = %g\n", "base_hull_status",
-            (double)baseRecord.BaseHullStatus);
+    fprintf(out, "base_hull_status = %g\n", (double)baseRecord.BaseHullStatus);
     Archetype::CShipArchetype const* baseShip = Archetype::GetShip(ShipArchetype);
     WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
     fprintf(out, "\n");
@@ -1104,18 +1101,16 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
         written.Rank = RankLevel;
 
     // Without a reputation the name is empty.
-    fprintf(out, "%s = %s\n", "name", HexFromText(TextOrEmpty(displayName)).c_str());
+    fprintf(out, "name = %s\n", HexFromText(TextOrEmpty(displayName)).c_str());
 
-    fprintf(out, "%s = %u\n", "rank", written.Rank);
+    fprintf(out, "rank = %u\n", written.Rank);
 
     for (GlobalReputation::Relation const& relation : written.Relations)
     {
         FixedString<16> groupNick;
         groupNick.Clear();
         GlobalReputation::GetNickname(groupNick, relation.GroupID);
-        char houseBuf[256];
-        sprintf_s(houseBuf, "%g, %s", (double)relation.Feeling, groupNick.Data);
-        fprintf(out, "%s = %s\n", "house", houseBuf);
+        fprintf(out, "house = %g, %s\n", (double)relation.Feeling, groupNick.Data);
     }
 
     if (affiliation != NO_AFFILIATION)
@@ -1123,7 +1118,7 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
         FixedString<16> affilNick;
         affilNick.Clear();
         GlobalReputation::GetNickname(affilNick, affiliation);
-        fprintf(out, "%s = %s\n", "rep_group", affilNick.Data);
+        fprintf(out, "rep_group = %s\n", affilNick.Data);
     }
 }
 
@@ -1135,27 +1130,27 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     WrittenState written;
     FILE* const out = writer.File;
 
-    fprintf(out, "\n[%s]\n", "Player");
+    fprintf(out, "\n[Player]\n");
 
     if (description != nullptr)
-        fprintf(out, "%s = %s\n", "description", HexFromText(description).c_str());
+        fprintf(out, "description = %s\n", HexFromText(description).c_str());
 
     if (descripStrID != 0)
-        fprintf(out, "%s = %u\n", "descrip_strid", descripStrID);
+        fprintf(out, "descrip_strid = %u\n", descripStrID);
 
     fprintf(out, "\n");
 
     WriteTimestamp(out);
     WriteSaveReputation(out, written);
 
-    fprintf(out, "%s = %d\n", "money", Cash);
-    fprintf(out, "%s = %d\n", "num_kills", NumKills);
-    fprintf(out, "%s = %d\n", "num_misn_successes", NumMissionSuccesses);
-    fprintf(out, "%s = %d\n", "num_misn_failures", NumMissionFailures);
+    fprintf(out, "money = %d\n", Cash);
+    fprintf(out, "num_kills = %d\n", NumKills);
+    fprintf(out, "num_misn_successes = %d\n", NumMissionSuccesses);
+    fprintf(out, "num_misn_failures = %d\n", NumMissionFailures);
 
     fprintf(out, "\n");
 
-    fprintf(out, "%s = %s\n", "voice", Voice);
+    fprintf(out, "voice = %s\n", Voice);
 
     Server_WriteCostume(writer, "com_", ComCostume);
     Server_WriteCostume(writer, "", BaseCostume);
@@ -1166,7 +1161,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     Universe::ISystem const* sys = Universe::GetSystem(SystemID);
     if (sys != nullptr)
     {
-        fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
+        fprintf(out, "system = %s\n", sys->Nickname.Value);
     }
     else
     {
@@ -1177,7 +1172,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
 
     WriteSaveLocation(out, written);
     if (CurrentLocation != NO_ROOM_ID)
-        fprintf(out, "%s = %u\n", "location", (unsigned int)CurrentLocation);
+        fprintf(out, "location = %u\n", (unsigned int)CurrentLocation);
 
     WriteSaveShip(out);
     if (!SinglePlayer())
@@ -1190,19 +1185,17 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
 
     for (auto const& [solarID, visitFlags] : VisitMap)
     {
-        char visitBuf[64];
-        sprintf_s(visitBuf, "%u, %u", solarID, (unsigned int)visitFlags);
-        fprintf(out, "%s = %s\n", "visit", visitBuf);
+        fprintf(out, "visit = %u, %u\n", solarID, (unsigned int)visitFlags);
     }
 
     fprintf(out, "\n");
 
     for (FmtStr const& entry : MissionLog)
-        fprintf(out, "%s = %s\n", "log", Server_FormatMissionLogEntry(entry).c_str());
+        fprintf(out, "log = %s\n", Server_FormatMissionLogEntry(entry).c_str());
 
     fprintf(out, "\n");
 
-    fprintf(out, "%s = %u\n", "interface", InterfaceState);
+    fprintf(out, "interface = %u\n", InterfaceState);
 
     fprintf(out, "\n");
     return written;
@@ -1478,7 +1471,7 @@ namespace
     // The ship, equipment and cargo of the package.
     void WriteNewCharacterPackage(FILE* out, NewCharPackage const& package)
     {
-        fprintf(out, "%s = %s\n", "ship_archetype", package.Ship.c_str());
+        fprintf(out, "ship_archetype = %s\n", package.Ship.c_str());
         Loadout::Map const* const loadout = Loadout::Get(Loadout::GetID(package.Loadout.c_str()));
         if (loadout == nullptr)
         {
