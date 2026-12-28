@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The section "Function coverage" describes how to find code that no scenario runs. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
 ## Usage
 
@@ -766,6 +766,39 @@ Many guide scenarios end with a `pair` step that reads the picture of an earlier
 
 1. Run the scenario with the build or setting to compare: `--bin <older-bin> --out-dir <dir>/before`. A fix that is always active needs a build from before the fix.
 2. Run it with the current build: `--out-dir <dir>`.
+
+## Function coverage (`coverage`)
+
+`coverage` shows which functions of `src` and `plugins/console` run in the scenarios. It compiles the solution with the compiler option `/Gh`: every function first calls `_penter` (`coverage/coverage_hook.cpp`), which marks it in a file. `bin/` does not change; everything the tool writes is in `coverage/build/`.
+
+```powershell
+# The coverage build in coverage/build/bin (about 8 minutes); --jobs <n> projects at a time
+python -m tools.harnesses.coverage build
+
+# Passes or single scenarios with this build, with the checks of `pass`
+python -m tools.harnesses.coverage run full menus_mp story
+python -m tools.harnesses.coverage run regress_trade
+
+# Shares per module and folder; --depth <n> folder levels
+python -m tools.harnesses.coverage report
+
+# Functions that no scenario ran, of a folder; functions per scenario; --cached reads the last report again
+python -m tools.harnesses.coverage report --missing src/Game/Content
+python -m tools.harnesses.coverage report --scenarios
+```
+
+- `run` writes the marks of a scenario to `build/hits/<scenario>/`, one file for each process and module. They stay when the process is ended by the probe. A later run of the same scenario replaces them. `report` adds up all folders that are there; delete `build/hits/` for a new measurement.
+- `build/coverage.json` has the result of `report`: for each function its file, line, size, modules, the programs that ran it (`freelancer.exe`, `flserver.exe`, `second_player.exe`) and the scenarios.
+- A run takes up to a quarter longer than with `bin/`.
+
+How to read the numbers:
+
+- A function that ran is not a function that was checked. The list shows what no scenario reaches.
+- The build inlines only functions in class bodies and with `inline`, and the linker merges no functions, so every other function has its own mark. In `bin/` many of them are inlined or merged.
+- A function of a header that is inlined at every place, or has no caller, is not in the list. All instances of a template count as one function, and so do the copies of a header's function in several modules.
+- `unused` are functions of `.cpp` files that nothing refers to. A virtual function or an export without a caller is not among them, because a table refers to it.
+- Functions that the compiler writes itself (default constructors, deleting destructors) are left out.
+- The other test programs (`thorn_tests`, `deform_tests`, `trimesh_tests`, `gundll_tests`) are not part of a run.
 
 ## Animation channels and joint blocks
 

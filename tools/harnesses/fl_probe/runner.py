@@ -4444,9 +4444,10 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
 
 
 def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides: list[str],
-             force_build: bool = False) -> int:
+             force_build: bool = False, before_scenario: Callable[[Path], None] | None = None) -> int:
     """Runs the scenarios of the passes one after the other; one line per scenario with its
-    result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`."""
+    result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`.
+    `before_scenario` is called with each scenario before its run."""
     global LAST_LOCK_WAIT_S
     scenarios = select_pass_scenarios(names)
     if not scenarios:
@@ -4467,6 +4468,8 @@ def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides:
         entry: dict[str, Any] = {"scenario": scenario.stem, "expect": applied}
         LAST_LOCK_WAIT_S = 0.0
         stop = None
+        if before_scenario is not None:
+            before_scenario(scenario)
         try:
             summary = run_scenario(scenario, force_build=force_build, bin_dir=bin_dir,
                                    expect_set=applied, probe_overrides=overrides)
