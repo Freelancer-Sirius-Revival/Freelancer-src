@@ -72,9 +72,9 @@ to: int const amount = -\(int\)cost;
 
 ## Credit balance update
 
-[[PlayerData::AdjustCash]] clamps the new amount between zero and the cash limit, stores it, sends `SETCASH` to the client and announces the change of worth.
+[[PlayerData::AdjustCash]] adds the amount. [[PlayerData::SetCash]] clamps the new sum between zero and the cash limit, stores it, sends `SETCASH` to the client and announces the change of worth.
 
-:::excerpt PlayerData::AdjustCash
+:::excerpt PlayerData::SetCash
 :::
 
 ## Dealer display refresh

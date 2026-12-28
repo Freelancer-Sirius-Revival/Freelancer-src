@@ -37,13 +37,13 @@ This page documents the startup settings that `FLServer.exe` reads and the world
 `IServerImpl::Startup` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) runs, in order, with the ini path it was given:
 
 1. `DataConfig::Startup(iniPath)` - reads every `[Data]` key ([freelancer-ini.md](freelancer-ini.md)); if it fails the following steps are skipped and `Startup` returns false.
-2. `Server_ReadWorldINI(iniPath)` - [`[Freelancer] initial_world`](freelancer-ini.md#freelancer).
+2. `ReadWorldINI(iniPath)` - [`[Freelancer] initial_world`](freelancer-ini.md#freelancer).
 3. `Server_LoadInitialDlls(iniPath)` - [`[Initial SP DLLs]`](freelancer-ini.md#initial-sp-dlls-and-initial-mp-dlls) in single player, `[Initial MP DLLs]` in multiplayer.
-4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
+4. Multiplayer only: `LoadWorldState()` - reads the initial-world file named in step 2.
 
 ### `[Time]` and reputation in `InitialWorld.ini` / save files
 
-`Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
+`LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
 1. Use the first value in `[Time]` as the server clock in seconds, regardless of the key name. Saves use `seconds = <float>`. If the section is absent the clock starts at 0.
 2. `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)).

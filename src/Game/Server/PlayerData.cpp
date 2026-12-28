@@ -113,7 +113,7 @@ std::string Server_RestartFileName()
 
 // Disconnects the client in multiplayer.
 // Retail: 0x06d48d20
-void PlayerData::SendClientNullPacket()
+void PlayerData::DisconnectForCheat()
 {
     if (SinglePlayer()) return;
     g_ClientInterface->PushToClient(ClientID, nullptr);
@@ -369,7 +369,7 @@ namespace
 // Retail: 0x06d499c0
 void PlayerData::BuildCharacterSet(CharacterSet& out)
 {
-    if (IsMPServer() && SelectedCharacter.Buffer[0] != '\0')
+    if (IsMPServer() && SelectedCharacter.IsValid())
     {
         AutoSave();
 
@@ -479,9 +479,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& charID, GameClientID sessio
 // Retail: 0x06d4a1e0
 bool PlayerData::HasSelectedCharacter() const
 {
-    if (!IsMPServer())
-        return true;
-    return SelectedCharacter.Buffer[0] != '\0';
+    return !IsMPServer() || SelectedCharacter.IsValid();
 }
 
 // Constants local to this file.
@@ -604,7 +602,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
             ownGroupID = owner.Group->GetID();
 
-        if (SelectedCharacter.Buffer[0] != '\0')
+        if (SelectedCharacter.IsValid())
         {
             g_Players.Cleanup(sessionID);
 
@@ -626,7 +624,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
         {
             GameClientID const other = otherSlot.ClientID;
             // Players without a character are not in the lists.
-            if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
+            if (!otherSlot.HasSelectedCharacter())
                 continue;
 
             int otherVibe = otherSlot.RepVibe;
@@ -1039,43 +1037,25 @@ bool PlayerData::CheckForCheats()
     AntiCheat::ReportDetector(*this, reasonName, TotalEquipmentValue() - TotalEarned);
     CheatReported = true;
 
-    if (!SinglePlayer())
-        ::g_ClientInterface->PushToClient(ClientID, nullptr);
+    DisconnectForCheat();
     return true;
-}
-
-// In multiplayer the equipment changes only with a selected character.
-bool PlayerData::EquipGateOpen() const
-{
-    if (!IsMPServer())
-        return true;
-    return SelectedCharacter.IsValid();
 }
 
 // CollisionGroups gets the undamaged groups of the new ship. An unknown ship changes nothing.
 // Retail: 0x06d4ec10
 void PlayerData::SetShipArch(GameArchetypeID shipArch)
 {
-    if (shipArch != NO_ARCHETYPE_ID && Archetype::GetShip(shipArch) == nullptr)
+    Archetype::CShipArchetype const* const arch =
+        IsSetID(shipArch) ? Archetype::GetShip(shipArch) : nullptr;
+    if (IsSetID(shipArch) && arch == nullptr)
         return;
 
     if (ShipArchetype != shipArch)
     {
         CollisionGroups.clear();
 
-        if (IsSetID(shipArch))
-        {
-            Archetype::CShipArchetype const* const arch = Archetype::GetShip(shipArch);
-            if (arch != nullptr)
-            {
-                arch->GetUndamagedCollisionGroupList(CollisionGroups);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                      __FILE__, __LINE__, (unsigned int)shipArch);
-            }
-        }
+        if (arch != nullptr)
+            arch->GetUndamagedCollisionGroupList(CollisionGroups);
     }
 
     ShipArchetype = shipArch;
@@ -1090,7 +1070,7 @@ void PlayerData::SetShipArch(GameArchetypeID shipArch)
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
                                   float health, bool equipped)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     EquipDesc* item = Equipment.FindEquipmentItem(id);
@@ -1127,7 +1107,7 @@ void PlayerData::SetRelativeHealth(float relativeHealth, bool notify)
 // Retail: 0x06d4eeb0
 void PlayerData::LoadEquipment(EquipDescList const& newList)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     Equipment = newList;
@@ -1166,7 +1146,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
                                          int count, float health, bool equipped,
                                          bool mission, bool notify)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return SUBOBJ_ID_NONE;
 
     unsigned short equipID;
@@ -1216,7 +1196,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
 // Retail: 0x06d4f100
 void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     int const result = Equipment.RemoveEquipmentItem(id, count);
@@ -1268,30 +1248,28 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
     }
 }
 
+static int LimitCash(int cash)
+{
+    if (cash < 0)
+        return 0;
+    return cash < s_MaxCash ? cash : s_MaxCash;
+}
+
 // Between 0 and s_MaxCash.
 // Retail: 0x06d4f460
 int PlayerData::GetCash() const
 {
-    int cash = Cash;
-    if (cash < 0)
-        return 0;
-    if (cash > s_MaxCash)
-        cash = s_MaxCash;
-    return cash;
+    return LimitCash(Cash);
 }
 
 // Limits the amount to 0..s_MaxCash. In multiplayer only with a selected character.
 // Retail: 0x06d4f480
 void PlayerData::SetCash(int cash)
 {
-    if (IsMPServer() && !SelectedCharacter.IsValid())
+    if (!HasSelectedCharacter())
         return;
-    if (cash < 0)
-        cash = 0;
-    else if (cash > s_MaxCash)
-        cash = s_MaxCash;
-    Cash = cash;
-    g_ClientInterface->SendServerSetCash(ClientID, cash);
+    Cash = LimitCash(cash);
+    g_ClientInterface->SendServerSetCash(ClientID, Cash);
     SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
@@ -1301,16 +1279,7 @@ void PlayerData::AdjustCash(int amount, bool countEarned)
 {
     if (countEarned)
         TotalEarned += amount;
-    int newCash = Cash + amount;
-    if (IsMPServer() && !SelectedCharacter.IsValid())
-        return;
-    if (newCash < 0)
-        newCash = 0;
-    else if (newCash > s_MaxCash)
-        newCash = s_MaxCash;
-    Cash = newCash;
-    g_ClientInterface->SendServerSetCash(ClientID, newCash);
-    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
+    SetCash(Cash + amount);
 }
 
 // Retail: 0x06d4f560
@@ -1359,14 +1328,7 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
         if (partner != nullptr)
         {
             std::vector<GameClientID>& requests = partner->InboundTradeRequests;
-            for (std::vector<GameClientID>::iterator it = requests.begin();
-                 it != requests.end(); )
-            {
-                if (*it == ClientID)
-                    it = requests.erase(it);
-                else
-                    ++it;
-            }
+            requests.erase(std::remove(requests.begin(), requests.end(), ClientID), requests.end());
         }
     }
 

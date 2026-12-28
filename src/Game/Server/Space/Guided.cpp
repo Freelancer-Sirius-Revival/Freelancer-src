@@ -134,48 +134,25 @@ bool CSrvGuided::Update(float dt)
     if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
-    IObjRW const* const posTarget = Cguided()->GetTarget();
-    if (posTarget == nullptr)
+    IObjRW const* const target = Cguided()->GetTarget();
+    if (target == nullptr)
         return !IsDestroyed();
 
-    // The aim point is the center of mass of the subtarget, or else of the target.
+    // null when the missile aims at the target as a whole
+    unsigned short const subTarget = Cguided()->GetSubTarget();
+    CEqObj const* const partOwner = subTarget != SUBOBJ_ID_ROOT
+        ? ObjectCast<CEqObj>(target->Cobject(), CObject::CLASS_EQ_OBJ)
+        : nullptr;
+
     Vector targetPos = {0.0f, 0.0f, 0.0f};
-    {
-        bool havePos = false;
-        CObject const* const targetObj = posTarget->Cobject();
-        if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
-        {
-            unsigned short const subTarget = Cguided()->GetSubTarget();
-            if (SUBOBJ_ID_ROOT != subTarget)
-            {
-                havePos = static_cast<CEqObj const*>(targetObj)->GetSubObjCenterOfMass(
-                    subTarget, targetPos);
-            }
-        }
-        if (!havePos)
-            targetPos = posTarget->GetCenterOfMass();
-    }
+    if (partOwner == nullptr || !partOwner->GetSubObjCenterOfMass(subTarget, targetPos))
+        targetPos = target->GetCenterOfMass();
 
     if (Cguided()->SeekerCanSee(targetPos))
     {
         Vector targetVel = {0.0f, 0.0f, 0.0f};
-        IObjRW const* const velTarget = Cguided()->GetTarget();
-        if (velTarget != nullptr)
-        {
-            bool haveVel = false;
-            CObject const* const targetObj = velTarget->Cobject();
-            if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
-            {
-                unsigned short const subTarget = Cguided()->GetSubTarget();
-                if (SUBOBJ_ID_ROOT != subTarget)
-                {
-                    haveVel = static_cast<CEqObj const*>(targetObj)->GetSubObjVelocity(
-                        subTarget, targetVel);
-                }
-            }
-            if (!haveVel)
-                targetVel = velTarget->GetVelocity();
-        }
+        if (partOwner == nullptr || !partOwner->GetSubObjVelocity(subTarget, targetVel))
+            targetVel = target->GetVelocity();
 
         // Seek changes the velocities at the next physics step but reads the present ones. A
         // multiplayer server has more ticks than physics steps, so Seek runs once for each step
@@ -294,10 +271,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     // The nose points along -Z.
     Vector const velocity = GetVelocity();
     Transform const& xform = GetTransform();
-    Vector nose;
-    nose.z = -xform.rotation.e[2][2];
-    nose.y = -xform.rotation.e[1][2];
-    nose.x = -xform.rotation.e[0][2];
+    Vector const nose = {-xform.rotation.e[0][2], -xform.rotation.e[1][2], -xform.rotation.e[2][2]};
 
     // Only when it flies forward.
     double const along =
@@ -312,13 +286,10 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
          (double)velocity.y * (double)velocity.y) +
         (double)velocity.x * (double)velocity.x);
 
-    Transform const& xform2 = GetTransform();
-    Vector forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
-
     Vector wanted;
-    wanted.z = (float)((double)forward.z * (double)speed);
-    wanted.y = (float)((double)forward.y * (double)speed);
-    wanted.x = (float)((double)forward.x * (double)speed);
+    wanted.z = (float)((double)nose.z * (double)speed);
+    wanted.y = (float)((double)nose.y * (double)speed);
+    wanted.x = (float)((double)nose.x * (double)speed);
 
     Vector negVelocity = -velocity;
 
@@ -426,14 +397,12 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     if (burnEnd < (double)cg->GetSeekerElapsed())
         return;
 
-    Archetype::MotorData const* const motor2 = Cguided()->GetMotorArch();
     Transform const& xform = GetTransform();
-    Vector axis;
-    axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
+    Vector const axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
 
     float const mass = GetMass();
     float const amount = (float)(
-        -(((double)mass * (double)motor2->Accel) *
+        -(((double)mass * (double)motor->Accel) *
           (double)eventSim->delta_time));
     Push(axis, amount);
 }

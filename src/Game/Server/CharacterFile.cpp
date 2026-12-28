@@ -116,7 +116,7 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
     return id;
 }
 
-// Reads what Server_FormatMissionLogEntry has written. The entry ends when the line has no more
+// Reads what FormatMissionLogEntry has written. The entry ends when the line has no more
 // fields. A nav marker is written as a pointer, so it gets an empty NavMarker.
 // Retail: 0x06d4ca60
 FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
@@ -813,7 +813,7 @@ namespace
     // Writes the parts and accessories of a costume. Unknown ones and those with id 0 are left
     // out. prefix is "" or "com_".
     // Retail: 0x06d46930
-    void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost)
+    void WriteCostume(ISave& save, char const* prefix, Costume const& cost)
     {
         CostumeDescriptions const* descriptions = GetCostumeDescriptions();
         if (descriptions == nullptr)
@@ -860,7 +860,7 @@ namespace
     // Writes "id, count" and ", value, tag, flags" for each value. A nested text (TAG_FMT_STR)
     // follows its value after a "," without a space, as in the files of Freelancer 1.1.
     // Retail: 0x06d4cc20
-    std::string Server_FormatMissionLogEntry(FmtStr const& entry)
+    std::string FormatMissionLogEntry(FmtStr const& entry)
     {
         unsigned int count = 0;
         std::string values;
@@ -871,7 +871,7 @@ namespace
             values += ", " + std::to_string(node->Value) + ", " + std::to_string((unsigned int)node->TypeTag) +
                       ", " + std::to_string((unsigned int)node->Flags);
             if (node->TypeTag == FmtStr::TAG_FMT_STR)
-                values += "," + Server_FormatMissionLogEntry(*node->Subtree);
+                values += "," + FormatMissionLogEntry(*node->Subtree);
         }
         return std::to_string(entry.GetMadLibID()) + ", " + std::to_string(count) + values;
     }
@@ -1154,8 +1154,8 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
 
     fprintf(out, "voice = %s\n", Voice);
 
-    Server_WriteCostume(writer, "com_", ComCostume);
-    Server_WriteCostume(writer, "", BaseCostume);
+    WriteCostume(writer, "com_", ComCostume);
+    WriteCostume(writer, "", BaseCostume);
 
     fprintf(out, "\n");
 
@@ -1193,7 +1193,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     fprintf(out, "\n");
 
     for (FmtStr const& entry : MissionLog)
-        fprintf(out, "log = %s\n", Server_FormatMissionLogEntry(entry).c_str());
+        fprintf(out, "log = %s\n", FormatMissionLogEntry(entry).c_str());
 
     fprintf(out, "\n");
 

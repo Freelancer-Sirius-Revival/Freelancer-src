@@ -620,24 +620,13 @@ SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const UniverseBaseID
     return PUB_RESULT_NOT_FOUND;
 }
 
-} // namespace pub
-
-extern "C" int __cdecl Server_ControllerSetTimer(ContentControllerID controllerID, unsigned int timerID,
-                                                 unsigned int userData, float timeout)
-{
-    if (timeout < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
-    s_Timers.push_back({ controllerID, { timerID, userData }, timeout });
-    return 0;
-}
-
-namespace pub
-{
-
 // The controller gets TIMER_EXPIRED after timeout seconds. Its id is not tested.
 // Retail: 0x06d5ee00
 SERVER_API int __cdecl SetTimer(const ContentControllerID& controllerID, const Controller::TimerExpired& timer, float timeout)
 {
-    return Server_ControllerSetTimer(controllerID, timer.TimerID, timer.UserData, timeout);
+    if (timeout < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
+    s_Timers.push_back({ controllerID, timer, timeout });
+    return 0;
 }
 
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname)

@@ -42,9 +42,9 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectI
     damage.InflictorOwner = inflictorOwner;
 }
 
-float RandomBetween(int roll, float low, float high)
+float RandomBetween(float low, float high)
 {
-    double const scaled = (double)roll * RAND_SCALE_DOUBLE;
+    double const scaled = (double)rand() * RAND_SCALE_DOUBLE;
     return (float)(scaled * ((double)high - (double)low) +
                               (double)low);
 }
@@ -581,7 +581,7 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        WorldObjectID ownerID = GetOwner()->GetID();
+        WorldObjectID const ownerID = GetOwner()->GetID();
         CSrvGameObject* found = nullptr;
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
@@ -606,9 +606,8 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 
                 ExplosionDamageEvent event;
                 event.SkipCollisionGroup = nullptr;
-                WorldObjectID const blastOwnerID = GetOwner()->GetID();
-                event.ExplodingObjID = blastOwnerID;
-                event.InflictorID = blastOwnerID;
+                event.ExplodingObjID = ownerID;
+                event.InflictorID = ownerID;
                 event.Position = blastPos;
                 event.Cause = DamageCause::FUSE;
                 event.ExplosionArch = &blast;
@@ -693,9 +692,9 @@ void CTumbleAction::TumbleShip()
     ship->SetAngularDragFactor(m_AngDragScale);
 
     Vector axis;
-    axis.x = RandomBetween(rand(), m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
-    axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
-    axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
+    axis.x = RandomBetween(m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
+    axis.y = RandomBetween(m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
+    axis.z = RandomBetween(m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
     // in world space
     Transform const& ownerXform = GetOwner()->GetTransform();
@@ -703,7 +702,7 @@ void CTumbleAction::TumbleShip()
 
     static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
 
-    float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
+    float const throttle = RandomBetween(m_ThrottleLow, m_ThrottleHigh);
     static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
     if (m_EngineKill)

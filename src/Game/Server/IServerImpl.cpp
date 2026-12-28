@@ -97,7 +97,7 @@ void Server_SaveSinglePlayerState(ISave* writer)
 namespace
 {
     // Reads [Time] and the feelings, then the controllers read their sections.
-    void Server_LoadState(INIReader& reader)
+    void LoadServerState(INIReader& reader)
     {
         INIReader::State saved;
         reader.GetState(saved);
@@ -122,7 +122,7 @@ namespace
 // Retail: 0x06d44810
 void Server_LoadSinglePlayerState(INIReader& reader)
 {
-    Server_LoadState(reader);
+    LoadServerState(reader);
 }
 
 // Counted since the start of the server.
@@ -131,8 +131,8 @@ ServerStats g_ServerStats = {};
 // Helpers local to this file.
 namespace
 {
-    void Server_ReadWorldINI(const char* configPath);
-    void Server_LoadWorldState();
+    void ReadWorldINI(const char* configPath);
+    void LoadWorldState();
 } // namespace
 
 // The client interface starts even when the configuration has failed.
@@ -159,11 +159,11 @@ bool IServerImpl::Startup(const StartupInfo& info)
     {
         // Decomp-only: needs decomp_extended.ini.
         ServerPluginsAttach();
-        Server_ReadWorldINI(info.INIPath);
+        ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
         if (!SinglePlayer())
-            Server_LoadWorldState();
+            LoadWorldState();
         RefreshLoadingProgress();
         Server_InitBases();
         RefreshLoadingProgress();
@@ -530,14 +530,9 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
 void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    if (!IsSetID(g_Players[sessionID].EnteredBaseID))
+    if (!IsSetID(g_Players[sessionID].EnteredBaseID) || baseID != g_Players[sessionID].EnteredBaseID)
     {
-        g_Players[sessionID].SendClientNullPacket();
-        return;
-    }
-    if (baseID != g_Players[sessionID].EnteredBaseID)
-    {
-        g_Players[sessionID].SendClientNullPacket();
+        g_Players[sessionID].DisconnectForCheat();
         return;
     }
     AntiCheat::OnBaseExit(sessionID);
@@ -583,7 +578,7 @@ void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
         !IsSetID(g_Players[sessionID].CurrentLocation) ||
         g_Players[sessionID].CurrentLocation != locationID)
     {
-        g_Players[sessionID].SendClientNullPacket();
+        g_Players[sessionID].DisconnectForCheat();
         return;
     }
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
@@ -746,7 +741,7 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
 namespace
 {
     // Retail: 0x06d448d0
-    void Server_ReadWorldINI(const char* configPath)
+    void ReadWorldINI(const char* configPath)
     {
         INIReader reader;
         if (!reader.Open(configPath, false)) return;
@@ -767,12 +762,12 @@ namespace
 
     // Reads the time and the feelings from initial_world. Multiplayer only.
     // Retail: 0x06d44ca0
-    void Server_LoadWorldState()
+    void LoadWorldState()
     {
         INIReader reader;
         reader.Open(Server_InitialWorldPath().c_str(), false);
 
-        Server_LoadState(reader);
+        LoadServerState(reader);
     }
 } // namespace
 

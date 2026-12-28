@@ -33,7 +33,7 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 | Reader | When | What it reads |
 |---|---|---|
 | `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at startup, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
-| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server startup; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
+| `LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server startup; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
 | Content `GameSupport` (message *LoadGame*) | right after the above | `[DynBaseInfo]`, `[locked_gates]`, `[DynSysInfo]` (see below) |
 | `PlayerDB::CreateRestartFile` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
 
@@ -63,7 +63,7 @@ rep = -0.3, grp_b
 
 ### `[Time]`
 
-Read by `Server_LoadState` in [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp).
+Read by `LoadServerState` in [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

@@ -254,16 +254,13 @@ struct PlayerData
     bool DestroyCharacter(CharacterID const& charID, GameClientID sessionID);
 
     // Multiplayer: disconnects the client.
-    void SendClientNullPacket();
+    void DisconnectForCheat();
 
     // ">>>BAD   NAME<<<" without a name.
     const wchar_t* GetCharacterName() const;
 
     // Always true in single player.
     bool HasSelectedCharacter() const;
-
-    // Single player, or a character is selected.
-    bool EquipGateOpen() const;
 
     LoginStatus LoginAccount(const char* accountDir, const LoginInfo& info,
                                 GameClientID sessionID);

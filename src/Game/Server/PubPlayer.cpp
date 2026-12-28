@@ -195,6 +195,21 @@ SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float&
     return 0;
 }
 
+// The ship of a player in space and its system. false for a ship in a jump, which is in no system;
+// functionName is for the line in the log.
+static bool FindCargoShip(GameClientID playerID, char const* functionName, CSrvGameObject*& outShip,
+                          CStarSystem*& outSystem)
+{
+    if (!Server_FindObject(g_Players[playerID].ShipObjectID, outShip, outSystem))
+        return false;
+    if (outSystem != nullptr)
+        return true;
+    g_Fdump(FDUMP_WARNING,
+          "%s(%d) : *** WARNING: %s for player %u during a jump; the cargo is not changed\n",
+          __FILE__, __LINE__, functionName, (unsigned int)playerID);
+    return false;
+}
+
 // Puts the cargo into the ship in space or into the hold of a docked player. Mission cargo does
 // not join other stacks.
 // Retail: 0x06d54e90
@@ -209,19 +224,10 @@ SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID&
 
     if (player->ShipObjectID != NO_OBJECT_ID)
     {
-        // A ship in a jump is in no system.
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
-        if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
+        if (!FindCargoShip(playerID, "AddCargo", shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
-        if (shipSys == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: AddCargo for player %u during a jump; the cargo is "
-                  "not added\n",
-                  __FILE__, __LINE__, (unsigned int)playerID);
-            return PUB_RESULT_NOT_FOUND;
-        }
         shipSys->AddCargo(shipObj, Good2Arch(goodID), quantity, health,
                            missionFlag);
         return 0;
@@ -245,16 +251,8 @@ SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short 
     {
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
-        if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
+        if (!FindCargoShip(playerID, "RemoveCargo", shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
-        if (shipSys == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: RemoveCargo for player %u during a jump; the cargo is "
-                  "not removed\n",
-                  __FILE__, __LINE__, (unsigned int)playerID);
-            return PUB_RESULT_NOT_FOUND;
-        }
         shipSys->RemoveCargo(shipObj, cargoSlot, (int)quantity);
         return 0;
     }

@@ -9,11 +9,8 @@
 
 #include <string>
 
-struct PlayerData;
 struct CEqObj;
 class CSrvGameObject;
-class RenderDisplayList;
-class CRDLNode;
 class IClient;
 class IChatClient;
 
@@ -77,8 +74,6 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID);
 
 // Dlls.cpp and PubMisc.cpp
 extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval);
-extern "C" int __cdecl Server_ControllerSetTimer(ContentControllerID controllerID, unsigned int timerID,
-                                                 unsigned int userData, float timeout);
 extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID);
 ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
                                             void const* parms, pub::Controller::Priority priority);

@@ -14,7 +14,7 @@ See [INI parsing](parsers.md) for the text format.
 
 | Section | Read by | Notes |
 |---|---|---|
-| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) and `CLoginMgr::LoadConfig` ([LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp)), FLServer `CFLServerApp::ReadFreelancerINI` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)), server `Server_ReadWorldINI` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | see the column "Read by" below |
+| `[Freelancer]` | client `DisplaySettings::LoadStartupConfig` ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)) and `CLoginMgr::LoadConfig` ([LoginMgr.cpp](../../src/Freelancer/Client/Network/LoginMgr.cpp)), FLServer `CFLServerApp::ReadFreelancerINI` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)), server `ReadWorldINI` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | see the column "Read by" below |
 | `[Startup]` | client `DisplaySettings::LoadStartupConfig` | intro movies |
 | `[ListServer]` | client `CLoginMgr::LoadConfig`, FLServer `ReadFreelancerINI` | list server address |
 | `[Login]` | client `CLoginMgr::LoadConfig` | optional auto-login values |

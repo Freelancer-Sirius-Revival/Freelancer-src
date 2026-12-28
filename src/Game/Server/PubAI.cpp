@@ -48,7 +48,7 @@ namespace pub
 namespace AI
 {
 
-static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
+static IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
                                                unsigned int behaviorID)
 {
     IDirectiveInfo dir;
@@ -107,15 +107,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
         PathfindManager* pathfind = behavior->GetPathfind();
 
         PathfindManager::UserZone zone;
-        // A kind of zone uses only some of the fields.
         zone.Mode = CSetZoneBehaviorParams::ZONE_SPHERE;
-        zone.Invert = 0;
-        zone.TargetPoint = {0.0f, 0.0f, 0.0f};
-        zone.Radius = 0.0f;
-        zone.Box.dim[0] = 0.0f;
-        zone.Box.dim[1] = 0.0f;
-        zone.Box.dim[2] = 0.0f;
-        zone.TargetKey = NO_OBJECT_ID;
 
         if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED)
         {
@@ -272,13 +264,13 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
         int const behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
         if (behaviorID == BEHAVIOR_NONE) return OP_R_TYPE_INVALID;
         behavior->SetCurrentDirective(
-            Server_MakeDirectiveInfo(DIRECTIVE_INFO_MANEUVER, op->Priority, (unsigned int)behaviorID), op);
+            MakeDirectiveInfo(DIRECTIVE_INFO_MANEUVER, op->Priority, (unsigned int)behaviorID), op);
         return OP_R_TYPE_ACCEPTED;
     }
 
     if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
     {
-        behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority,
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority,
                                                            (unsigned int)BEHAVIOR_NONE), op);
         return OP_R_TYPE_ACCEPTED;
     }
@@ -292,7 +284,7 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
     {
         if (op->OperationType != entry.Operation) continue;
         if (behavior->SetCurrentDirective(
-                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, entry.BehaviorID), op))
+                MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->Priority, entry.BehaviorID), op))
         {
             result = OP_R_TYPE_ACCEPTED;
         }

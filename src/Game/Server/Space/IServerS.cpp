@@ -342,7 +342,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     LaunchPoint const launchPoint = Server_GetLaunchPosition(sessionID);
     req.Orientation = launchPoint.Orientation;
 
-    Matrix launchOrient = QuaternionToMatrix(req.Orientation);
+    Matrix const launchOrient = QuaternionToMatrix(req.Orientation);
     Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
     // The hardpoint HpMount is at the launch point.
@@ -393,10 +393,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
         newShip->ApplyLaunchInvincibility(launchPoint.ObjectID);
 
     if (SinglePlayer())
-    {
-        launchOrient = QuaternionToMatrix(req.Orientation);
         newShip->GetCObject()->BeamObject(req.Position, launchOrient, false);
-    }
 
     player->ShipObjectID = req.ObjID;
     // A save between the base exit and the launch sets it again. Without this the ship cannot
@@ -439,7 +436,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, GameC
     if (!player) return;
     if (!IsSetID(player->ShipObjectID)) return;
     double const health = (double)player->GetRelativeHealth();
-    if (health < MIN_MUNITION_HIT_HEALTH || health == MIN_MUNITION_HIT_HEALTH) return;
+    if (health <= MIN_MUNITION_HIT_HEALTH) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(info.ObjectID, obj, sys))
@@ -692,7 +689,6 @@ void IServerImpl::JettisonCargo(GameClientID playerID, const JettisonCargoInfo& 
 }
 
 // Ends the trade of the player. Freelancer 1.1 lets a client fire the weapons of any object.
-
 // Retail: 0x06cf0dc0
 void IServerImpl::FireWeapon(GameClientID playerID, const FireWeaponInfo& info)
 {
@@ -716,7 +712,7 @@ namespace
     // Tests for the text a client sends: lines "wg = <int>, <hardpoint>\n", each shorter than
     // WEAPON_GROUP_LINE_SIZE and without control characters, and an empty line at the end. The
     // text goes into the save as it is, so another text could add its own keys there.
-    bool Server_IsWeaponGroupText(const char* text)
+    bool IsWeaponGroupText(const char* text)
     {
         const char* line = text;
         for (;;)
@@ -753,7 +749,7 @@ void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, in
     if (!player) return;
     // data must have a terminator; size is not used. Freelancer 1.1 stores any text.
     (void)size;
-    if (!Server_IsWeaponGroupText(reinterpret_cast<const char*>(data)))
+    if (!IsWeaponGroupText(reinterpret_cast<const char*>(data)))
         return;
     player->SetWeaponGroupLines(reinterpret_cast<const char*>(data));
 }
@@ -824,20 +820,10 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
 
-    CPlayerGroup const* group = player->Group;
-    if (!group)
-    {
-        // without a group: a count of 0
-        unsigned int* empty = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
-        *empty = 0;
-        g_ClientInterface->SendCommonRequestGroupPositions(
-            sessionID, reinterpret_cast<unsigned char*>(empty), sizeof(*empty));
-        return;
-    }
-
-    unsigned int count = group->GetMemberCount();
-    unsigned int others = ((int)count > 0) ? (count - 1) : count;
-    unsigned int bufSize = others * sizeof(GroupPositionEntry) + sizeof(others);
+    CPlayerGroup const* const group = player->Group;
+    unsigned int const count = group != nullptr ? group->GetMemberCount() : 0;
+    unsigned int const others = count > 0 ? count - 1 : 0;
+    unsigned int const bufSize = others * sizeof(GroupPositionEntry) + sizeof(others);
     unsigned char* buf = static_cast<unsigned char*>(::operator new(bufSize));
     *reinterpret_cast<unsigned int*>(buf) = others;
 
@@ -857,14 +843,10 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
             CSrvGameObject* const memberShip = (memberSystem != nullptr)
                 ? memberSystem->FindObject(member->ShipObjectID, OBJ_SHIP_MASK)
                 : nullptr;
-            if (memberShip == nullptr)
-            {
-                entry->Position = {0.0f, 0.0f, 0.0f};
-            }
-            else
-            {
+            if (memberShip != nullptr)
                 entry->Position = memberShip->GetPosition();
-            }
+            else
+                entry->Position = {0.0f, 0.0f, 0.0f};
         }
         else
         {
@@ -882,7 +864,7 @@ namespace
 {
 // Size of the longest line of a save, which is also the longest entry of the mission log.
 constexpr unsigned int LOG_LINE_SIZE = 0x1000;
-// The greatest length of the text that Server_FormatMissionLogEntry writes for a header and for a
+// The greatest length of the text that FormatMissionLogEntry writes for a header and for a
 // node.
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;
 const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
@@ -890,7 +872,7 @@ const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
 // The size of a flattened FmtStr in data, or 0 when it is invalid: too long for size, nested
 // deeper than depth, a nav marker in multiplayer (the save would store its address), or a text
 // that does not fit into a line of the save. text counts the length of that text.
-unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int size,
+unsigned int FlatLogEntrySize(const unsigned char* data, unsigned int size,
                                         unsigned int& text, unsigned int depth)
 {
     if (size < sizeof(FmtStrFlat))
@@ -921,7 +903,7 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
                 return 0;
             text += 1;
             unsigned int const nested =
-                Server_MissionLogEntrySize(data + used, size - used, text, depth - 1);
+                FlatLogEntrySize(data + used, size - used, text, depth - 1);
             if (nested == 0)
                 return 0;
             used += nested;
@@ -956,7 +938,7 @@ void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int
         {
             unsigned int text = 0;
             unsigned int const used =
-                Server_MissionLogEntrySize(walk, left, text, FMT_STR_FLAT_MAX_DEPTH);
+                FlatLogEntrySize(walk, left, text, FMT_STR_FLAT_MAX_DEPTH);
             if (used == 0) return;
             walk += used;
             left -= used;

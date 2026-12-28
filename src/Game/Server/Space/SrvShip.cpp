@@ -34,6 +34,7 @@ namespace
     // The time a multiplayer client has to report the end of a launch or of an arrival. The client
     // itself waits at most 60 seconds for the server.
     constexpr float COMPLETION_REPORT_SECONDS = 120.0f;
+
     // [Damage] armor_reduces_zone_damage
     bool s_ArmorReducesZoneDamage = true;
 

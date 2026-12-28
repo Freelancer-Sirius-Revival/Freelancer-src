@@ -215,7 +215,7 @@ The client has no logout packet. Every disconnect ends with DirectPlay destroyin
 | No login within `login_seconds`, or room for a new pending connection at `max_pending` | [[CDPServer::DispatchMsgs]] | [[CDPClientProxy::Disconnect]] |
 | A packet type the client must not send, a packet that does not decode, or more messages than `max_messages_per_second` | [[CRemoteClientProxy::OnReceive]] | the proxy's `Refuse`, which calls `Disconnect` and drops further data |
 | Kick, ban, character or account deletion in FLServer or by an [FLHook](../../plugins/flhook/README.md) command | [[PlayerDB::LockAccountAccess]], [[PlayerDB::DeleteAccount]] | [[CClientImpl::DisconnectClient]] |
-| A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::SendClientNullPacket]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
+| A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::DisconnectForCheat]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
 | A jump gate to a system that does not exist | [[Server::IServerImpl::SystemSwitchOutComplete]] | [[CClientImpl::DisconnectClient]] |
 
 > **Original bug, fixed in the decomp:** [CB-190](../retail_bugs_fixed.md#cb-190)

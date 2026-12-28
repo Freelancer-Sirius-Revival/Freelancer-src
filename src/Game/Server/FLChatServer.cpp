@@ -509,7 +509,7 @@ namespace
     // Whether data consists of complete records. Each has a header {type, length}; a text must
     // have its terminator inside, and the other records must be long enough for their fields. A
     // client can send anything, so every message must pass this test.
-    bool Server_IsWholeRdlBuffer(const void* data, unsigned long size)
+    bool IsWholeRdlBuffer(const void* data, unsigned long size)
     {
         const unsigned char* cursor = static_cast<const unsigned char*>(data);
         unsigned long left = size;
@@ -761,7 +761,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     // Freelancer 1.1 passes on any data.
-    if (!Server_IsWholeRdlBuffer(data, size))
+    if (!IsWholeRdlBuffer(data, size))
         return;
 
     // decodedSize is not set by the function, so it starts with 1.
@@ -824,7 +824,7 @@ void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data
     // Decomp-only: a plugin can drop the message or change its target.
     ServerPluginsChatLine line;
     if (!ServerPluginsSubmitChatBefore(line, sender, size, data, target, systemID,
-                                       Server_IsWholeRdlBuffer(data, size)))
+                                       IsWholeRdlBuffer(data, size)))
     {
         Server_SubmitChat(sender, size, data, ChatID(line.Args.Target), systemID);
     }

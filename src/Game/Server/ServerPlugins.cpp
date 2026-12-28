@@ -16,7 +16,6 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
-#include "ServerPluginApi.h"
 #include "GF/BaseDB.h"
 #include "AccountFiles.h"
 
@@ -230,10 +229,8 @@ IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient)
 
 void ServerPluginsStartupComplete(bool result)
 {
-    if (!HasHook(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER))
-        return;
     DecompServerStartupArgs args = {sizeof(args), result ? 1 : 0};
-    Run(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
 }
 
 void ServerPluginsShutdown()
@@ -244,18 +241,14 @@ void ServerPluginsShutdown()
 
 void ServerPluginsUpdate(DecompHookStep step)
 {
-    if (!HasHook(DECOMP_SERVER_UPDATE, step))
-        return;
     DecompServerUpdateArgs args = {sizeof(args)};
-    Run(DECOMP_SERVER_UPDATE, step, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_UPDATE, step, &args);
 }
 
 void ServerPluginsConnect(GameClientID clientID, DecompHookStep step)
 {
-    if (!HasHook(DECOMP_SERVER_CONNECT, step))
-        return;
     DecompServerConnectArgs args = {sizeof(args), (unsigned int)clientID};
-    Run(DECOMP_SERVER_CONNECT, step, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_CONNECT, step, &args);
 }
 
 bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)
