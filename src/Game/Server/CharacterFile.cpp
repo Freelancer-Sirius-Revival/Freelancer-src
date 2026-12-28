@@ -165,12 +165,15 @@ FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
 struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB
 {
 private:
-    PlayerData::SavedCharacter* m_Record;
+    std::vector< ::Reputation::Relation>& m_Relations;
     ReputationGroupID m_GroupID;
 
 public:
-    void SetRecord(PlayerData::SavedCharacter* value) { m_Record = value; }
-    void SetGroupID(ReputationGroupID value) { m_GroupID = value; }
+    CRepGroupRelationsCB(std::vector< ::Reputation::Relation>& relations, ReputationGroupID groupID)
+        : m_Relations(relations)
+        , m_GroupID(groupID)
+    {
+    }
 
     // Retail: 0x06d46f10
     char Execute(ReputationGroupID const* otherGroupID) override
@@ -182,7 +185,7 @@ public:
         ::Reputation::Relation entry;
         entry.GroupID = *otherGroupID;
         entry.Feeling = feeling;
-        m_Record->Relations.push_back(entry);
+        m_Relations.push_back(entry);
         return 1;
     }
 };
@@ -314,9 +317,7 @@ void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownB
 // For `group` and `initial_rep`: the relations of a new member of the group.
 void LoadInitialReputationKey(INIReader& reader, PlayerData::SavedCharacter& record)
 {
-    CRepGroupRelationsCB callback;
-    callback.SetRecord(&record);
-    callback.SetGroupID(::Reputation::GetID(MakeGroupName(reader.GetValueString())));
+    CRepGroupRelationsCB callback(record.Relations, ::Reputation::GetID(MakeGroupName(reader.GetValueString())));
     record.Relations.clear();
     ::Reputation::Enumerate(&callback);
 }

@@ -264,9 +264,9 @@ struct ChatCommandContext
 {
     ChatID Sender;
     ChatID Target;
-    const char* Data;       // the encoded message
-    unsigned long Size;
-    bool PassThrough;      // the message is sent on with the changes of the command
+    const char* Data = nullptr;    // the encoded message
+    unsigned long Size = 0;
+    bool PassThrough = false;      // the message is sent on with the changes of the command
 };
 
 // The result is not used.
@@ -852,7 +852,6 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         context.Target = target;
         context.Data = static_cast<const char*>(data);
         context.Size = size;
-        context.PassThrough = false;
         if (!RunChatCommand(context, message.Text + 1))
             return;
         sender = context.Sender;

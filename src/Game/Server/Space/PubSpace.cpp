@@ -88,7 +88,6 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     if (system == nullptr) return result;
 
     CShipCreateRequest request;
-    request.EquipStateData = nullptr;
     request.CostumeBody = info.CostumeBody;
     request.CostumeHead = info.CostumeHead;
     request.CostumeRightHand = info.CostumeRightHand;
@@ -235,7 +234,7 @@ SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo
         return -1;
     }
 
-    FLootRecord record = {};
+    FLootRecord record;
 
     WorldObjectID const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;

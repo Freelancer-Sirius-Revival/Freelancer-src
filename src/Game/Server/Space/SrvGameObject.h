@@ -599,7 +599,7 @@ public:
     struct EquipState
     {
         SubObjectID::EquipIDMaker EquipIDs;
-        void const* Data;
+        void const* Data = nullptr;
     };
 
     void SetEquipState(EquipState const& state);

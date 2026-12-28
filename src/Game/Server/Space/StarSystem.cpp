@@ -320,10 +320,6 @@ void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
                 continue;
 
             ServerSetReputationInfo rep;
-            rep.Rank = 0;
-            rep.Relations = nullptr;
-            rep.RelationCount = 0;
-            rep.DisplayName[0] = L'\0';
             rep.VibeHandle = (int)solar->GetVibe();
             ::Reputation::Vibe::AttitudeTowards(rep.VibeHandle, playerRep,
                                                 rep.Attitude);

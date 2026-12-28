@@ -635,7 +635,7 @@ namespace Player
 {
     struct MissionObjective
     {
-        unsigned int Type;
+        unsigned int Type = 0;
         FmtStr Description;
     };
 

@@ -122,8 +122,8 @@ struct SetTargetInfo // retail: XSetTarget
 
 struct TractorObjectsInfo // retail: XTractorObjects
 {
-    WorldObjectID ObjectID;
-    unsigned short TractorEquipID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned short TractorEquipID = 0;
     std::vector<WorldObjectID> TargetIDs;
 };
 

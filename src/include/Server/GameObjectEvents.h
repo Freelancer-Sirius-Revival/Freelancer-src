@@ -71,20 +71,20 @@ struct CollisionEvent
 // One loot object to create, for CStarSystem::CreateLoot.
 struct FLootRecord
 {
-    WorldObjectID ID;                            // without the flag bits
-    Archetype::CEquipmentArchetype const* Arch;  // of the loot object
-    float HitPts;
-    Archetype::CEquipmentArchetype const* ContentsArch;        // of the contents; Arch itself unless it is
-                                                               // a cargo pod
-    float ContentsHitPts;
-    int Count;
+    WorldObjectID ID = NO_OBJECT_ID;                           // without the flag bits
+    Archetype::CEquipmentArchetype const* Arch = nullptr;      // of the loot object
+    float HitPts = 0.0f;
+    // Of the contents; Arch itself unless it is a cargo pod.
+    Archetype::CEquipmentArchetype const* ContentsArch = nullptr;
+    float ContentsHitPts = 0.0f;
+    int Count = 0;
     GameClientID MarkForPlayer = NO_CLIENT_ID;       // the player for whom it is marked, 0 for none
     // Replaces the name of the loot. 0 for none.
     unsigned int NameID = 0;
-    Vector Velocity;
-    Vector Position;
-    Matrix Orientation;
-    Vector AngularVelocity;
+    Vector Velocity = {};
+    Vector Position = {};
+    Matrix Orientation = {};
+    Vector AngularVelocity = {};
     bool CanAITractor = true;                        // AI ships may tractor it in
     bool Mission = false;                            // mission cargo
 };
@@ -93,12 +93,12 @@ struct FLootRecord
 // it. In a jump only ObjID is set.
 struct ObjectDestroyedMessage
 {
-    WorldObjectID ObjID;
-    WorldObjectID KillerID;
-    StarSystemID SystemID;                   // 0 during a jump
-    GameClientID OwnerPlayer;                // 0 for loot
-    DestroyType Kind;
-    Vector Position;
+    WorldObjectID ObjID = NO_OBJECT_ID;
+    WorldObjectID KillerID = NO_OBJECT_ID;
+    StarSystemID SystemID = NO_SYSTEM_ID;    // 0 during a jump
+    GameClientID OwnerPlayer = NO_CLIENT_ID; // 0 for loot
+    DestroyType Kind = DESTROY_VANISH;
+    Vector Position = {};
     // Only filled for DESTROY_FUSE; empty for loot.
     std::vector<EquipDesc> DroppedEquip;
 };
@@ -124,10 +124,10 @@ struct ObjectDamagedMessage
 // equipment is dropped.
 struct EquipDropLootMessage
 {
-    StarSystemID SystemID;
-    WorldObjectID InflictorID;
-    WorldObjectID ObjID;
-    DamageCause Cause;
+    StarSystemID SystemID = NO_SYSTEM_ID;
+    WorldObjectID InflictorID = NO_OBJECT_ID;
+    WorldObjectID ObjID = NO_OBJECT_ID;
+    DamageCause Cause = DamageCause::UNKNOWN;
     EquipDesc Desc;
 };
 

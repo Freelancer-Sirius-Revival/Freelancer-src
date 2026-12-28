@@ -55,7 +55,7 @@ struct TradeResponseMessage
 {
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
-    GameClientID SessionID;
+    GameClientID SessionID = NO_CLIENT_ID;
 };
 
 // Constants and variables local to this file.

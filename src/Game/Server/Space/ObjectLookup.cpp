@@ -53,7 +53,7 @@ namespace
     struct InTransitObject
     {
         PhySys::CreateParms Parms;   // from LeaveSystem
-        CSrvGameObject* Obj;
+        CSrvGameObject* Obj = nullptr;
     };
 
     // The objects between two systems.
@@ -217,11 +217,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
         s_LookupCacheObject.Set(nullptr);
 
     ObjectDestroyedMessage event;
-    event.KillerID = NO_OBJECT_ID;
-    event.SystemID = NO_SYSTEM_ID;
-    event.OwnerPlayer = NO_CLIENT_ID;
     event.Kind = DESTROY_VANISH;
-    event.Position = {0.0f, 0.0f, 0.0f};
     event.ObjID = obj->GetID();
     SendToAll<Message::OBJECT_DESTROYED>(event);
 

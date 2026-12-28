@@ -126,10 +126,10 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
 // One object that the observer follows.
 struct SystemTrackedObject
 {
-    CSrvGameObject* Object;
+    CSrvGameObject* Object = nullptr;
     CRemotePhysicsSimulation Simulation;
     // The client has been told about the object. Always true in single player.
-    bool CreatedOnClient;
+    bool CreatedOnClient = false;
 };
 
 // What one player in the system sees: the objects it follows and the damage that waits until an

@@ -11,15 +11,15 @@
 // Rank is not sent. CharacterSelect sends the Attitude 0.
 struct ServerSetReputationInfo
 {
-    int VibeHandle;
-    float Attitude;
-    ReputationGroupID Affiliation;
-    unsigned int Rank;                // not sent
-    ::Reputation::Relation* Relations;      // array of RelationCount elements
-    unsigned char RelationCount;
+    int VibeHandle = NO_VIBE_ID;
+    float Attitude = 0.0f;
+    ReputationGroupID Affiliation = (ReputationGroupID)0;
+    unsigned int Rank = 0;                             // not sent
+    ::Reputation::Relation* Relations = nullptr;       // array of RelationCount elements
+    unsigned char RelationCount = 0;
     FmtStr NameA;
     FmtStr NameB;
-    wchar_t DisplayName[24];
+    wchar_t DisplayName[24] = L"";
 };
 
 // CHARSELECTVERIFIED. ServerTime is the server clock.
@@ -148,17 +148,17 @@ static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0
 struct SetMissionMessageInfo
 {
     FmtStr Text;
-    unsigned int Type;              // MissionMessageType
+    unsigned int Type = 0;          // MissionMessageType
 };
 typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 
 // REPLACEMISSIONOBJECTIVE. Text is the MissionObjective's Description.
 struct ServerReplaceMissionObjectiveInfo
 {
-    ContentControllerID MissionID;
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
     FmtStr Text;
-    unsigned int ObjectiveType;     // MissionObjective::Type; not sent
-    unsigned char ObjectiveIndex;
+    unsigned int ObjectiveType = 0; // MissionObjective::Type; not sent
+    unsigned char ObjectiveIndex = 0;
 };
 
 // SETMISSIONOBJECTIVESTATE.
@@ -185,17 +185,17 @@ struct ServerBurnFuseInfo
 struct ServerMissionObjectiveEntry
 {
     FmtStr Text;
-    unsigned int State;             // sent as a byte
+    unsigned int State = 0;         // sent as a byte
 };
 
 struct ServerSetMissionObjectivesInfo
 {
-    ContentControllerID MissionID;
-    ServerMissionObjectiveEntry* Entries;
-    unsigned int Count;
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
+    ServerMissionObjectiveEntry* Entries = nullptr;
+    unsigned int Count = 0;
     FmtStr Title;
     FmtStr Description;
-    unsigned char MissionType;
+    unsigned char MissionType = 0;
 };
 
 // The same record under the name of the Server.dll export.

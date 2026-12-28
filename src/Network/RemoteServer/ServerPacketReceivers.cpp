@@ -162,11 +162,6 @@ namespace
     void HandleServerSetReputation(const CServerSetReputationPacket& packet, IClient* client)
     {
         ServerSetReputationInfo info;
-        info.Rank = 0;
-        for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
-        {
-            info.DisplayName[index] = L'\0';
-        }
         info.VibeHandle = (int)packet.Target;
         info.Affiliation = packet.Affiliation;
         BitCopy(info.Attitude, packet.Attitude);
