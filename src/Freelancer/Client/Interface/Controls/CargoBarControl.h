@@ -14,6 +14,8 @@
 class CCargoBarControl : public CWinControl  // retail: CargoBarControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "CargoBarControl";
+
     CCargoBarControl();
 
     // Lowest percentages of the green and the yellow colour.

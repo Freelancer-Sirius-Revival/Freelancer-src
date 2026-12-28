@@ -15,6 +15,8 @@
 class CNNTextControl : public CWinControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "TextControl";
+
     CNNTextControl();
     ~CNNTextControl() override;
 
@@ -145,6 +147,8 @@ private:
 class CNNEditControl : public CNNTextControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "EditControl";
+
     CNNEditControl();
 
     // Does nothing while the control is not editable.

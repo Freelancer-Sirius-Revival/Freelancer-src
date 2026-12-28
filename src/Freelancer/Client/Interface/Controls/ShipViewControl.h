@@ -62,6 +62,8 @@ int ShipViewHPTypeTableType(int index);
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "ShipViewControl";
+
     CShipViewControl();
     ~CShipViewControl() override;
 

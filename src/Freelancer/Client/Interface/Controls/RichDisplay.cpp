@@ -570,8 +570,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     FormatToBuffer(name, "ScrollV_%d", s_ScrollVSerial);
     ++s_ScrollVSerial;
 
-    CUIScroll* const created =
-        static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this, &payload));
+    CUIScroll* const created = WinCreate<CUIScroll>(name, this, &payload);
     if (created == nullptr)
         return created;
 
@@ -984,5 +983,5 @@ void CRichTextWin::SetLayoutFlag(bool wordWrap)
 
 namespace
 {
-    CWinfactory<CRichTextWin> s_RichTextWinFactory("RichTextWin");
+    CWinfactory<CRichTextWin> s_RichTextWinFactory(CRichTextWin::FACTORY_NAME);
 } // namespace

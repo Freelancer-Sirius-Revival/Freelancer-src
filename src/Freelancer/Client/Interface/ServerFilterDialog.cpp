@@ -10,7 +10,6 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/RichTextEditWin.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Win3D.h"
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
@@ -89,7 +88,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Check->SetGlow(true);
 
     FormatToBuffer(name, "FilterLabel%d", s_ServerFilterRowCounter);
-    Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
+    Label = WinCreate<CRichTextWin>(name, dialog);
     {
         RenderDisplayList text;
         LoadIDsIntoRdl(desc.LabelIDs, text);
@@ -104,7 +103,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
 
     Label->SetNormSize(desc.Editable ? 0.28f : 0.38f, FILTER_ROW_HEIGHT);
 
-    Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
+    Label->SetToolTipText(desc.ToolTipIDs);
     Label->SetToolTipEnabled(true);
     Label->SetAlignMode(RICH_ALIGN_MIDDLE);
 
@@ -115,8 +114,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     else
     {
         FormatToBuffer(name, "FilterData%d", s_ServerFilterRowCounter);
-        Edit = static_cast<CRichTextEditWin*>(
-            WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
+        Edit = WinCreate<CRichTextEditWin>(name, dialog);
         Vector const dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};
         Edit->SetAttachOffset(&dataOffset);
         Edit->SetNormSize(0.1f, FILTER_ROW_HEIGHT);
@@ -203,7 +201,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     m_Target = static_cast<CServerFilter*>(data);
     m_Backup = *m_Target;
 
-    m_Title = static_cast<CRichTextWin*>(WinFactoryCreate("FilterTitle", "RichTextWin", this, nullptr));
+    m_Title = WinCreate<CRichTextWin>("FilterTitle", this);
     Vector const titleOffset = {Offset.x + -0.15f, Offset.y + 0.19f, Offset.z};
     m_Title->SetAttachOffset(&titleOffset);
     m_Title->SetNormSize(0.3f, 0.04f);

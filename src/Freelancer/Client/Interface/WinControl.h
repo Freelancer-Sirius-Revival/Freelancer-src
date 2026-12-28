@@ -29,6 +29,7 @@ class CScrollControl;
 class CShipViewControl;
 class CWireButtonControl;
 class CWireStaticControl;
+struct ScrollControlDesc;
 
 // Property ids of all controls. CWinControl has typed functions for them (SetVisible, SetText,
 // ...); derived classes have further ids.
@@ -433,16 +434,7 @@ public:
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
         char const* soundName, char const* keyCommandName, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs);
-    CScrollControl* CreateScrollControl(
-        char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
-        Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-        Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-        bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-        char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-        char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
-        char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
-        bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
-        bool sliderBehavior, bool noZEnableArg);
+    CScrollControl* CreateScrollControl(char const* name, ScrollControlDesc const& desc);
 
     // The position plus Offset: there the control is drawn and hit.
     Vector OffsetPosition() const { return Placement.translation + Offset; }

@@ -34,7 +34,7 @@
 
 namespace
 {
-    CWinfactory<CShipViewControl> s_ShipViewControlFactory("ShipViewControl");
+    CWinfactory<CShipViewControl> s_ShipViewControlFactory(CShipViewControl::FACTORY_NAME);
 
     // [ShipPreview] fixed_camera_distance.
     bool s_UseFixedCameraDistance = true;
@@ -1256,12 +1256,11 @@ CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector co
                                                    ColorRGBA8 const& rectColor,
                                                    ColorRGBA8 const& wireColor)
 {
-    CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
-    if (created != nullptr)
+    CShipViewControl* const view = WinCreate<CShipViewControl>(name, this);
+    if (view != nullptr)
     {
-        static_cast<CShipViewControl*>(created)->Init(rotSpeed, newOffset, ypr, newViewSize,
-                                                     hardpoint, showRect, showWire, rectColor,
-                                                     wireColor);
+        view->Init(rotSpeed, newOffset, ypr, newViewSize, hardpoint, showRect, showWire, rectColor,
+                   wireColor);
     }
-    return static_cast<CShipViewControl*>(created);
+    return view;
 }

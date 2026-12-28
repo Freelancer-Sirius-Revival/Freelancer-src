@@ -1333,9 +1333,9 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_LowEndCommButton(nullptr)
     Vector const commButtonOffset = {-0.1617f, 0.0986f, -0.362f};
     Vector const commButtonHalfExtents = {0.0f, 0.0f, 0.0f};
     static_cast<CNNButtonControl*>(m_LowEndCommButton)
-        ->Init("interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
-               &commButtonOffset, nullptr, &commButtonHalfExtents, false, false, false, false,
-               0, 0, 0);
+        ->Init(BUTTON_FLAGS_NONE, "interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
+               &commButtonOffset, nullptr, &commButtonHalfExtents, NO_TOOL_TIP, NO_TOOL_TIP,
+               NO_COMMAND);
     m_LowEndCommButton->HideAndDeactivate();
 }
 

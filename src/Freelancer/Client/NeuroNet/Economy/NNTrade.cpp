@@ -497,13 +497,16 @@ void CNNTrade::CreateQuantityPanel()
     m_QuantityAccept = CreateButtonAt(this, "QuantAccept", EXECUTE_MESH, "hp_center_add_accept");
     m_QuantityReject = CreateButtonAt(this, "QuantReject", CLOSE_MESH, "hp_center_add_cancel");
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    m_QuantityBar = CreateScrollControl(
-        UniqueTradeControlName("QuantScrollBar").c_str(), QUANTITY_BAR_MESH, &zero,
-        "hp_center_quantity_bar", &zero, true, RIGHT_ARROW_MESH, &zero, "hp_center_quantity_right",
-        &zero, false, LEFT_ARROW_MESH, &zero, "hp_center_quantity_left", &zero, false,
-        QUANTITY_HANDLE_MESH, &zero, &zero, "hp_center_quantity_thumb_left",
-        "hp_center_quantity_thumb_right", &zero, false, 0, 100, 1, false, false);
+    ScrollControlDesc desc;
+    desc.Back = {QUANTITY_BAR_MESH, "hp_center_quantity_bar"};
+    desc.Back.NoMeshRender = true;
+    desc.Next = {RIGHT_ARROW_MESH, "hp_center_quantity_right"};
+    desc.Prev = {LEFT_ARROW_MESH, "hp_center_quantity_left"};
+    desc.ThumbMesh = QUANTITY_HANDLE_MESH;
+    desc.ThumbHardpoint0 = "hp_center_quantity_thumb_left";
+    desc.ThumbHardpoint1 = "hp_center_quantity_thumb_right";
+    desc.MaxRange = 100;
+    m_QuantityBar = CreateScrollControl(UniqueTradeControlName("QuantScrollBar").c_str(), desc);
     m_QuantityBar->PartHalfExtentsFromMeshes();
 }
 

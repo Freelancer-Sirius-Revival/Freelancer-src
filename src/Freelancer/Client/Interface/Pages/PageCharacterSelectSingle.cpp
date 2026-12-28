@@ -213,13 +213,12 @@ void CPageCharacterSelectSingle::BuildStatics()
     for (int index = 0; index < STATIC_COUNT; ++index)
     {
         SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
-        CWin3D* const created = WinFactoryCreate(slot.Nickname, "StaticControl", this, nullptr);
-        StaticSlot(index) = created;
-        if (index < BUTTON_IMAGE_COUNT && created == nullptr)
+        CNNStaticControl* const picture = WinCreate<CNNStaticControl>(slot.Nickname, this);
+        StaticSlot(index) = picture;
+        if (picture == nullptr)
             continue;
-        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, false,
-                                                      false, false, true, true, false, true, 0, 0,
-                                                      false, &zero);
+        picture->Init(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING, slot.Mesh, &slot.Offset,
+                      nullptr, &zero, &zero, 0, 0);
     }
 }
 
@@ -229,21 +228,21 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    m_CharacterShip = static_cast<CUIRichTextWin*>(FindWidget("CharacterShip"));
-    m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
-    m_DeleteCharacter = static_cast<CUITextMsgButton*>(FindWidget("DeleteCharacter"));
-    m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
-    m_CharacterMoney = static_cast<CUIRichTextWin*>(FindWidget("CharacterMoney"));
-    m_CharacterRank = static_cast<CUIRichTextWin*>(FindWidget("CharacterRank"));
-    m_CharacterLocation = static_cast<CUIRichTextWin*>(FindWidget("CharacterLocation"));
-    m_CharScroll = static_cast<CUIScroll*>(FindWidget("CharScroll"));
-    m_CharSelDesc = static_cast<CUIListBox*>(FindWidget("CharSelDesc"));
-    m_CharSelTime = static_cast<CUIListBox*>(FindWidget("CharSelTime"));
-    m_MoneyLabel = static_cast<CUIRichTextWin*>(FindWidget("MoneyLabel"));
-    m_RankLabel = static_cast<CUIRichTextWin*>(FindWidget("RankLabel"));
-    m_LocationLabel = static_cast<CUIRichTextWin*>(FindWidget("LocationLabel"));
-    m_ShipLabel = static_cast<CUIRichTextWin*>(FindWidget("ShipLabel"));
-    m_ScreenTitle = static_cast<CUIRichTextWin*>(FindWidget("ScreenTitle"));
+    m_CharacterShip = FindWidgetAs<CUIRichTextWin>("CharacterShip");
+    m_LoadCharacter = FindWidgetAs<CUITextMsgButton>("LoadCharacter");
+    m_DeleteCharacter = FindWidgetAs<CUITextMsgButton>("DeleteCharacter");
+    m_MainMenu = FindWidgetAs<CUITextMsgButton>("MainMenu");
+    m_CharacterMoney = FindWidgetAs<CUIRichTextWin>("CharacterMoney");
+    m_CharacterRank = FindWidgetAs<CUIRichTextWin>("CharacterRank");
+    m_CharacterLocation = FindWidgetAs<CUIRichTextWin>("CharacterLocation");
+    m_CharScroll = FindWidgetAs<CUIScroll>("CharScroll");
+    m_CharSelDesc = FindWidgetAs<CUIListBox>("CharSelDesc");
+    m_CharSelTime = FindWidgetAs<CUIListBox>("CharSelTime");
+    m_MoneyLabel = FindWidgetAs<CUIRichTextWin>("MoneyLabel");
+    m_RankLabel = FindWidgetAs<CUIRichTextWin>("RankLabel");
+    m_LocationLabel = FindWidgetAs<CUIRichTextWin>("LocationLabel");
+    m_ShipLabel = FindWidgetAs<CUIRichTextWin>("ShipLabel");
+    m_ScreenTitle = FindWidgetAs<CUIRichTextWin>("ScreenTitle");
 
     RegisterEvent(USER_CANCEL);
 

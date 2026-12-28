@@ -63,6 +63,8 @@ public:
     // Builds m_LayoutList and sets m_LayoutHeight. The result is not used.
     virtual bool Relayout();
     virtual ToolTipHoverInfo* GetToolTipHoverInfo();
+    // The tool tip of SetToolTipEnabled. SetToolTipIDs has no effect on these windows.
+    void SetToolTipText(int ids) { GetToolTipHoverInfo()->IDsAlt = ids; }
 
     void SetDrawFrame(bool draw);
     void SetFrameColor(ColorRGBA8 const& colour);
@@ -141,6 +143,8 @@ private:
 class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
 {
 public:
+    static constexpr char const* FACTORY_NAME = "RichTextWin";
+
     CRichTextWin();
     ~CRichTextWin() override;
 

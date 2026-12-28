@@ -14,7 +14,6 @@
 #include "NeuroNet/Dialogs/NNError.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
@@ -140,20 +139,20 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    m_DataFrame = static_cast<CUIWinObject*>(FindWidget("DataFrame"));
-    m_BaseCostume = static_cast<CUIWinDeform*>(FindWidget("BaseCostume"));
-    m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
-    m_SelectShip = static_cast<CUITextMsgButton*>(FindWidget("SelectShip"));
-    m_CharacterName = static_cast<CUITextEdit*>(FindWidget("CharacterName"));
-    m_StartingDesc = static_cast<CUIRichTextWin*>(FindWidget("StartingDesc"));
-    m_Title = static_cast<CUIRichTextWin*>(FindWidget("Title"));
-    m_NameLabel = static_cast<CUIRichTextWin*>(FindWidget("NameLabel"));
+    m_DataFrame = FindWidgetAs<CUIWinObject>("DataFrame");
+    m_BaseCostume = FindWidgetAs<CUIWinDeform>("BaseCostume");
+    m_Back = FindWidgetAs<CUITextMsgButton>("Back");
+    m_SelectShip = FindWidgetAs<CUITextMsgButton>("SelectShip");
+    m_CharacterName = FindWidgetAs<CUITextEdit>("CharacterName");
+    m_StartingDesc = FindWidgetAs<CUIRichTextWin>("StartingDesc");
+    m_Title = FindWidgetAs<CUIRichTextWin>("Title");
+    m_NameLabel = FindWidgetAs<CUIRichTextWin>("NameLabel");
 
     RegisterEvent(USER_CANCEL);
 
-    m_CharacterName->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CHARACTER_NAME;
-    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_CHARACTER;
-    m_SelectShip->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_THIS_CHARACTER;
+    m_CharacterName->SetToolTipText(IDS_TIP_CHARACTER_NAME);
+    m_Back->SetToolTipText(IDS_TIP_SELECT_ANOTHER_CHARACTER);
+    m_SelectShip->SetToolTipText(IDS_TIP_CREATE_THIS_CHARACTER);
 
     LoadIDsAlwaysCut(m_BackText, IDS_MP_CANCEL);
     LoadIDsAlwaysCut(m_NameLabelText, IDS_ENTER_NAME);

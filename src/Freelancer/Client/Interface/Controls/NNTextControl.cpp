@@ -38,7 +38,7 @@
 
 namespace
 {
-    CWinfactory<CNNTextControl> s_TextControlFactory("TextControl");
+    CWinfactory<CNNTextControl> s_TextControlFactory(CNNTextControl::FACTORY_NAME);
 
     // Whether texts that appear letter by letter make the typing sound.
     bool s_TypingSound = true;
@@ -658,7 +658,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 
 namespace
 {
-    CWinfactory<CNNEditControl> s_EditControlFactory("EditControl");
+    CWinfactory<CNNEditControl> s_EditControlFactory(CNNEditControl::FACTORY_NAME);
 
     wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;

@@ -22,7 +22,7 @@
 
 namespace
 {
-    CWinfactory<CCargoBarControl> s_CargoBarControlFactory("CargoBarControl");
+    CWinfactory<CCargoBarControl> s_CargoBarControlFactory(CCargoBarControl::FACTORY_NAME);
 
     // The part of value that holds RENDER_ARG_NO_WIRE_RENDER: no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
@@ -412,12 +412,11 @@ CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char cons
                                                    ColorRGBA8 const& color,
                                                    ColorRGBA8 const& highlightColor)
 {
-    CWin3D* const created = WinFactoryCreate(name, "CargoBarControl", this, nullptr);
-    if (created != nullptr)
+    CCargoBarControl* const bar = WinCreate<CCargoBarControl>(name, this);
+    if (bar != nullptr)
     {
-        static_cast<CCargoBarControl*>(created)->Init(meshPath, newOffset, hardpoint,
-                                                     newHalfExtents, horizontal, toolTip2IDs,
-                                                     color, highlightColor);
+        bar->Init(meshPath, newOffset, hardpoint, newHalfExtents, horizontal, toolTip2IDs, color,
+                  highlightColor);
     }
-    return static_cast<CCargoBarControl*>(created);
+    return bar;
 }

@@ -32,6 +32,8 @@ struct RichEditCell
 class CRichTextEditWin : public CRichTextWin, public CEventHandler  // retail: RichTextEditWin
 {
 public:
+    static constexpr char const* FACTORY_NAME = "RichTextEditWin";
+
     CRichTextEditWin();
     ~CRichTextEditWin() override;
 

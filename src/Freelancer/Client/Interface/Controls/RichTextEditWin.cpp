@@ -815,5 +815,5 @@ int CRichTextEditWin::ClampedCellIndex(int position) const
 
 namespace
 {
-    CWinfactory<CRichTextEditWin> s_RichTextEditWinFactory("RichTextEditWin");
+    CWinfactory<CRichTextEditWin> s_RichTextEditWinFactory(CRichTextEditWin::FACTORY_NAME);
 } // namespace

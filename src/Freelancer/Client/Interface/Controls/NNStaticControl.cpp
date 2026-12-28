@@ -32,7 +32,7 @@
 
 namespace
 {
-    CWinfactory<CNNStaticControl> s_StaticControlFactory("StaticControl");
+    CWinfactory<CNNStaticControl> s_StaticControlFactory(CNNStaticControl::FACTORY_NAME);
 
     // Smallest squared difference from the start angles that Update corrects.
     float const ANGLE_EPSILON_SQUARED = 0.0001f;
@@ -547,13 +547,10 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
 }
 
 // Retail: 0x00588540
-void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, bool newNoZEnable,
-                           bool newZClear, bool newNoMeshRender,
-                           bool newNoWireRender, bool newNoColoring,
-                           bool newRenderToWindow, bool /*newNoClearRender*/,
-                           int newForceRadius, int newRotationSpeed,
-                           bool newEnableRotation, Vector const* newStartYpr)
+void CNNStaticControl::Init(StaticControlFlags flags, char const* newMeshPath,
+                           Vector const* newOffset, char const* hardpoint,
+                           Vector const* newHalfExtents, Vector const* newStartYpr,
+                           int newForceRadius, int newRotationSpeed)
 {
     if (newMeshPath != nullptr)
         SetMesh(newMeshPath, 0);
@@ -567,15 +564,15 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
         m_Attached = AttachToHardpoint(hardpoint);
     }
 
-    m_NoZEnable = newNoZEnable;
+    m_NoZEnable = (flags & STATIC_FLAG_NO_Z_ENABLE) != 0;
+    m_ZClear = (flags & STATIC_FLAG_Z_CLEAR) != 0;
+    m_NoMeshRender = (flags & STATIC_FLAG_NO_MESH_RENDER) != 0;
+    m_NoWireRender = (flags & STATIC_FLAG_NO_WIRE_RENDER) != 0;
+    m_NoColoring = (flags & STATIC_FLAG_NO_COLORING) != 0;
+    m_RenderToWindow = (flags & STATIC_FLAG_RENDER_TO_WINDOW) != 0;
+    m_EnableRotation = (flags & STATIC_FLAG_ENABLE_ROTATION) != 0;
     m_ForceRadius = (float)newForceRadius;
-    m_ZClear = newZClear;
-    m_NoMeshRender = newNoMeshRender;
     m_RotationSpeed = (float)newRotationSpeed;
-    m_NoWireRender = newNoWireRender;
-    m_NoColoring = newNoColoring;
-    m_RenderToWindow = newRenderToWindow;
-    m_EnableRotation = newEnableRotation;
     m_StartYpr = *newStartYpr;
     m_CurYaw = m_StartYpr.x;
     m_CurPitch = m_StartYpr.y;

@@ -378,21 +378,16 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     }
 
     char const* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
-    Vector thumbMouse = {0.01f, 0.018f, 0.0f};
-    Vector thumbOffset1 = {0.0f, 0.0f, 0.0f};
-    Vector thumbOffset0 = {0.0f, 0.0f, 0.0f};
-    Vector prevMouse = {0.012f, 0.009f, 0.0f};
-    Vector prevOffset = {0.0f, 0.0f, 0.0f};
-    Vector nextMouse = {0.012f, 0.009f, 0.0f};
-    Vector nextOffset = {0.0f, 0.0f, 0.0f};
-    Vector backMouse = {0.01f, 0.14f, 0.0f};
-    Vector backOffset = {0.0f, 0.0f, 0.0f};
-    ScrollBar = Parent->CreateScrollControl(
-        UniqueTradeControlName("ScrollBar").c_str(), backMesh, &backOffset, scrollBackHP,
-        &backMouse, true, DOWN_ARROW_MESH, &nextOffset, scrollDownHP, &nextMouse, false,
-        UP_ARROW_MESH, &prevOffset, scrollUpHP, &prevMouse, false, SCROLL_HANDLE_MESH,
-        &thumbOffset0, &thumbOffset1, thumbTopHP, thumbBottomHP, &thumbMouse, false, 0, 0,
-        VisibleRows, false, false);
+    ScrollControlDesc desc;
+    desc.Back = {backMesh, scrollBackHP, {0.01f, 0.14f, 0.0f}, true};
+    desc.Next = {DOWN_ARROW_MESH, scrollDownHP, {0.012f, 0.009f, 0.0f}};
+    desc.Prev = {UP_ARROW_MESH, scrollUpHP, {0.012f, 0.009f, 0.0f}};
+    desc.ThumbMesh = SCROLL_HANDLE_MESH;
+    desc.ThumbHardpoint0 = thumbTopHP;
+    desc.ThumbHardpoint1 = thumbBottomHP;
+    desc.ThumbMouseSize = {0.01f, 0.018f, 0.0f};
+    desc.PageSize = VisibleRows;
+    ScrollBar = Parent->CreateScrollControl(UniqueTradeControlName("ScrollBar").c_str(), desc);
     ScrollBar->SetOwnerData(this);
 
     Refresh();

@@ -10,6 +10,7 @@
 #include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/UIPage/UIScroll.h"
+#include "Interface/UIPage/UITextEdit.h"
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
@@ -22,14 +23,11 @@ CNNButtonControl* CWinControl::CreateButtonControl(
     char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs,
     int commandID)
 {
-    CNNButtonControl* const button =
-        static_cast<CNNButtonControl*>(WinFactoryCreate(name, "ButtonControl", this, nullptr));
+    CNNButtonControl* const button = WinCreate<CNNButtonControl>(name, this);
     if (button != nullptr)
     {
-        button->Init(meshPath, mesh2, soundName, keyCommandName, position, hardpoint, halfExtents,
-                     (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0, (flags & BUTTON_FLAG_ACTION) != 0,
-                     (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
-                     (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, toolTip2IDs, commandID);
+        button->Init(flags, meshPath, mesh2, soundName, keyCommandName, position, hardpoint,
+                     halfExtents, toolTipIDs, toolTip2IDs, commandID);
     }
     return button;
 }
@@ -39,12 +37,11 @@ CWireButtonControl* CWinControl::CreateWireButtonControl(
     WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
     Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask)
 {
-    CWireButtonControl* const wire =
-        static_cast<CWireButtonControl*>(WinFactoryCreate(name, "WireButtonControl", this, nullptr));
+    CWireButtonControl* const wire = WinCreate<CWireButtonControl>(name, this);
     if (wire != nullptr)
     {
-        wire->Init(soundName, position, halfExtents, (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                   (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, commandID, (unsigned)edgeMask);
+        wire->Init(flags, soundName, position, halfExtents, toolTipIDs, commandID,
+                   (unsigned)edgeMask);
     }
     return wire;
 }
@@ -54,13 +51,9 @@ CWireStaticControl* CWinControl::CreateWireStaticControl(
     WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
     int toolTipIDs, int edgeMask)
 {
-    CWireStaticControl* const wire =
-        static_cast<CWireStaticControl*>(WinFactoryCreate(name, "WireStaticControl", this, nullptr));
+    CWireStaticControl* const wire = WinCreate<CWireStaticControl>(name, this);
     if (wire != nullptr)
-    {
-        wire->Init(position, halfExtents, (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                   (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, (unsigned)edgeMask);
-    }
+        wire->Init(flags, position, halfExtents, toolTipIDs, (unsigned)edgeMask);
     return wire;
 }
 
@@ -70,16 +63,11 @@ CNNStaticControl* CWinControl::CreateStaticControl(
     char const* hardpoint, Vector const* halfExtents, Vector const* startYpr, int forceRadius,
     int rotationSpeed)
 {
-    CNNStaticControl* const nnStaticControl =
-        static_cast<CNNStaticControl*>(WinFactoryCreate(name, "StaticControl", this, nullptr));
+    CNNStaticControl* const nnStaticControl = WinCreate<CNNStaticControl>(name, this);
     if (nnStaticControl != nullptr)
     {
-        nnStaticControl->Init(
-            meshPath, position, hardpoint, halfExtents, (flags & STATIC_FLAG_NO_Z_ENABLE) != 0,
-            (flags & STATIC_FLAG_Z_CLEAR) != 0, (flags & STATIC_FLAG_NO_MESH_RENDER) != 0,
-            (flags & STATIC_FLAG_NO_WIRE_RENDER) != 0, (flags & STATIC_FLAG_NO_COLORING) != 0,
-            (flags & STATIC_FLAG_RENDER_TO_WINDOW) != 0, (flags & STATIC_FLAG_NO_CLEAR_RENDER) != 0,
-            forceRadius, rotationSpeed, (flags & STATIC_FLAG_ENABLE_ROTATION) != 0, startYpr);
+        nnStaticControl->Init(flags, meshPath, position, hardpoint, halfExtents, startYpr,
+                              forceRadius, rotationSpeed);
     }
     return nnStaticControl;
 }
@@ -90,8 +78,7 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
                                              float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs, bool topLeftAnchor)
 {
-    CNNTextControl* const text =
-        static_cast<CNNTextControl*>(WinFactoryCreate(name, "TextControl", this, nullptr));
+    CNNTextControl* const text = WinCreate<CNNTextControl>(name, this);
     if (text != nullptr)
     {
         text->Init(styleName, position, hardpoint, width, height, ids, justification, textToolTipIDs,
@@ -144,8 +131,7 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
 CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
                                            Vector const* attachOffset, bool autoScrollbar)
 {
-    CRichTextWin* const text =
-        static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", this, nullptr));
+    CRichTextWin* const text = WinCreate<CRichTextWin>(name, this);
     text->SetNormSize(width, height);
     text->SetAttachOffset(attachOffset);
     text->SetAutoScrollbar(autoScrollbar);
@@ -160,8 +146,7 @@ CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* 
     payload.Right = width;
     payload.Bottom = height;
     payload.CaptionUTF16 = caption;
-    CRichTextEditWin* const edit =
-        static_cast<CRichTextEditWin*>(WinFactoryCreate(name, "UITextEdit", this, &payload));
+    CRichTextEditWin* const edit = WinCreate<CUITextEdit>(name, this, &payload);
     if (edit != nullptr)
         edit->SetAttachOffset(attachOffset);
     return edit;
@@ -172,12 +157,11 @@ CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(
     WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
     Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask)
 {
-    CRichTextWireButtonControl* const wire = static_cast<CRichTextWireButtonControl*>(
-        WinFactoryCreate(name, "RichTextWireButtonControl", this, nullptr));
+    CRichTextWireButtonControl* const wire =
+        WinCreate<CRichTextWireButtonControl>(name, this);
     if (wire != nullptr)
     {
-        wire->Init(soundName, position, halfExtents, (flags & WIRE_FLAG_ALWAYS_WHITE) != 0,
-                   (flags & WIRE_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, captionIDs, commandID,
+        wire->Init(flags, soundName, position, halfExtents, toolTipIDs, captionIDs, commandID,
                    (unsigned)edgeMask);
     }
     return wire;
@@ -189,14 +173,13 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
                                              float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
-    CWin3D* const created = WinFactoryCreate(name, "EditControl", this, nullptr);
-    if (created != nullptr)
+    CNNEditControl* const edit = WinCreate<CNNEditControl>(name, this);
+    if (edit != nullptr)
     {
-        CNNEditControl* const edit = static_cast<CNNEditControl*>(created);
         edit->Init(styleName, position, hardpoint, width, height, ids, justification, textToolTipIDs,
                    TEXT_ANCHOR_CENTER);
     }
-    return static_cast<CNNEditControl*>(created);
+    return edit;
 }
 
 // Retail: 0x005a0fb0
@@ -205,14 +188,12 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(
     char const* soundName, char const* keyCommandName, Vector const* position,
     char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs)
 {
-    CNNToggleButtonControl* const toggle = static_cast<CNNToggleButtonControl*>(
-        WinFactoryCreate(name, "ToggleButtonControl", this, nullptr));
+    CNNToggleButtonControl* const toggle =
+        WinCreate<CNNToggleButtonControl>(name, this);
     if (toggle != nullptr)
     {
-        toggle->Init(meshPath, altMeshPath, soundName, keyCommandName, position, hardpoint,
-                     halfExtents, (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0,
-                     (flags & BUTTON_FLAG_ACTION) != 0, (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0,
-                     (flags & BUTTON_FLAG_NO_Z_ENABLE) != 0, toolTipIDs, toolTip2IDs);
+        toggle->Init(flags, meshPath, altMeshPath, soundName, keyCommandName, position, hardpoint,
+                     halfExtents, toolTipIDs, toolTip2IDs);
     }
     return toggle;
 }

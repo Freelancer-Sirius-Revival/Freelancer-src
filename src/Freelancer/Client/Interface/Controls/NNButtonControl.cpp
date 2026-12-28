@@ -37,9 +37,11 @@
 
 namespace
 {
-    CWinfactory<CNNButtonControl> s_ButtonControlFactory("ButtonControl");
-    CWinfactory<CNNToggleButtonControl> s_ToggleButtonControlFactory("ToggleButtonControl");
-    CWinfactory<CNNRichTextButtonControl> s_RichTextButtonControlFactory("RichTextButtonControl");
+    CWinfactory<CNNButtonControl> s_ButtonControlFactory(CNNButtonControl::FACTORY_NAME);
+    CWinfactory<CNNToggleButtonControl> s_ToggleButtonControlFactory(
+        CNNToggleButtonControl::FACTORY_NAME);
+    CWinfactory<CNNRichTextButtonControl> s_RichTextButtonControlFactory(
+        CNNRichTextButtonControl::FACTORY_NAME);
 
     // Colour of a selected or pressed button, without and with "action_button".
     ColorRGBA8 s_ButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
@@ -264,11 +266,6 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             if (ini->IsValue("no_color_change"))
             {
                 m_NoColorChange = ini->GetValueFloat(0) != 0.0f;
-                continue;
-            }
-            if (ini->IsValue("no_z_enable"))
-            {
-                m_NoZEnable = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
             if (ini->IsValue("tooltip"))
@@ -596,13 +593,11 @@ void CNNButtonControl::Activate()
 
 // The command and tool tip ids replace those found by keyCommandName.
 // Retail: 0x0055ac30
-void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
-                           char const* newSoundName, char const* keyCommandName,
-                           Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, bool noMeshRender,
-                           bool actionButton, bool noColorChange,
-                           bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
-                           int newCommandID)
+void CNNButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
+                           char const* newMesh2, char const* newSoundName,
+                           char const* keyCommandName, Vector const* newOffset,
+                           char const* hardpoint, Vector const* newHalfExtents,
+                           int newToolTipIDs, int newToolTip2IDs, int newCommandID)
 {
     if (newMeshPath != nullptr)
     {
@@ -636,10 +631,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     HalfExtents = *newHalfExtents;
-    m_NoMeshRender = noMeshRender;
-    m_ActionButton = actionButton;
-    m_NoColorChange = noColorChange;
-    m_NoZEnable = newNoZEnable;
+    m_NoMeshRender = (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0;
+    m_ActionButton = (flags & BUTTON_FLAG_ACTION) != 0;
+    m_NoColorChange = (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0;
     m_ToolTipIDs = newToolTipIDs;
     m_ToolTip2IDs = newToolTip2IDs;
     m_CommandID = newCommandID;
@@ -704,18 +698,14 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 
 // Without a command: the parent gets the click.
 // Retail: 0x0055c1c0
-void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
-                                 char const* newSoundName, char const* keyCommandName,
-                                 Vector const* newOffset, char const* hardpoint,
-                                 Vector const* newHalfExtents, bool noMeshRender,
-                                 bool actionButton, bool noColorChange,
-                                 bool newNoZEnable, int newToolTipIDs,
-                                 int newToolTip2IDs)
+void CNNToggleButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
+                                 char const* newMesh2, char const* newSoundName,
+                                 char const* keyCommandName, Vector const* newOffset,
+                                 char const* hardpoint, Vector const* newHalfExtents,
+                                 int newToolTipIDs, int newToolTip2IDs)
 {
-    CNNButtonControl::Init(newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
-                          hardpoint, newHalfExtents, noMeshRender, actionButton,
-                          noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,
-                          0);
+    CNNButtonControl::Init(flags, newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
+                          hardpoint, newHalfExtents, newToolTipIDs, newToolTip2IDs, NO_COMMAND);
 
     if (newMesh2 != nullptr)
     {

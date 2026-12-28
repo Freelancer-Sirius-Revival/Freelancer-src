@@ -16,6 +16,8 @@
 class CNNStaticControl : public CWinControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "StaticControl";
+
     CNNStaticControl();
     ~CNNStaticControl() override;
 
@@ -29,12 +31,9 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, bool newNoZEnable, bool newZClear,
-              bool newNoMeshRender, bool newNoWireRender,
-              bool newNoColoring, bool newRenderToWindow,
-              bool newNoClearRender, int newForceRadius, int newRotationSpeed,
-              bool newEnableRotation, Vector const* newStartYpr);
+    void Init(StaticControlFlags flags, char const* newMeshPath, Vector const* newOffset,
+              char const* hardpoint, Vector const* newHalfExtents, Vector const* newStartYpr,
+              int newForceRadius, int newRotationSpeed);
 
     void SetUseColours(bool value) { m_UseColours = value; }
     void SetMeshColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
