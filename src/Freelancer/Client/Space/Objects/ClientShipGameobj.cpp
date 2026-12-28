@@ -244,16 +244,12 @@ namespace
         Archetype::CShipArchetype const* const shipArch =
             static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
 
-        Transform pose;
-        TransformSetIdentity(pose);
+        Transform pose = IdentityTransform();
         HardpointInfo hp;
         long hpHandle = 0;
         char const* const hpName = shipArch->HPBaySurface.Value;
         if (hpName[0] != '\0' && FindHardpointPS(go->GetIndex(), hpName, hpHandle, hp))
-        {
-            pose.rotation = hp.Orient;
-            pose.translation = hp.Position;
-        }
+            pose = hp.GetTransform();
 
         EffectArch arch;
         arch.SndEffect = LookupClientSoundArch(soundID);
@@ -668,16 +664,8 @@ void CClientShipGameobj::UpdateAtmosphereBurn(CShip const* ship)
     {
         IDString burnEffect;
         burnEffect.ID = CreateID("atmosphere_burn");
-        Transform local;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int col = 0; col < 3; ++col)
-                local.rotation.e[row][col] = (row == col) ? 1.0f : 0.0f;
-        }
-        local.translation = {0.0f, 0.0f, 0.0f};
-        int const index = (int)GetIndex();
-        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&burnEffect, this, index, &local,
-                                                       &m_AtmosphereBurnCompanion);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(burnEffect, this, (int)GetIndex(),
+                                                       IdentityTransform(), &m_AtmosphereBurnCompanion);
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {

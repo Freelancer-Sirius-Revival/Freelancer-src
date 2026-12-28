@@ -302,7 +302,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
 
     CClientGameobj const* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
     CClientGameobj const* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
-    TradeLaneShipGoHandler(this, entranceGo, secondGo);
+    TradeLaneStartCommand(entranceGo, secondGo, this, false);
     return 0;
 }
 

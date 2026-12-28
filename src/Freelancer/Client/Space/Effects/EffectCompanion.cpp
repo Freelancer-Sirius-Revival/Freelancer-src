@@ -157,8 +157,7 @@ void EffectCompanion::Stop()
         Effect->Kill();
     if (Sound != nullptr)
     {
-        Transform identity;
-        TransformSetIdentity(identity);
+        Transform const identity = IdentityTransform();
         Sound->SetPose(INVALID_INSTANCE_INDEX, &identity);
         Sound->Stop();
     }

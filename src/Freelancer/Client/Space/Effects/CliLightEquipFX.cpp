@@ -309,9 +309,7 @@ bool CCliLightEquipFX::Activate()
     }
 
     // In the frame of the part that carries the hardpoint.
-    Transform local;
-    local.rotation = hardpoint.Orient;
-    local.translation = hardpoint.Position;
+    Transform const local = hardpoint.GetTransform();
     long const part = external->GetParentConnector(false);
     light->Attach(m_Host, (int)part, &local);
 

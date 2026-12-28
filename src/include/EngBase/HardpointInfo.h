@@ -19,4 +19,6 @@ struct HardpointInfo
     Vector Axis;          // not used by a fixed hardpoint
     float Minimum;
     float Maximum;
+
+    Transform GetTransform() const { return {Orient, Position}; }
 };

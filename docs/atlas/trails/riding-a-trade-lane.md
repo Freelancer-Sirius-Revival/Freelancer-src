@@ -57,7 +57,7 @@ to: m_RequestActive = true;
 
 :::excerpt CClientShipGameobj::GoTradelane
 from: CShip\* const ship = ObjectCast<CShip>
-to: TradeLaneShipGoHandler\(this, entranceGo, secondGo\);
+to: TradeLaneStartCommand\(entranceGo, secondGo, this, false\);
 :::
 
 ## Lane action activation

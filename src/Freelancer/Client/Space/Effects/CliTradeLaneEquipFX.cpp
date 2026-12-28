@@ -109,10 +109,8 @@ void CCliTradeLaneEquipFX::AttachAtHardpoint(IDString const& effectID, char cons
     if (!FindHardpointPS(root, hardpoint, hpHandle, hpInfo))
         return;
 
-    Transform xform;
-    xform.rotation = hpInfo.Orient;
-    xform.translation = hpInfo.Position;
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&effectID, m_Host, (int)root, &xform, &outEffect);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effectID, m_Host, (int)root, hpInfo.GetTransform(),
+                                                   &outEffect);
 }
 
 void CCliTradeLaneEquipFX::RemoveLaneEffects()

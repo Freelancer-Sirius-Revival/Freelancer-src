@@ -378,3 +378,13 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     CClientEquippedObj::Notify(code, param);
 }
+
+// Retail: 0x005484c0
+void CClientSolarGameobj::TradeLaneSolarActivate(bool activate, WorldObjectID shipID)
+{
+    CSolar* const solar = ObjectCast<CSolar>(GetObject(), CObject::CLASS_SOLAR);
+    if (solar->IsLaneRing())
+        TradeLaneRingSideCommand(this, shipID, activate);
+    if (!SinglePlayer())
+        solar->Activate(activate, (unsigned)shipID);
+}

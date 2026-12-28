@@ -663,18 +663,10 @@ void CCliEffectFactory::CreateParts(EffectArch const* effectArch, CEffectBase*& 
         outLight = new CGameLight;
 }
 
-bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
-                            int engineIndex, Transform const* localXform,
-                            EffectCompanion* companionOut)
-{
-    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(effectArch, listOwner, engineIndex,
-                                                       localXform, companionOut);
-}
-
 // Retail: 0x00503070
-bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner,
-                                              int engineIndex, Transform const* localXform,
-                                              EffectCompanion* companionOut) const
+bool CCliEffectFactory::CreateEffect(EffectArch const* effectArch, CClientGameobj* listOwner,
+                                     int engineIndex, Transform const& localXform,
+                                     EffectCompanion* companionOut) const
 {
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return false;
@@ -685,30 +677,35 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
     CreateParts(effectArch, particle, sound, light);
 
     if (particle != nullptr)
-        particle->Attach(listOwner, engineIndex, localXform);
-    if (sound != nullptr && localXform != nullptr)
-        sound->SetPose(engineIndex, localXform);
-    if (light != nullptr && localXform != nullptr)
-        light->AttachLocalXform(engineIndex, localXform);
+        particle->Attach(listOwner, engineIndex, &localXform);
+    if (sound != nullptr)
+        sound->SetPose(engineIndex, &localXform);
+    if (light != nullptr)
+        light->AttachLocalXform(engineIndex, &localXform);
 
     StartParts(effectArch, particle, sound, light);
 
     return HandOverParts(particle, sound, light, listOwner, companionOut);
 }
 
-bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
-                                 Vector const* velocity, EffectCompanion* companionOut)
+// Retail: 0x00514070
+bool CCliEffectFactory::CreateEffectFromID(IDString const& id, CClientGameobj* listOwner,
+                                           int engineIndex, Transform const& xform,
+                                           EffectCompanion* companionOut) const
 {
-    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectWorldOneShotOn(effectArch, localXform, velocity,
-                                                            companionOut);
+    if (id.IsEmpty())
+        return false;
+    return CreateEffect(FindEffectArch(&id.ID), listOwner, engineIndex, xform, companionOut);
 }
 
-// Retail: 0x00503f40
-bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
-                                                   Transform const* localXform,
-                                                   Vector const* velocity,
-                                                   EffectCompanion* companionOut) const
+// Retail: 0x00515dd0
+bool CCliEffectFactory::CreateWorldEffectFromID(IDString const& id, Transform const& xform,
+                                                Vector const& velocity,
+                                                EffectCompanion* companionOut) const
 {
+    if (id.IsEmpty())
+        return false;
+    EffectArch const* const effectArch = FindEffectArch(&id.ID);
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return false;
 
@@ -718,55 +715,32 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     CreateParts(effectArch, particle, sound, light);
 
     if (particle != nullptr)
-        particle->LocalXform = *localXform;
+    {
+        particle->LocalXform = xform;
+        particle->FrozenVelocity = velocity;
+    }
 
     // A sound of the camera effects has no place.
     if (sound != nullptr)
     {
-        sound->SetPosition(const_cast<float*>(&localXform->translation.x));
-        sound->SetVelocity(velocity);
+        sound->SetPosition(const_cast<float*>(&xform.translation.x));
+        sound->SetVelocity(&velocity);
     }
 
     if (light != nullptr)
     {
         if ((int)light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
         {
-            light->SetTransform(&localXform->rotation, &localXform->translation);
+            light->SetTransform(&xform.rotation, &xform.translation);
         }
         else
         {
-            light->SetLocalXform(*localXform);
+            light->SetLocalXform(xform);
         }
-        light->SetFreeMotionOffset(&velocity->x);
-    }
-
-    if (particle != nullptr)
-    {
-        particle->FrozenVelocity = {velocity->x, velocity->y, velocity->z};
+        light->SetFreeMotionOffset(&velocity.x);
     }
 
     StartParts(effectArch, particle, sound, light);
 
     return HandOverParts(particle, sound, light, nullptr, companionOut);
-}
-
-// Retail: 0x00514070
-bool CCliEffectFactory::CreateEffectFromID(IDString const* id, CClientGameobj* listOwner,
-                                            int engineIndex, Transform const* xform,
-                                            EffectCompanion* companionOut) const
-{
-    if (id->IsEmpty())
-        return false;
-    return CreateEffectOneShotOn(FindEffectArch(&id->ID), listOwner, engineIndex, xform,
-                                 companionOut);
-}
-
-// Retail: 0x00515dd0
-bool CCliEffectFactory::CreateWorldEffectFromID(IDString const* id, Transform const* xform,
-                                                 Vector const* velocity,
-                                                 EffectCompanion* companionOut) const
-{
-    if (id->IsEmpty())
-        return false;
-    return CreateEffectWorldOneShotOn(FindEffectArch(&id->ID), xform, velocity, companionOut);
 }

@@ -10,7 +10,7 @@ audience:
 symbols:
   - CollectNearbyLights
   - CGameLight::DetachInstance
-  - CCliEffectFactory::CreateEffectOneShotOn
+  - CCliEffectFactory::CreateEffect
   - CGameLight::Tick
   - StarSysApplyObjectLighting
   - CEngineLight::AffectsPoint
@@ -25,7 +25,7 @@ This guide documents the client code that creates effect lights and selects the 
 
 | Part | Code | Original | Decomp |
 |---|---|---|---|
-| Effect light lifetime | [[CCliEffectFactory::CreateEffectOneShotOn]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
+| Effect light lifetime | [[CCliEffectFactory::CreateEffect]], [[CGameLight::Tick]], [[CGameLight::DetachInstance]] | A light with an animation keeps the engine instance of its object after the object is destroyed, so [[CGameLight::Tick]] reads a freed transform: the client crashes or the light follows another object. | The light ends with the object ([CB-055](../retail_bugs_fixed.md#cb-055)). Always active. |
 | Lights per object | [[StarSysApplyObjectLighting]], [[CollectNearbyLights]] | 4 lights per object. | Up to 10, set by `[Lighting] object_light_count` and lowered to the graphics device's limit, usually 8 ([deviation](../deviations.md#per-object-light-limit)). |
 
 Both affect only the client.
@@ -34,7 +34,7 @@ Both affect only the client.
 
 ### Effect lights on projectiles
 
-The `const_effect` of a `[Munition]` names an `[Effect]`. [[CClientBeamGameobj::ActivateEffects]] creates the beam from the effect's `vis_beam` and then calls [[CClientProjectileGameobj::PostCreateInit]], which starts the same effect through [[CCliEffectFactory::CreateEffectOneShotOn]]. When `lgt_radius` is greater than 0, `CreateEffectOneShotOn` creates a point light, attaches it to the engine instance of the bolt and binds the `[LightAnim]` that `lgt_effect` names.
+The `const_effect` of a `[Munition]` names an `[Effect]`. [[CClientBeamGameobj::ActivateEffects]] creates the beam from the effect's `vis_beam` and then calls [[CClientProjectileGameobj::PostCreateInit]], which starts the same effect through [[CCliEffectFactory::CreateEffect]]. When `lgt_radius` is greater than 0, `CreateEffect` creates a point light, attaches it to the engine instance of the bolt and binds the `[LightAnim]` that `lgt_effect` names.
 
 | Key in `[Effect]` | Effect |
 |---|---|

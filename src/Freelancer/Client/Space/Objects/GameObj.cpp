@@ -675,8 +675,8 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
 
     Transform effectXform;
     BuildHitEffectTransform(&effectXform, m_Object, direction, localPos);
-    CliCreateEffectOneShot(effectArch, this, (int)GetIndex(), &effectXform,
-                           companionOut);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffect(effectArch, this, (int)GetIndex(), effectXform,
+                                             companionOut);
 }
 
 // Retail: 0x0053e4a0

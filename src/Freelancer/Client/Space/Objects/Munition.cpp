@@ -89,7 +89,8 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
                                                 Transform const& xform)
 {
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, this, engineIndex, &xform, &m_OneShotCompanion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(*effect, this, (int)engineIndex, xform,
+                                                   &m_OneShotCompanion);
 }
 
 // Without a delay the effect starts at once.
@@ -590,9 +591,6 @@ unsigned CClientGuidedGameobj::GetTypeBits() const
 // Retail: 0x0053f030
 void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 {
-    Transform local;
-    TransformSetIdentity(local);
-
     char const* const trailParent =
         Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     if (trailParent[0] != '\0')
@@ -601,9 +599,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         HardpointInfo hp;
         if (FindHardpointPS(GetIndex(), trailParent, handle, hp))
         {
-            local.translation = hp.Position;
-            local.rotation = hp.Orient;
-            *out = local;
+            *out = hp.GetTransform();
             return;
         }
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
@@ -620,12 +616,11 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         Vector center;
         if (DALib::g_Renderer->GetCentroid(meshID, 1.0f, &center) != 0)
         {
-            local.translation.x = center.x;
-            local.translation.y = center.y;
-            local.translation.z = extents[4];
+            *out = TranslationTransform({center.x, center.y, extents[4]});
+            return;
         }
     }
-    *out = local;
+    *out = IdentityTransform();
 }
 
 // Only a change by this client goes to the server.

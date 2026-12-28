@@ -297,7 +297,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         Transform local = MultiplyTransforms(inverse, world);
 
         int const index = (int)GetIndex();
-        CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(arch->Trail, this, index, local, nullptr);
     }
 
     if (m_Object->BodyPtr != nullptr)

@@ -100,11 +100,8 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
         StartBeam();
         if (m_OperatingEffect != nullptr)
         {
-            Transform identity;
-            TransformSetIdentity(identity);
-            long const index = m_Host->GetIndex();
-            CliCreateEffectOneShot(m_OperatingEffect, m_Host, (int)index, &identity,
-                                   &m_OperatingCompanion);
+            CLI_EFFECT_FACTORY_STANDARD.CreateEffect(m_OperatingEffect, m_Host, (int)m_Host->GetIndex(),
+                                                     IdentityTransform(), &m_OperatingCompanion);
         }
         break;
     case EQUIP_DEACTIVATING:

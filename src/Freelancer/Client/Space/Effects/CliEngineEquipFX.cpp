@@ -370,9 +370,8 @@ void CCliEngineEquipFX::PlayDisruptEffect()
     {
         if (nozzleInfo.GetHardpointOffsetNS(xform))
         {
-            CliCreateEffectOneShot(m_CruiseDisruptEffect, m_Host,
-                                   (int)nozzleInfo.ParentInstance,
-                                   &xform, nullptr);
+            CLI_EFFECT_FACTORY_STANDARD.CreateEffect(m_CruiseDisruptEffect, m_Host,
+                                                     (int)nozzleInfo.ParentInstance, xform, nullptr);
         }
     }
 }

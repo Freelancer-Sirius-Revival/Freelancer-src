@@ -26,8 +26,8 @@ CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
     char const* const hpName = comp->GetHPParticles().Value;
     if (hpName[0] == '\0')
         return;
-    IDString const* const particles = &comp->GetParticles();
-    if (particles->IsEmpty())
+    IDString const& particles = comp->GetParticles();
+    if (particles.IsEmpty())
         return;
     long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
     long hpHandle;
@@ -38,10 +38,8 @@ CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
               __FILE__, __LINE__, hpName);
         return;
     }
-    Transform xform;
-    xform.rotation = hpInfo.Orient;
-    xform.translation = hpInfo.Position;
-    CliCreateEffectOneShot(FindEffectArch(&particles->ID), host, (int)root, &xform, &Companion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(particles, host, (int)root, hpInfo.GetTransform(),
+                                                   &Companion);
 }
 
 // Without power, the thrusters of the player's ship switch off.
