@@ -17,8 +17,8 @@
 #include <string>
 #include <vector>
 
-class CXmlDocument;
-struct FXMLNode;
+class CXMLDocument;
+struct XMLNode;
 
 // Blobs: <Name Val="..."/>
 
@@ -26,7 +26,7 @@ struct FXMLNode;
 void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunBlob* blob);
 // Reads the first attribute of the child childName, whatever its name. GUN_E_XML_NOTFOUND without
 // the child, GUN_E_XML_BADINDEX without an attribute.
-HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlobPtr* blob);
+HRESULT __stdcall GunReadBlob(const CXMLDocument* document, const XMLNode* node, const char* childName, GunBlobPtr* blob);
 // null gives null.
 HRESULT __stdcall GunCopyBlob(GunBlobPtr* copy, const GunBlob* blob);
 HRESULT __stdcall GunFreeBlob(GunBlob* blob);
@@ -70,9 +70,9 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy);
 
 // The attributes of node in their order become the columns; their names do not matter. Without
 // attributes *row is null.
-HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode const* node, GunRow** row);
+HRESULT __stdcall GunReadRow(const CXMLDocument* document, const XMLNode* node, GunRow** row);
 // One row per child childName. Without one *rows is null and *count 0.
-HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadRowList(const CXMLDocument* document, const XMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count);
 // Frees the array too.
 HRESULT __stdcall GunFreeRowList(GunRow** rows, unsigned long count);
@@ -88,7 +88,7 @@ void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow*
 void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const std::vector<int>& numbers);
 // One number per child childName; its attribute Num is required. numbers is written only without an
 // error.
-HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadNumList(const CXMLDocument* document, const XMLNode* parent, const char* childName,
                                  std::vector<int>* numbers);
 
 // Host data
@@ -115,8 +115,8 @@ void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const 
 // <childName >items</childName> ; items can be null.
 void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items);
 // The children New, Mod and Del are required. hostData is written only without an error.
-HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadHostData(const CXMLDocument* document, const XMLNode* parent, const char* childName,
                                   GunHostData* hostData);
 // Reads the children Item of node. ItemId is required; every other attribute becomes a property.
-HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* node,
+HRESULT __stdcall GunReadHostItemTable(const CXMLDocument* document, const XMLNode* node,
                                        std::unique_ptr<GunItemList>* items);

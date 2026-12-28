@@ -31,7 +31,7 @@ CGunHostDataMsg::CGunHostDataMsg()
 }
 
 // Retail: 0x10019290
-CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
+CGunHostDataMsg::CGunHostDataMsg(CXMLDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_HOST_DATA, documentIn)
 {
 }
@@ -76,7 +76,7 @@ CGunHostDataResMsg::CGunHostDataResMsg()
 }
 
 // Retail: 0x10019530
-CGunHostDataResMsg::CGunHostDataResMsg(CXmlDocument* documentIn)
+CGunHostDataResMsg::CGunHostDataResMsg(CXMLDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_HOST_DATA_RES, documentIn)
 {
 }
@@ -121,7 +121,7 @@ CGunPageMsg::CGunPageMsg()
 }
 
 // Retail: 0x10019950
-CGunPageMsg::CGunPageMsg(CXmlDocument* documentIn)
+CGunPageMsg::CGunPageMsg(CXMLDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_PAGE, documentIn)
 {
 }
@@ -202,7 +202,7 @@ CGunPageResMsg::CGunPageResMsg()
 }
 
 // Retail: 0x1001a570
-CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
+CGunPageResMsg::CGunPageResMsg(CXMLDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_PAGE_RES, documentIn)
 {
 }

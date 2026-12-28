@@ -333,7 +333,7 @@ namespace
         wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(size));
         memcpy(buffer, text.c_str(), size);
         s_Watch.Active = true;
-        CXmlDocument* document = nullptr;
+        std::unique_ptr<CXMLDocument> document;
         int line = 0;
         int column = 0;
         HRESULT const result = GunXMLParse(buffer, (int)text.size() + 1, takeText, &document, &line, &column);
@@ -345,7 +345,7 @@ namespace
             document->Serialize(out);
             shown += " " + Narrow(out);
         }
-        GunXMLRelease(document);
+        document.reset();
         // The document owns the text only after a success with takeText.
         if (result < 0 || !takeText)
             GunFree(buffer);

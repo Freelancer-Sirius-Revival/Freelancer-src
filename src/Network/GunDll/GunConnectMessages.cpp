@@ -32,7 +32,7 @@ CGunConnectMsg::CGunConnectMsg()
 }
 
 // Retail: 0x1000cbe0
-CGunConnectMsg::CGunConnectMsg(CXmlDocument* documentIn)
+CGunConnectMsg::CGunConnectMsg(CXMLDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CONNECT, documentIn)
 {
 }
@@ -93,7 +93,7 @@ CGunConInfoMsg::CGunConInfoMsg()
 }
 
 // Retail: 0x1000d160
-CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
+CGunConInfoMsg::CGunConInfoMsg(CXMLDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CON_INFO, documentIn)
 {
 }
@@ -189,7 +189,7 @@ CGunConnectResMsg::CGunConnectResMsg()
 }
 
 // Retail: 0x1000ce50
-CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
+CGunConnectResMsg::CGunConnectResMsg(CXMLDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CONNECT_RES, documentIn)
 {
 }
@@ -258,7 +258,7 @@ CGunConInfoResMsg::CGunConInfoResMsg()
 }
 
 // Retail: 0x1000d600
-CGunConInfoResMsg::CGunConInfoResMsg(CXmlDocument* documentIn)
+CGunConInfoResMsg::CGunConInfoResMsg(CXMLDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES, documentIn)
 {
 }
@@ -315,7 +315,7 @@ CGunConnectEvMsg::CGunConnectEvMsg()
 }
 
 // Retail: 0x1000d7a0
-CGunConnectEvMsg::CGunConnectEvMsg(CXmlDocument* documentIn)
+CGunConnectEvMsg::CGunConnectEvMsg(CXMLDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_CONNECT_EV, documentIn)
 {
 }
@@ -366,7 +366,7 @@ CGunDisconnectEvMsg::CGunDisconnectEvMsg()
 }
 
 // Retail: 0x1000d940
-CGunDisconnectEvMsg::CGunDisconnectEvMsg(CXmlDocument* documentIn)
+CGunDisconnectEvMsg::CGunDisconnectEvMsg(CXMLDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_DISCONNECT_EV, documentIn)
 {
 }
@@ -408,7 +408,7 @@ CGunConnectFailedEvMsg::CGunConnectFailedEvMsg()
 }
 
 // Retail: 0x1000da70
-CGunConnectFailedEvMsg::CGunConnectFailedEvMsg(CXmlDocument* documentIn)
+CGunConnectFailedEvMsg::CGunConnectFailedEvMsg(CXMLDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_CONNECT_FAILED_EV, documentIn)
 {
 }

@@ -16,13 +16,14 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <memory>
 #include <string>
 
-class CXmlDocument;
-struct FXMLNode;
+class CXMLDocument;
+struct XMLNode;
 
 // Stands for the root element.
-inline FXMLNode* const ROOT_NODE = nullptr;
+inline const XMLNode* const ROOT_NODE = nullptr;
 
 // The result of reading an attribute or a child that the message may leave out. The value then keeps
 // its start value.
@@ -37,7 +38,7 @@ public:
     // For a local message.
     explicit CGunMessage(unsigned long typeIn);
     // For a received message. The message owns the document.
-    CGunMessage(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunMessage(unsigned long typeIn, CXMLDocument* documentIn);
 
     // Appends the element to out.
     virtual void __stdcall Serialize(std::wstring& out) = 0;
@@ -53,7 +54,7 @@ public:
 
     bool IsReady() const { return m_Ready; }
     unsigned long GetType() const { return m_Type; }
-    CXmlDocument* GetDocument() const { return m_Document; }
+    const CXMLDocument* GetDocument() const { return m_Document.get(); }
 
     struct LayoutCheck;
 
@@ -62,10 +63,10 @@ protected:
 
 private:
     unsigned long m_Type;
-    CXmlDocument* m_Document = nullptr; // null for a local message
-    char* m_Text = nullptr;             // UTF-8, made by Render
-    unsigned long m_TextCapacity = 0;   // in bytes
-    unsigned long m_TextLength = 0;     // in bytes, with the terminator
+    std::unique_ptr<CXMLDocument> m_Document; // null for a local message
+    char* m_Text = nullptr;                   // UTF-8, made by Render
+    unsigned long m_TextCapacity = 0;         // in bytes
+    unsigned long m_TextLength = 0;           // in bytes, with the terminator
 };
 
 // A message without a header.
@@ -73,7 +74,7 @@ class CGunMessageEvent : public CGunMessage
 {
 public:
     explicit CGunMessageEvent(unsigned long typeIn);
-    CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunMessageEvent(unsigned long typeIn, CXMLDocument* documentIn);
     ~CGunMessageEvent() override;
     HRESULT __stdcall Parse() override;
 };
@@ -83,7 +84,7 @@ class CGunMessageCx : public CGunMessage
 {
 public:
     explicit CGunMessageCx(unsigned long typeIn);
-    CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunMessageCx(unsigned long typeIn, CXMLDocument* documentIn);
     ~CGunMessageCx() override;
     // Cx is required.
     HRESULT __stdcall Parse() override;
@@ -100,7 +101,7 @@ class CGunMessageCxHr : public CGunMessage
 {
 public:
     explicit CGunMessageCxHr(unsigned long typeIn);
-    CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunMessageCxHr(unsigned long typeIn, CXMLDocument* documentIn);
     ~CGunMessageCxHr() override;
     // Cx and HR are required.
     HRESULT __stdcall Parse() override;
@@ -123,7 +124,7 @@ class CGunConnectMsg : public CGunMessageCx
 {
 public:
     CGunConnectMsg();
-    explicit CGunConnectMsg(CXmlDocument* documentIn);
+    explicit CGunConnectMsg(CXMLDocument* documentIn);
     ~CGunConnectMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -139,7 +140,7 @@ class CGunConInfoMsg : public CGunMessageCx
 {
 public:
     CGunConInfoMsg();
-    explicit CGunConInfoMsg(CXmlDocument* documentIn);
+    explicit CGunConInfoMsg(CXMLDocument* documentIn);
     ~CGunConInfoMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -159,7 +160,7 @@ class CGunConnectResMsg : public CGunMessageCxHr
 {
 public:
     CGunConnectResMsg();
-    explicit CGunConnectResMsg(CXmlDocument* documentIn);
+    explicit CGunConnectResMsg(CXMLDocument* documentIn);
     ~CGunConnectResMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -179,7 +180,7 @@ class CGunConInfoResMsg : public CGunMessageCxHr
 {
 public:
     CGunConInfoResMsg();
-    explicit CGunConInfoResMsg(CXmlDocument* documentIn);
+    explicit CGunConInfoResMsg(CXMLDocument* documentIn);
     ~CGunConInfoResMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -196,7 +197,7 @@ class CGunConnectEvMsg : public CGunMessageEvent
 {
 public:
     CGunConnectEvMsg();
-    explicit CGunConnectEvMsg(CXmlDocument* documentIn);
+    explicit CGunConnectEvMsg(CXMLDocument* documentIn);
     ~CGunConnectEvMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -211,7 +212,7 @@ class CGunDisconnectEvMsg : public CGunMessageEvent
 {
 public:
     CGunDisconnectEvMsg();
-    explicit CGunDisconnectEvMsg(CXmlDocument* documentIn);
+    explicit CGunDisconnectEvMsg(CXMLDocument* documentIn);
     ~CGunDisconnectEvMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -223,7 +224,7 @@ class CGunConnectFailedEvMsg : public CGunMessageEvent
 {
 public:
     CGunConnectFailedEvMsg();
-    explicit CGunConnectFailedEvMsg(CXmlDocument* documentIn);
+    explicit CGunConnectFailedEvMsg(CXMLDocument* documentIn);
     ~CGunConnectFailedEvMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -235,7 +236,7 @@ class CGunHostDataMsg : public CGunMessageCx
 {
 public:
     CGunHostDataMsg();
-    explicit CGunHostDataMsg(CXmlDocument* documentIn);
+    explicit CGunHostDataMsg(CXMLDocument* documentIn);
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall Init(unsigned long cxIn, GunHostData data);
@@ -249,7 +250,7 @@ class CGunHostDataResMsg : public CGunMessageCxHr
 {
 public:
     CGunHostDataResMsg();
-    explicit CGunHostDataResMsg(CXmlDocument* documentIn);
+    explicit CGunHostDataResMsg(CXMLDocument* documentIn);
     ~CGunHostDataResMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -261,7 +262,7 @@ class CGunPageMsg : public CGunMessageCx
 {
 public:
     CGunPageMsg();
-    explicit CGunPageMsg(CXmlDocument* documentIn);
+    explicit CGunPageMsg(CXMLDocument* documentIn);
     ~CGunPageMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -281,7 +282,7 @@ class CGunPageResMsg : public CGunMessageCxHr
 {
 public:
     CGunPageResMsg();
-    explicit CGunPageResMsg(CXmlDocument* documentIn);
+    explicit CGunPageResMsg(CXMLDocument* documentIn);
     ~CGunPageResMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
@@ -333,7 +334,7 @@ static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, Colu
 class CGunGenericEventMsg : public CGunMessageEvent
 {
 public:
-    CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunGenericEventMsg(unsigned long typeIn, CXMLDocument* documentIn);
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
@@ -344,7 +345,7 @@ private:
 class CGunGenericCxMsg : public CGunMessageCx
 {
 public:
-    CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunGenericCxMsg(unsigned long typeIn, CXMLDocument* documentIn);
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
@@ -355,7 +356,7 @@ private:
 class CGunGenericCxHrMsg : public CGunMessageCxHr
 {
 public:
-    CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* documentIn);
+    CGunGenericCxHrMsg(unsigned long typeIn, CXMLDocument* documentIn);
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
 
