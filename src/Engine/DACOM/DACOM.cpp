@@ -7,7 +7,7 @@
 
 #include "DACOMInternal.h"
 #include "DACOM/LogSource.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Decomp/MsvcrtCompat.h"
 
 #include <cctype>

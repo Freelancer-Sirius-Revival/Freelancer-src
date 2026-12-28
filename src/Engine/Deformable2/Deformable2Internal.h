@@ -11,7 +11,7 @@
 #include "ReadFile/ReadFile.h"
 #include "DeformFile.h"
 #include "X86Math/X86Math.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "EngBase/EngBase.h"
 #include "Deformable2/IDeformable.h"
 #include "Render/IRenderPipeline.h"

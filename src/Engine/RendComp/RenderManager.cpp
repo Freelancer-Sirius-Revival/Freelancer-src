@@ -5,7 +5,7 @@
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
 #include "RendCompInternal.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Decomp/TextBuffer.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"

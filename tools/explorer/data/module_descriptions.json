@@ -102,10 +102,6 @@
       "group": "engine_core",
       "summary": "Cutscene and room scripting engine: runs .thn scripts on an embedded Lua 3.2 VM, evaluates spline paths and parameter curves, and drives scene entities."
     },
-    "luaprofile": {
-      "group": "engine_core",
-      "summary": "Embedded Lua 3.2 VM exposed as the DACOM ILua component; present in the solution but not loaded in normal runs."
-    },
     "RP9": {
       "group": "engine_render",
       "summary": "Direct3D 9 render pipeline implementing the retail Direct3D 8 IRenderPipeline interface, texture/image loading, vertex buffers, and hardware quirk database."

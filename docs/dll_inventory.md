@@ -34,7 +34,6 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | `Common.dll` | code shared by client and server: objects, archetypes, AI behaviours, physics, INI reader | `src/Game/Common`, `src/ThirdParty/IVP`, `src/ThirdParty/qhull` |
 | `movie.dll` | intro videos | `src/Engine/Movie` |
 | `imeui.dll` | Chinese, Japanese and Korean text input | `src/Engine/IMEUI` |
-| `luaprofile.dll` | Lua component `"ILua"`; the game does not load it | `src/Engine/LuaProfile` |
 
 `zlib`, `IVP`, `qhull` and Lua are [third-party libraries](third_party.md).
 

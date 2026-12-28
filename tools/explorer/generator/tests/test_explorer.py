@@ -1508,7 +1508,7 @@ struct CEEngine
             search_members = {r["target"]: r["name"] for r in model["searchMembers"]}
             self.assertEqual(search_members["CEEngine::Cast#2"], "CEEngine::Cast(const void *)")
 
-            sanitized = _sanitize_type_spelling(r"union (unnamed at X:\repo\src\include\LuaProfile\LuaProfile.h:19:5)")
+            sanitized = _sanitize_type_spelling(r"union (unnamed at X:\repo\src\include\DACOM\ProfileParser.h:19:5)")
             self.assertEqual(sanitized, "union <unnamed>")
             self.assertNotIn("(unnamed", sanitized)
             self.assertNotIn(":\\", sanitized)

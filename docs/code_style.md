@@ -344,7 +344,7 @@ modders want to change becomes a key of `decomp_extended.ini`.
 
 ## Third-party code
 
-IVP, qhull and zlib (`src/ThirdParty`) and Lua (the `lua32` folders in `src/Engine`) keep their own
+IVP, qhull and zlib (`src/ThirdParty`) and Lua (`src/Engine/Thorn/lua32`) keep their own
 names and formatting. Describe a change to a library or its replacement in
 [third_party.md](third_party.md), for Direct3D in [the RP9
 guide](architecture/d3d8-to-d3d9-pipeline-rp9.md) and for the C runtime in

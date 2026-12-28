@@ -5,7 +5,7 @@
 #pragma once
 
 #include "Decomp/MsvcrtCompat.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 
 #include <cstdlib>
 #include <cstring>

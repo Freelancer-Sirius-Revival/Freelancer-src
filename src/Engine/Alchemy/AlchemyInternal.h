@@ -12,7 +12,7 @@
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 
 #include <cstddef>
 #include <cstdint>

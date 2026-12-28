@@ -355,17 +355,7 @@ The repository omits `FL_Dev.ini`, so DACOM skips the include. The original serv
 
 ---
 
-## 14. `luaprofile.dll` (alternative `IProfileParser`)
-
-[`luaprofile.dll`](../../src/Engine/LuaProfile/LuaProfile.cpp) exposes Lua 3.2 globals through `IProfileParser` under the component name `ILua`. The stock game never creates this component, and `bin/DACOM.INI` leaves the DLL out of `[Libraries]`.
-
-* `LoadFile(path, 0)` runs the file with `lua_dofile`.
-* `OpenSection(name, 3)` opens a global Lua table. `$` selects the globals themselves.
-* `ReadLine` enumerates string and number entries. `GetString(section, key)` returns an entry as text.
-
----
-
-## 15. Dev `bin\DACOM.INI` against the code
+## 14. Dev `bin\DACOM.INI` against the code
 
 [The development configuration](../../bin/DACOM.INI) uses the defaults in this reference for omitted keys.
 

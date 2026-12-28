@@ -12,7 +12,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/AggregatedComponent.h"
 #include "DACOM/CountedComponent.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "EngBase/EngBase.h"
 #include "ChannelArch.h"
 #include "X86Math/X86Math.h"
