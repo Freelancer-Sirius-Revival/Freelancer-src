@@ -1004,12 +1004,12 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     // After a move by the server the client still sends the old position for a while: in the tunnel
     // of a jump up to jump_in_tunnel_time. In the new system that would be a wrong place. The
     // measure starts again at the first position near the target. The wait ends after
-    // LOCATION_GRACE seconds.
+    // LOCATION_GRACE seconds, but not while the ship is in the tunnel.
     if (state->MovePending)
     {
         double const elapsed = now - state->MovedAt;
         double const reach = bound * elapsed * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
-        if (elapsed > LOCATION_GRACE)
+        if (elapsed > LOCATION_GRACE && !static_cast<CSrvShip const*>(obj)->IsJumpingIn())
         {
             state->MovePending = false;
         }
