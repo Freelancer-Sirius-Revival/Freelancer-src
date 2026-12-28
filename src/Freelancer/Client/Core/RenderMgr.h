@@ -66,10 +66,10 @@ void RenderMgrSetModeChoice(DisplayModeOptions const& options);
 // Alt+Enter: turns the option Windowed on or off.
 bool ToggleRenderFullscreen();
 // Tries up to three modes. Without a size in mode, they depend on the adapter.
-bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
+bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, bool fullscreen);
 
-// From this amount of video memory on, an adapter uses 32-bit modes.
 constexpr int BYTES_TO_MB_SHIFT = 20;
+// From this amount of video memory on, an adapter uses 32-bit modes.
 constexpr unsigned long MIN_32_BIT_VIDEO_MEMORY_MB = 17;
 
 // Decomp-only: a value for Fullscreen of SelectStartRenderMode when the command line does not name
