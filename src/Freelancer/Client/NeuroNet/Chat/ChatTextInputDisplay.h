@@ -9,35 +9,50 @@
 
 #include "Server/IServerTypes.h"
 
-#include <string>
-
 class ChatChannelTable;
 
 // The background of the input line: a texture that repeats.
 struct ChatBackground
 {
-    ChatBackground();
+    ChatBackground() = default;
     ~ChatBackground();
 
+    // Loads the texture at the first call.
+    void Load();
     // width and height are fractions of the screen. False without a texture.
     bool Draw(Transform const* placement, float width, float height);
 
-    std::string Name;               // the name of the texture
-    bool Loaded;
-    int LibraryHandle;              // -1 before the texture is loaded
-    void* TextureID;
-    float TileWidth;
-    float TileHeight;
+    bool Loaded = false;
+    bool LoadFailed = false;        // it is not tried again
+    int LibraryHandle = -1;         // -1 before the texture is loaded
+    void* TextureID = nullptr;
+    float TileWidth = 0.08f;
+    float TileHeight = 0.0533f;
 
 private:
     ChatBackground(ChatBackground const&) = delete;
     ChatBackground& operator=(ChatBackground const&) = delete;
 };
 
+// How a chat channel looks in the input line and in the list of channels.
+struct ChatChannelLook
+{
+    unsigned Channel;               // a ChatID
+    unsigned short InputStyle;
+    unsigned short ListStyle;
+    ColorRGBA8 FrameColor;
+    unsigned NameIDs;               // 0 for a player
+    wchar_t const* DebugName;       // when the string is missing
+    unsigned ToolTipIDs;            // 0 without a tool tip
+};
+
+// The look of a player for an id that is no channel.
+ChatChannelLook const& FindChatChannelLook(unsigned channel);
+
 class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputDisplay
 {
 public:
-    CChatTextInputDisplay();
+    CChatTextInputDisplay() = default;
     ~CChatTextInputDisplay() override;
 
     bool Create(CWin3D* newParent, void* data) override;
@@ -64,18 +79,12 @@ private:
     void RecallHistoryLine(bool back);
 
 private:
-    ChatChannelTable* m_Table;
-    int m_TableGeneration;
-    bool m_DrawBackground;
-    bool m_CloseAfterSend;
+    ChatChannelTable* m_Table = nullptr;
+    int m_TableGeneration = 0;
+    bool m_CloseAfterSend = false;
     ChatBackground m_Background;
     CBinaryRDLWriter m_Writer;
-    ChatID m_Target;
-    RenderDisplayList m_PrefixSystem;
-    RenderDisplayList m_PrefixLocal;
-    RenderDisplayList m_PrefixGroup;
-    RenderDisplayList m_PrefixConsole;
-    RenderDisplayList m_PrefixUniverse;
+    ChatID m_Target = ChatID(0);
 
 private:
     CChatTextInputDisplay(CChatTextInputDisplay const&) = delete;
