@@ -703,7 +703,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. `crash_misspelt_names.ini` has the misspelt keys of the original that count (CB-291, CB-292). |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script, help for friends, a trader that launches, arrivals out of a trade lane. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script, help for friends, a trader that launches, arrivals out of a trade lane, a guide of a mission. |
 | `story_m<mission>.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `story_m<mission>_fail_*.ini`, `_load_*.ini`, `_refuse.ini` and others | Failures of these missions, starts from their saves, refused offers, reminders and limits. |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
