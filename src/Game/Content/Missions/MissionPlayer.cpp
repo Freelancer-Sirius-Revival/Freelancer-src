@@ -151,9 +151,8 @@ void CMissionPlayer::SendPlaceholderObjective()
 
     CMissionObjective* placeholder = nullptr;
     CreateMissionObjective(NNOBJ_TEXT, m_Mission, &placeholder);
-    if (placeholder != nullptr)
-        temp.PushBack(placeholder);
     placeholder->Objective.Type = OBJECTIVE_REQUEST_RESET | OBJECTIVE_STATE_NO_NUMBER;
+    temp.PushBack(placeholder);
 
     m_Objectives = temp;
     SendObjectives();
