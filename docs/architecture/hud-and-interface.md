@@ -192,6 +192,10 @@ The owner changes a control through functions such as [[CWinControl::SetText]], 
 
 The client state of the menus contains a [[MenuNavState]]. [[MenuNavState::EnterState]] loads the page file, creates the page and keeps it as the active page. [[MenuNavState::PollState]] reads the `Result` of the page in each frame and enters the next state. If a page file cannot be loaded, the game returns to the main menu. [[CTypeSelect]], the main menu, creates its buttons in code and has no page file.
 
+> **Original bug, fixed in the decomp:** [CB-X1](../retail_bugs_fixed.md#cb-x1)
+>
+> [[MenuNavState::ReturnFromGame]] keeps its state when the server does not answer. The menu then has no page, and only closing the game helps.
+
 Each line of a page file is one widget: type, name, left, top, width, height and the values of the type. The type is the class name of a factory. Lines that start with `#` or a space are ignored. The code finds a widget by its name, so a renamed or removed widget is missing for the code: [[UIPage::CMasterWin::FindWidget]] writes an error to the log. A line that cannot be read makes the whole page fail.
 
 | Type | Content |
