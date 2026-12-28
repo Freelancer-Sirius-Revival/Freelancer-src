@@ -35,7 +35,7 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | `movie.dll` | intro videos | `src/Engine/Movie` |
 | `imeui.dll` | Chinese, Japanese and Korean text input | `src/Engine/IMEUI` |
 
-`zlib`, `IVP` and Lua are [third-party libraries](third_party.md).
+`zlib`, `IVP` and Lua are third-party libraries.
 
 ## Client, game world, server
 

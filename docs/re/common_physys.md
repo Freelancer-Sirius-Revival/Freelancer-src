@@ -6,7 +6,7 @@ Ipion Virtual Physics (IVP) simulates movement and collisions. `PhySys` connects
 |---|---|
 | `src/include/Common/PhySys.h`, `src/Game/Common/Physics/PhySys*.cpp`, `Collision.cpp` | Interface of the game: bodies, controllers, phantoms, queries |
 | `src/Game/Common/Physics/PhysicalSystem.cpp` | The physics world of one star system |
-| `src/ThirdParty/IVP` | The library; [third_party.md](../third_party.md#ipion-virtual-physics-ivp) has its origin |
+| `src/ThirdParty/IVP` | The library, rebuilt from `common.dll` |
 
 ## Worlds
 
