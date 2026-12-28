@@ -275,8 +275,6 @@ using CServerCreateGuidedPacket = CLocalPacket<FLPACKET_SERVER_CREATEGUIDED, Ser
 
 using CServerItemTractoredPacket = CLocalPacket<FLPACKET_SERVER_ITEMTRACTORED, PayloadServerItemTractored>;
 
-constexpr unsigned int UNSET_REMOVE_ITEM_COUNT = 0xffffffff;
-
 using CServerSetRemoveItemPacket = CLocalPacket<FLPACKET_SERVER_SETREMOVEITEM, PayloadServerSetRemoveItem>;
 
 using CServerSetAddItemPacket = CLocalPacket<FLPACKET_SERVER_SETADDITEM, PayloadServerSetAddItem>;

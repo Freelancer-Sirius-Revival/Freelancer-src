@@ -189,6 +189,5 @@ std::vector<unsigned char> RPCFlattenFmtStr(const FmtStr& source)
 
 void RPCUnflattenFmtStr(FmtStr& dest, const std::vector<unsigned char>& flat)
 {
-    // Unflatten takes a pointer that is not const, but only reads.
-    dest.Unflatten(const_cast<unsigned char*>(flat.data()), (unsigned int)flat.size());
+    dest.Unflatten(flat.data(), (unsigned int)flat.size());
 }

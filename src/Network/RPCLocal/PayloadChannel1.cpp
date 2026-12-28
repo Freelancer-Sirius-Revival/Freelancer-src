@@ -97,9 +97,9 @@ namespace
         EquipDesc desc;
         desc.SetArchID(wire.EquipArchID);
         desc.SetCount((int)wire.EquipCount);
-        if (wire.SubType == PLAYER_TRADE_ADD_TRADE_EQUIP)
+        if (wire.Action == PLAYER_TRADE_ADD_TRADE_EQUIP)
         {
-            desc.SetStatus(wire.EquipStatus);
+            desc.SetStatus(wire.EquipHealth);
         }
         desc.SetID(wire.EquipID);
         return desc;
@@ -109,7 +109,7 @@ namespace
                             IChatClient*)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
-        switch (wire.SubType)
+        switch (wire.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
@@ -146,7 +146,7 @@ namespace
                                     GameClientID sessionID)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
-        switch (wire.SubType)
+        switch (wire.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             server->InitiateTrade(sessionID, (GameClientID)wire.ShipID);
@@ -246,25 +246,25 @@ void Fill(CCommonStopTradeLanePacket& packet, ServerBound, WorldObjectID shipID,
     packet.Wire.TradelaneRing2 = exitRingID;
 }
 
-// COMMON_PLAYER_TRADE: eight messages, told apart by SubType. Each Fill sets only the fields of
+// COMMON_PLAYER_TRADE: eight messages, told apart by Action. Each Fill sets only the fields of
 // its message; the others keep the defaults (EquipArchID -1, the rest 0). A server method without
 // a target sends the ShipID 0.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_INITIATE_TRADE;
     packet.Wire.ShipID = shipID;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason)
 {
-    packet.Wire.SubType = PLAYER_TRADE_TERMINATE_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_TERMINATE_TRADE;
     packet.Wire.Reason = (unsigned int)reason;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,
           unsigned int money)
 {
-    packet.Wire.SubType = PLAYER_TRADE_SET_TRADE_MONEY;
+    packet.Wire.Action = PLAYER_TRADE_SET_TRADE_MONEY;
     packet.Wire.ShipID = shipID;
     packet.Wire.Money = money;
 }
@@ -272,19 +272,19 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int sh
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int shipID,
           const EquipDesc& item)
 {
-    packet.Wire.SubType = PLAYER_TRADE_ADD_TRADE_EQUIP;
+    packet.Wire.Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
     packet.Wire.ShipID = shipID;
     packet.Wire.EquipArchID = item.ArchID;
     packet.Wire.EquipCount = (unsigned int)item.Count;
     packet.Wire.EquipID = item.ID;
-    packet.Wire.EquipStatus = item.Health;
+    packet.Wire.EquipHealth = item.Health;
 }
 
 // The health is not sent.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
           const EquipDesc& item)
 {
-    packet.Wire.SubType = PLAYER_TRADE_DEL_TRADE_EQUIP;
+    packet.Wire.Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
     packet.Wire.ShipID = shipID;
     packet.Wire.EquipArchID = item.ArchID;
     packet.Wire.EquipCount = (unsigned int)item.Count;
@@ -293,20 +293,20 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int sh
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeRequest, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_REQUEST_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_REQUEST_TRADE;
     packet.Wire.ShipID = shipID;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAccept, unsigned int shipID, bool accepted)
 {
-    packet.Wire.SubType = PLAYER_TRADE_ACCEPT_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_ACCEPT_TRADE;
     packet.Wire.ShipID = shipID;
     packet.Wire.Accepted = accepted ? 1u : 0u;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    packet.Wire.Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
     packet.Wire.ShipID = shipID;
 }
 

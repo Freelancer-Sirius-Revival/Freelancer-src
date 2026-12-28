@@ -41,20 +41,22 @@ struct PayloadCommonBuffer
     unsigned int Size;
 };
 
-// COMMON_PLAYER_TRADE. A field that the sub-type does not use keeps its default; EquipArchID is
+// COMMON_PLAYER_TRADE. A field that the action does not use keeps its default; EquipArchID is
 // then 0xffffffff.
 struct PayloadCommonPlayerTrade
 {
-    unsigned int SubType;       // PLAYER_TRADE_*
-    unsigned int Reason;    // TradeEndReason; TERMINATE_TRADE
-    unsigned int ShipID;    // every sub-type except TERMINATE_TRADE; its meaning is not known for all of
-                            // them
-    unsigned int Money;         // SET_TRADE_MONEY
-    unsigned char Accepted;    // ACCEPT_TRADE
+    unsigned int Action;         // PLAYER_TRADE_*
+    unsigned int Reason;         // TradeEndReason; TERMINATE_TRADE
+    // Every action except TERMINATE_TRADE. To the client: the ship of the other player. To the
+    // server: the client id of the other player, for STOP_TRADE_REQUEST that of the player whose
+    // request ends.
+    unsigned int ShipID;
+    unsigned int Money;          // SET_TRADE_MONEY
+    unsigned char Accepted;      // ACCEPT_TRADE
     GameArchetypeID EquipArchID; // ADD_TRADE_EQUIP, DEL_TRADE_EQUIP
-    unsigned int EquipCount;    // as EquipArchID
-    float EquipStatus;          // ADD_TRADE_EQUIP
-    unsigned short EquipID;     // as EquipArchID
+    unsigned int EquipCount;     // as EquipArchID
+    float EquipHealth;           // ADD_TRADE_EQUIP
+    unsigned short EquipID;      // as EquipArchID
 };
 
 // The two texts are flattened FmtStrs.
