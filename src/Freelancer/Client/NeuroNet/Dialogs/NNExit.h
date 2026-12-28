@@ -5,13 +5,11 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
+#include "ModalDialog.h"
 
-#include <stddef.h>
-class CNNExit : public CWinControl, public CEventHandler
+class CNNExit : public CModalDialog, public CEventHandler
 {
 public:
-    CNNExit();
     ~CNNExit() override;
 
     bool Create(CWin3D* newParent, void* data) override;
@@ -23,26 +21,16 @@ public:
 
     void SetImmediate(bool value) { m_Immediate = value; }
 
-    // Indices into m_ButtonBox and m_ButtonText.
-    enum ExitButton
-    {
-        EXIT_BUTTON_YES = 0,
-        EXIT_BUTTON_NO = 1,
-        EXIT_BUTTON_COUNT = 2
-    };
-
 private:
     // Quit at the next Update without waiting for an answer.
     bool m_Immediate = false;
-    // Whether the cursor was drawn before the dialog opened.
-    bool m_CursorDrawFlag = false;
-    CWinControl* m_ExitText = nullptr;
-    CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT] = {};
-    CWinControl* m_ButtonText[EXIT_BUTTON_COUNT] = {};
+    CWinControl* m_YesButton = nullptr;
+    CWinControl* m_NoButton = nullptr;
 
 private:
-    // Resumes the game and deletes the dialog.
-    void Close();
+    CWinControl* CreateAnswerButton(int index, float x, unsigned captionIDs);
+    // Closes the dialog and the window of the game.
+    void QuitGame();
 };
 
 // Tells the player as a mission message that the ship is lost.

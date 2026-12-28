@@ -10,14 +10,10 @@
 #include "Server/IServer.h"
 #include "Common/Fonts/FontString.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
-#include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
-#include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "Resources/StringIDs.h"
 
@@ -33,17 +29,11 @@ namespace
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
-CNNError::CNNError()
-{
-    PushClientTimingPause();
-}
-
 // Retail: 0x00472520
 CNNError::~CNNError()
 {
     Win3DSetKeyFocus(nullptr);
     HUDPopInputFocus(this);
-    PopClientTimingPause();
 }
 
 // Retail: 0x004725b0
@@ -51,12 +41,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 {
     MouseSetCursor("Arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER, "Frame",
-        ERROR_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateFrame("Frame", ERROR_FRAME_MESH, {0.0f, 0.0f, -1.7f});
 
     Vector textPosition = {0.0f, 0.0f, -1.0f};
     m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f, 0.1335f, NO_TEXT,
@@ -85,7 +70,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
+    PauseGame();
     Win3DSetKeyFocus(this);
     HUDPushInputFocus(this);
     RegisterEvent(USER_CANCEL);
@@ -98,16 +83,7 @@ void CNNError::Dismiss()
 {
     if (m_Parent != nullptr)
         m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, 0, 0);
-    NNModalResumeGame(m_CursorDrawFlag);
-    ReleaseMouse();
-    CWin3D::DeleteTree(this);
-}
-
-// Retail: 0x00488960
-void CNNError::Draw()
-{
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
+    ResumeAndDelete();
 }
 
 // Retail: 0x00472940
@@ -144,29 +120,14 @@ namespace
     // Shows text, or the string ids when text is null. Does nothing when an error box is open.
     void RaiseErrorDialog(wchar_t const* text, unsigned ids, CWin3D* parent)
     {
-        if (Win3DFindByClassName("NN_Error") != nullptr)
+        CNNError* const dialog = OpenDialog<CNNError>("NN_Error", parent, nullptr);
+        if (dialog == nullptr)
             return;
-        CWin3D* const created = WinFactoryCreate("NN_Error", "NN_Error", parent, nullptr);
-        if (created == nullptr)
-            return;
-        CNNError* const dialog = static_cast<CNNError*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->PlaceAtOffset(zero);
-        if (dialog->GetTitle() != nullptr)
-            dialog->GetTitle()->HideAndDeactivate();
-        if (dialog->GetText() != nullptr)
-        {
-            if (text != nullptr)
-                dialog->GetText()->SetText(text);
-            else
-                dialog->GetText()->SetTextIDs(ids);
-        }
-        dialog->CaptureMouse();
-    }
-
-    void RaiseWithIDs(unsigned ids, CWin3D* parent)
-    {
-        RaiseErrorDialog(nullptr, ids, parent);
+        dialog->GetTitle()->HideAndDeactivate();
+        if (text != nullptr)
+            dialog->GetText()->SetText(text);
+        else
+            dialog->GetText()->SetTextIDs(ids);
     }
 
     // Runs frames until the box is closed or the program ends.
@@ -204,7 +165,7 @@ namespace
 // Retail: 0x00473c00
 void CNNError::Open(unsigned ids, CWin3D* parent)
 {
-    RaiseWithIDs(ids, parent);
+    RaiseErrorDialog(nullptr, ids, parent);
 }
 
 // Retail: 0x00473ca0
@@ -216,7 +177,7 @@ CWin3D* CNNError::Find()
 // Retail: 0x00473cb0
 void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
-    RaiseWithIDs(ids, parent);
+    RaiseErrorDialog(nullptr, ids, parent);
     PumpUntilErrorDismissed(updateServer);
 }
 
@@ -233,19 +194,12 @@ bool CNNError::RunModalMessage(char const* message)
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;
 
-    CWin3D* const created = WinFactoryCreate("NN_Error", "NN_Error", nullptr, nullptr);
-    if (created != nullptr)
+    CNNError* const dialog = OpenDialog<CNNError>("NN_Error", nullptr, nullptr);
+    if (dialog != nullptr)
     {
-        CNNError* const dialog = static_cast<CNNError*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->PlaceAtOffset(zero);
-        if (dialog->GetTitle() != nullptr)
-            dialog->GetTitle()->ShowAndActivate();
         wchar_t wide[0x400] = {};
-        mbstowcs(wide, message, sizeof(wide) / sizeof(wide[0]) - 1);
-        if (dialog->GetText() != nullptr)
-            dialog->GetText()->SetText(wide);
-        dialog->CaptureMouse();
+        mbstowcs(wide, message, _countof(wide) - 1);
+        dialog->GetText()->SetText(wide);
     }
 
     int exitCode = 0;

@@ -5,7 +5,6 @@
 #include "NNExit.h"
 
 #include "Core/Globals.h"
-#include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
 #include "Decomp/TextBuffer.h"
 #include "GameFlow/NavBar.h"
@@ -15,13 +14,9 @@
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "Server/Pub.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"
-#include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "Resources/StringIDs.h"
 
-#include <stdio.h>
 #include <windows.h>
 
 namespace
@@ -32,14 +27,27 @@ namespace
     char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 } // namespace
 
-CNNExit::CNNExit()
-{
-}
-
 // Retail: 0x00471790
 CNNExit::~CNNExit()
 {
     HUDPopInputFocus(this);
+}
+
+CWinControl* CNNExit::CreateAnswerButton(int index, float x, unsigned captionIDs)
+{
+    char name[0x100];
+    FormatToBuffer(name, "ExitButtonBox%d", index);
+    Vector const boxPosition = {x, -0.075f, -1.0f};
+    Vector const boxExtents = {0.089f, 0.021f, 0.0f};
+    CWinControl* const button =
+        CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item", &boxPosition, &boxExtents,
+                                NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+
+    FormatToBuffer(name, "ExitButtonText%d", index);
+    Vector const captionPosition = {x, -0.071f, -1.0f};
+    CreateTextControl(name, "ButtonText", &captionPosition, nullptr, 0.27f, 0.03f, captionIDs,
+                      FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    return button;
 }
 
 // Retail: 0x00471810
@@ -57,50 +65,23 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector framePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "ExitFrame", EXIT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateFrame("ExitFrame", EXIT_FRAME_MESH, {0.0f, 0.0f, -1.0f});
 
-    Vector textFramePosition = {0.0f, 0.029999986f, -1.0f};
+    Vector textFramePosition = {0.0f, 0.03f, -1.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "ExitTextFrame", EXIT_TEXT_FRAME_MESH, &textFramePosition, nullptr, &zero, &zero);
 
-    Vector textPosition = {0.0f, 0.033999994f, -1.0f};
-    m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr, 0.36f, 0.03f,
-                                   NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    Vector textPosition = {0.0f, 0.034f, -1.0f};
+    CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr, 0.36f, 0.03f,
+                      IDS_EXIT_GAME_QUESTION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    float const ROW_STEP = 0.2f;
-    float const ROW_ORIGIN = 0.22999999f;
-    float const BOX_OFFSET = 0.13f;
-    float const CAPTION_OFFSET = 0.13000001f;
-    for (int index = 0; index < EXIT_BUTTON_COUNT; ++index)
-    {
-        float const row = (float)index * ROW_STEP - ROW_ORIGIN;
-        char name[0x100];
-
-        FormatToBuffer(name, "ExitButtonBox%d", index);
-        Vector boxPosition = {row + BOX_OFFSET, -0.075f, -1.0f};
-        Vector boxExtents = {0.089f, 0.021f, 0.0f};
-        m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                     &boxPosition, &boxExtents, NO_TOOL_TIP,
-                                                     NO_COMMAND, WIRE_EDGE_DEFAULT);
-
-        FormatToBuffer(name, "ExitButtonText%d", index);
-        Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
-        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
-                                                0.27f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    }
-
-    m_ExitText->SetTextIDs(IDS_EXIT_GAME_QUESTION);
-    m_ButtonText[EXIT_BUTTON_YES]->SetTextIDs(IDS_SERVER_SELECT_YES);
-    m_ButtonText[EXIT_BUTTON_NO]->SetTextIDs(IDS_SERVER_SELECT_NO);
+    m_YesButton = CreateAnswerButton(0, -0.1f, IDS_SERVER_SELECT_YES);
+    m_NoButton = CreateAnswerButton(1, 0.1f, IDS_SERVER_SELECT_NO);
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
+    PauseGame();
     HUDPushInputFocus(this);
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);
@@ -110,30 +91,25 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-void CNNExit::Close()
+void CNNExit::QuitGame()
 {
-    NNModalResumeGame(m_CursorDrawFlag);
-    ReleaseMouse();
-    CWin3D::DeleteTree(this);
+    ResumeAndDelete();
+    DestroyWindow(g_ClientGlobals.Window);
 }
 
 // Retail: 0x00471e00
 void CNNExit::Update()
 {
-    if (!m_Immediate)
-        return;
-    Close();
-    DestroyWindow(g_ClientGlobals.Window);
+    if (m_Immediate)
+        QuitGame();
 }
 
 // The player needs the cursor to answer, even where the game hides it.
 // Retail: 0x00471b60
 void CNNExit::Draw()
 {
-    if (!GetClientMouseCursorDrawFlag())
-        SetClientMouseCursorDrawFlag(true);
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
+    SetClientMouseCursorDrawFlag(true);
+    CModalDialog::Draw();
 }
 
 // Retail: 0x00471cb0
@@ -142,15 +118,10 @@ intptr_t CNNExit::OnControlNotify(WinControlNotify event, CWinControl* sender,
 {
     if (event != WIN_NOTIFY_CLICK)
         return 0;
-    if (sender == m_ButtonBox[EXIT_BUTTON_YES])
-    {
-        Close();
-        DestroyWindow(g_ClientGlobals.Window);
-    }
-    else if (sender == m_ButtonBox[EXIT_BUTTON_NO])
-    {
-        Close();
-    }
+    if (sender == m_YesButton)
+        QuitGame();
+    else if (sender == m_NoButton)
+        ResumeAndDelete();
     return 0;
 }
 
@@ -161,12 +132,11 @@ bool CNNExit::OnEvent(unsigned msgID)
     {
     case USER_CANCEL:
     case USER_NO:
-        Close();
+        ResumeAndDelete();
         return true;
     case USER_ENTER:
     case USER_YES:
-        Close();
-        DestroyWindow(g_ClientGlobals.Window);
+        QuitGame();
         return true;
     default:
         return false;
@@ -185,14 +155,7 @@ void NNExitPostShipLostMessage()
 // Retail: 0x00471f30
 void NNExitOpen(bool immediate)
 {
-    if (Win3DFindByClassName("NN_Exit") != nullptr)
-        return;
-    CWin3D* const created = WinFactoryCreate("NN_Exit", "NN_Exit", nullptr, nullptr);
-    if (created == nullptr)
-        return;
-    CNNExit* const exit = static_cast<CNNExit*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    exit->PlaceAtOffset(zero);
-    exit->SetImmediate(immediate);
-    exit->CaptureMouse();
+    CNNExit* const exit = OpenDialog<CNNExit>("NN_Exit", nullptr, nullptr);
+    if (exit != nullptr)
+        exit->SetImmediate(immediate);
 }

@@ -13,9 +13,6 @@
 #include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/RichTextEditWin.h"
-#include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"
-#include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "NeuroNet/TextStyles.h"
 #include "Interface/Controls/NNButtonControl.h"
@@ -37,18 +34,6 @@ namespace
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
 
-CNNPrompt::CNNPrompt()
-    : m_Result(nullptr)
-    , m_EditText(nullptr)
-    , m_Mode(PROMPT_MODE_TEXT_ENTRY)
-    , m_PromptText(nullptr)
-    , m_PromptEdit(nullptr)
-    , m_PromptExit(nullptr)
-    , m_PromptNo(nullptr)
-    , m_PromptYes(nullptr)
-{
-}
-
 // Retail: 0x00472a20
 CNNPrompt::~CNNPrompt()
 {
@@ -66,11 +51,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     NNPromptPayload const* const payload = static_cast<NNPromptPayload const*>(data);
     m_Mode = payload->Mode;
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector framePosition = {0.0f, 0.0f, -1.7f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "PromptFrame", PROMPT_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateFrame("PromptFrame", PROMPT_FRAME_MESH, {0.0f, 0.0f, -1.7f});
 
     Vector textOffset = {-0.35f, 0.12f, -1.0f};
     m_PromptText = CreateRichTextWin("PromptText", 0.7f, 0.15f, &textOffset,
@@ -79,8 +60,6 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
         m_PromptEdit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate("PromptEdit", "RichTextEditWin", this, nullptr));
-    else
-        m_PromptEdit = nullptr;
 
     if (m_PromptEdit != nullptr)
     {
@@ -95,16 +74,8 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->GetFixedStyle().Append(CStyleNode(TEXT_STYLE_BODY));
 
         m_PromptEdit->GetPrefix().Clear();
-
-        {
-            CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            m_PromptEdit->GetPrefix().Append(justify);
-        }
-
-        {
-            CTextPtrNode const space(PROMPT_EDIT_SEED, -1);
-            m_PromptEdit->GetPrefix().Append(space);
-        }
+        m_PromptEdit->GetPrefix().Append(CJustifyNode(TEXT_JUSTIFY_CENTER));
+        m_PromptEdit->GetPrefix().Append(CTextPtrNode(PROMPT_EDIT_SEED, -1));
 
         m_PromptEdit->RebuildDisplay();
         m_PromptEdit->Activate();
@@ -162,19 +133,12 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-// Retail: 0x00488960
-void CNNPrompt::Draw()
-{
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
-}
-
 void CNNPrompt::CopyEditText()
 {
     if (m_PromptEdit == nullptr || m_EditText == nullptr)
         return;
     wchar_t buffer[0x400];
-    m_PromptEdit->GetText(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
+    m_PromptEdit->GetText(buffer, (int)_countof(buffer));
     m_EditText->assign(buffer, wcslen(buffer));
 }
 
@@ -286,13 +250,12 @@ namespace
         CWin3D* found = Win3DFindByClassName("NN_Prompt");
         if (found == nullptr)
             found = WinFactoryCreate("NN_Prompt", "NN_Prompt", nullptr, payload);
-        return static_cast<CNNPrompt*>(found);
-    }
-
-    void CentrePrompt(CNNPrompt* dialog)
-    {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->PlaceAtOffset(zero);
+        if (found == nullptr)
+            return nullptr;
+        CNNPrompt* const dialog = static_cast<CNNPrompt*>(found);
+        dialog->PlaceAtOffset({0.0f, 0.0f, 0.0f});
+        dialog->CaptureMouse();
+        return dialog;
     }
 
     // Runs frames until the prompt is closed. False when the program ends.
@@ -330,14 +293,12 @@ bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer
     PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
-        CentrePrompt(dialog);
         dialog->SetPromptIDs(ids, TEXT_STYLE_PROMPT_ENTRY);
         wchar_t const* const seed = text->c_str();
         if (dialog->GetPromptEdit() != nullptr)
             dialog->GetPromptEdit()->SetText(seed, nullptr);
         dialog->SetEditText(text);
         dialog->SetResult(&result);
-        dialog->CaptureMouse();
     }
 
     if (!PumpWhilePromptUp(updateServer))
@@ -354,10 +315,8 @@ bool CNNPrompt::RunYesNo(unsigned ids, unsigned short styleID, bool updateServer
     PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
-        CentrePrompt(dialog);
         dialog->SetPromptIDs(ids, styleID);
         dialog->SetResult(&result);
-        dialog->CaptureMouse();
     }
 
     if (!PumpWhilePromptUp(updateServer))
@@ -375,12 +334,10 @@ bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
     PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
-        CentrePrompt(dialog);
         dialog->SetPromptRdl(text, styleID);
         dialog->SetResult(&result);
         dialog->SetButtonRdl(PROMPT_BUTTON_YES, yesCaption);
         dialog->SetButtonRdl(PROMPT_BUTTON_NO, noCaption);
-        dialog->CaptureMouse();
     }
 
     if (!PumpWhilePromptUp(updateServer))

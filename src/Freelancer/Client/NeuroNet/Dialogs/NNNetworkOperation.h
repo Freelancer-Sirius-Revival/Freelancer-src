@@ -5,20 +5,16 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
-
-#include <stddef.h>
+#include "ModalDialog.h"
 
 class CNNTextControl;
 
-class CNNNetworkOperation : public CWinControl, public CEventHandler
+class CNNNetworkOperation : public CModalDialog, public CEventHandler
 {
 public:
-    CNNNetworkOperation();
     ~CNNNetworkOperation() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    void Draw() override;
     bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
 
     bool OnEvent(unsigned msgID) override;
@@ -27,13 +23,8 @@ public:
 
 private:
     Win3DModalScope m_ModalScope;
-    // Whether the cursor was drawn before the notice opened.
-    bool m_CursorDrawFlag = false;
+    CClientTimingPause m_TimingPause;
     CNNTextControl* m_WaitText = nullptr;
-
-    // Resumes the game and deletes the notice.
-public:
-    void Close();
 };
 
 // Shows the string ids. Does nothing when a notice is already open.

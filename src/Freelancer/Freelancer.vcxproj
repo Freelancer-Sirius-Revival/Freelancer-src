@@ -118,6 +118,7 @@
     <ClInclude Include="Client\NeuroNet\NNPlayerInfo.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNOfferDialog.h" />
     <ClInclude Include="Client\NeuroNet\NNPause.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\ModalDialog.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h" />
     <ClInclude Include="Client\NeuroNet\NNLoadSave.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNNetworkOperation.h" />
@@ -380,6 +381,7 @@
     <ClCompile Include="Client\NeuroNet\NNPlayerInfo.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNOfferDialog.cpp" />
     <ClCompile Include="Client\NeuroNet\NNPause.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\ModalDialog.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp" />
     <ClCompile Include="Client\NeuroNet\NNLoadSave.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNNetworkOperation.cpp" />

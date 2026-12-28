@@ -6,13 +6,11 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
+#include "ModalDialog.h"
 #include "Common/RenderDisplayList.h"
 
-#include <stddef.h>
 #include <string>
 
-class RenderDisplayList;
 class CRichTextEditWin;
 class CRichTextWin;
 class CRichTextWireButtonControl;
@@ -40,14 +38,12 @@ struct NNPromptPayload
     PromptMode Mode;
 };
 
-class CNNPrompt : public CWinControl, public CEventHandler
+class CNNPrompt : public CModalDialog, public CEventHandler
 {
 public:
-    CNNPrompt();
     ~CNNPrompt() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -86,14 +82,14 @@ public:
 
 private:
     Win3DModalScope m_ModalScope;
-    PromptAnswer* m_Result;
-    std::wstring* m_EditText;
-    PromptMode m_Mode;
-    CRichTextWin* m_PromptText;
-    CRichTextEditWin* m_PromptEdit;
-    CWinControl* m_PromptExit;
-    CRichTextWireButtonControl* m_PromptNo;
-    CRichTextWireButtonControl* m_PromptYes;
+    PromptAnswer* m_Result = nullptr;
+    std::wstring* m_EditText = nullptr;
+    PromptMode m_Mode = PROMPT_MODE_TEXT_ENTRY;
+    CRichTextWin* m_PromptText = nullptr;
+    CRichTextEditWin* m_PromptEdit = nullptr;
+    CWinControl* m_PromptExit = nullptr;
+    CRichTextWireButtonControl* m_PromptNo = nullptr;
+    CRichTextWireButtonControl* m_PromptYes = nullptr;
 
 private:
     // Copies the edit field to the string of the caller.

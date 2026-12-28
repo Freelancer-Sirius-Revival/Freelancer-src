@@ -21,8 +21,6 @@
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Space/PlayerBehavior.h"
-#include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
 #include "Common/CmnMisc.h"
@@ -128,21 +126,13 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    Vector const planePosition = {0.0f, 0.0f, -1.0f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
-
-    Vector const framePosition = {0.0f, 0.009f, -1.0f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateFrame("Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
+    CreateFrame("PauseFrame", PAUSE_FRAME_MESH, {0.0f, 0.009f, -1.0f});
 
     Vector const titlePosition = {0.0f, 0.22f, -1.0f};
-    m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
-                                NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
+                      SinglePlayer() ? IDS_GAME_PAUSED : IDS_GAME_MENU, FONT_ALIGN_CENTER,
+                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     std::vector<PauseAction> const actions = ChooseButtonActions();
     int const count = (int)actions.size();
@@ -189,11 +179,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         m_Buttons.push_back(button);
     }
 
-    m_Title->SetTextIDs(SinglePlayer() ? IDS_GAME_PAUSED : IDS_GAME_MENU);
-
     DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
+    PauseGame();
     HUDPushInputFocus(this);
     RegisterEvent(USER_ENTER);
     RegisterEvent(USER_CANCEL);
@@ -208,16 +196,8 @@ void CNNPause::Update()
     CWinControl::Update();
     if (!GetClientMouseCursorDrawFlag())
         SetClientMouseCursorDrawFlag(true);
-    if (!m_ClosePending)
-        return;
-    CWin3D::DeleteTree(this);
-}
-
-// Retail: 0x00488960
-void CNNPause::Draw()
-{
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
+    if (m_ClosePending)
+        CWin3D::DeleteTree(this);
 }
 
 // Retail: 0x004a70a0
@@ -228,8 +208,7 @@ bool CNNPause::ProcessMessage(unsigned msg, unsigned value, unsigned /*extra*/)
         if (m_AskedAction == PAUSE_ACTION_LEAVE_SERVER)
             MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, false);
-        NNModalResumeGame(m_CursorDrawFlag);
-        ReleaseMouse();
+        ResumeGame();
         m_ClosePending = true;
     }
     return false;
@@ -262,14 +241,6 @@ bool CNNPause::OnEvent(unsigned msgID)
         return true;
     }
     return false;
-}
-
-// Retail: 0x004a7560
-void CNNPause::ResumeAndDelete()
-{
-    NNModalResumeGame(m_CursorDrawFlag);
-    ReleaseMouse();
-    CWin3D::DeleteTree(this);
 }
 
 // Retail: 0x004a7210
@@ -334,13 +305,5 @@ void NNPauseOpen()
     }
     if (!s_PauseMenuInSpaceMultiplayer && !SinglePlayer() && GetClientLocationCurrentBase() == NO_BASE_ID)
         return;
-    if (Win3DFindByClassName("NN_Pause") != nullptr)
-        return;
-    CWin3D* const created = WinFactoryCreate("NN_Pause", "NN_Pause", nullptr, nullptr);
-    if (created == nullptr)
-        return;
-    CNNPause* const pause = static_cast<CNNPause*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    pause->PlaceAtOffset(zero);
-    pause->CaptureMouse();
+    OpenDialog<CNNPause>("NN_Pause", nullptr, nullptr);
 }
