@@ -115,6 +115,8 @@ struct CGateTunnel
     void EmitLayer(float t0, float t1, GateTunnelLayer const* layer, int layerIndex);
     void RebuildPath(int shift);
     void RebuildColorOffsets(int shift);
+    // New values for all curves.
+    void RebuildCurves();
 
 private:
     IDString m_ID;                  // nickname

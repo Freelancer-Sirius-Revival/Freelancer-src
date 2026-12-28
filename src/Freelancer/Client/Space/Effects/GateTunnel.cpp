@@ -39,6 +39,8 @@ namespace
     int const SCROLL_PAD = 1;
     // How many values are kept when a curve goes on. This many are needed.
     int const SCROLL_SHIFT = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
+    // With fewer control points the ship would not move back and leave the path.
+    int const MIN_SPLINE_CONTROL_POINTS = SCROLL_SHIFT + 1;
     // The tunnel starts straight and in the middle.
     int const PATH_ZEROED_HEAD = 3;
     double const PATH_Z_START = 5.0;
@@ -277,11 +279,7 @@ void CGateTunnel::EnterIdleState()
 void CGateTunnel::EnterJumpOutState()
 {
     m_SpeedClock = 0.0f;
-    RebuildPath(0);
-    m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
-    RebuildColorOffsets(0);
-    m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
+    RebuildCurves();
 
     m_Light = new CGameLight;
 
@@ -402,6 +400,15 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetR.Randomize(m_NumSplineControlPoints, m_MinRGB.x, m_MaxRGB.x, 0, 0);
     m_ColorOffsetG.Randomize(m_NumSplineControlPoints, m_MinRGB.y, m_MaxRGB.y, 0, 0);
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
+}
+
+void CGateTunnel::RebuildCurves()
+{
+    RebuildPath(0);
+    m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
+    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
+    RebuildColorOffsets(0);
+    m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
 }
 
 Vector CGateTunnel::PointOnPath(float t) const
@@ -663,7 +670,16 @@ void CGateTunnel::ReadTunnelSection(INIReader& reader)
             m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f;
         }
         else if (reader.IsValue("num_spline_control_points"))
+        {
             m_NumSplineControlPoints = (int)reader.GetValueFloat(0);
+            if (m_NumSplineControlPoints < MIN_SPLINE_CONTROL_POINTS)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: num_spline_control_points of a gate tunnel is below %d\n",
+                      __FILE__, __LINE__, MIN_SPLINE_CONTROL_POINTS);
+                m_NumSplineControlPoints = MIN_SPLINE_CONTROL_POINTS;
+            }
+        }
         else if (reader.IsValue("x_range"))
             m_XRange = reader.GetValueFloat(0);
         else if (reader.IsValue("y_range"))
@@ -696,14 +712,7 @@ void CGateTunnel::ReadTunnelSection(INIReader& reader)
             m_MaxRGB = ReadByteColor(reader);
     }
 
-    if (m_NumSplineControlPoints > 0)
-    {
-        RebuildPath(0);
-        m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-        m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
-        RebuildColorOffsets(0);
-        m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
-    }
+    RebuildCurves();
 }
 
 void CGateTunnel::ReadLayerSection(INIReader& reader)
