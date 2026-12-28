@@ -179,6 +179,11 @@ docs](#fixes), the comment gives the ID or heading of the entry.
   (`IObjRW const* const target`), and a getter that changes nothing is a `const` method. `const`
   stays away where the object is changed or deleted, also through a pointer inside it:
   `PhySys::SetMass(CObject* object, float mass)`.
+- A text of unknown length is a `std::string` or `std::wstring`. A fixed array stays in packet and file records, for calls to
+  Windows, and for short texts such as the name of a control. The unbounded functions (`sprintf`, `strcpy`, `strcat`, `wcscpy`,
+  `wcscat`, `vsprintf`) are not used.
+- A member that no constructor sets has its initial value in the class: `SessionID Session = NO_SESSION_ID;`. Large arrays that
+  are always filled before they are read stay without one, and a comment says so.
 - `new` and `delete` replace raw allocation calls where type and count are known. Change an
   allocation and all its releases together, and keep the order of construction and destruction.
 - Use `std::unique_ptr` only where the code does not already show who deletes an object: a member or
@@ -265,6 +270,7 @@ execution stays. A long list of similar lines, such as an ini reader, stays in o
 | Set an identity matrix or transform | `MatrixSetIdentity`, `TransformSetIdentity` |
 | Set a vector or matrix from constants | one braced assignment: `pos = {0.0f, 0.0f, 0.0f};` |
 | Read a text that can be null | `TextOrEmpty` |
+| Write a text into a fixed array | `CopyToBuffer`, `AppendToBuffer`, `FormatToBuffer` (`src/include/Decomp/TextBuffer.h`). They cut a text that is too long |
 | Show, hide, enable or disable a control | `Show`, `Hide`, `Enable`, `Disable` of `CWinControl` |
 | Create a control | the short factories of `CWinControl`, with named flags and defaults (`WIRE_FLAGS_NONE`, `NO_TOOL_TIP`) |
 | Name an ID in a log message | `FormatLogID` or `IDString::GetLogString`, with `__FILE__` and `__LINE__` of the call |

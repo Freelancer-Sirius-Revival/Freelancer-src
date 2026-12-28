@@ -38,6 +38,7 @@
 #include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 
 #include <list>
 #include <math.h>
@@ -80,8 +81,9 @@ namespace
     // See LoadNews.
     constexpr int SORT_PASS_COUNT = 4;
     constexpr float SINGLE_LINE_HEADLINE_DROP = 0.016f;
-    constexpr int TICKER_BUFFER_CHARS = 0x400;
-    constexpr int TICKER_MIN_CHARS = 128;  // the items are repeated up to this length
+    constexpr int TICKER_ENTRY_CHARS = 0x100;
+    constexpr std::size_t TICKER_MAX_CHARS = 0x400;
+    constexpr std::size_t TICKER_MIN_CHARS = 128;  // the items are repeated up to this length
     constexpr float TICKER_WIDTH_FRACTION = 0.73125f;
     constexpr double TICKER_PIXELS_PER_SECOND = 50.0;
 
@@ -217,14 +219,14 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         NewsRow& controls = m_Rows[row];
         Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
-        sprintf(name, "NewsHeadlineIcon%d", row);
+        FormatToBuffer(name, "NewsHeadlineIcon%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             controls.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
-        sprintf(name, "NewsHeadlineIconFrame%d", row);
+        FormatToBuffer(name, "NewsHeadlineIconFrame%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
@@ -232,7 +234,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                                         &position, &half, IDS_TIP_SELECT_NEWS_STORY,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "NewsHeadlineBox%d", row);
+        FormatToBuffer(name, "NewsHeadlineBox%d", row);
         {
             Vector const position = rowPos + Vector{0.19f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
@@ -240,7 +242,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                 WIRE_FLAGS_NONE, name, nullptr, &position, &half, IDS_TIP_SELECT_NEWS_STORY,
                 NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "NewsHeadlineHeadline%d", row);
+        FormatToBuffer(name, "NewsHeadlineHeadline%d", row);
         controls.HeadlinePosition = rowPos + Vector{-0.045f, 0.036f, 0.0f};
         controls.Headline = CreateTextControl(
             name, "NewsMission", &controls.HeadlinePosition, nullptr, 0.475f, 0.03f, NO_TEXT,
@@ -266,7 +268,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                           "NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr,
                                           &half, &zero);
     }
-    sprintf(name, "NewsStoryHeadline");
+    CopyToBuffer(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
         m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f,
@@ -432,75 +434,60 @@ void CNNNews::ShowSelected()
     m_StoryIcon->SetToolTipIDs(ids);
 }
 
+// An entry that does not fit is left out.
+void CNNNews::AddTickerEntry(std::wstring const& entry)
+{
+    std::wstring const text = entry + L" --- ";
+    if (m_TickerText.length() + text.length() < TICKER_MAX_CHARS)
+        m_TickerText += text;
+}
+
+void CNNNews::AddTickerPrice(TradeGoodID goodID, int price)
+{
+    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    if (price <= 0 || good->IDsName == 0)
+        return;
+
+    wchar_t name[TICKER_ENTRY_CHARS];
+    if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, name, TICKER_ENTRY_CHARS) == 0)
+    {
+        IDString goodName;
+        goodName.ID = (unsigned)good->ID;
+        g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName, goodName.GetLogString());
+    }
+    std::wstring entry = name;
+    for (wchar_t& character : entry)
+        character = (wchar_t)towupper(character);
+    AddTickerEntry(entry + L" " + std::to_wstring(price));
+}
+
 // Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
-    wchar_t tickerBuffer[TICKER_BUFFER_CHARS];
-    wchar_t part[0x100];
-    wchar_t space[0x100];
-    wchar_t separator[0x100];
-    wchar_t number[0x100];
-    tickerBuffer[0] = L'\0';
-    int total = 0;
-
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_COMMODITY);
 
+    m_TickerText.clear();
     do
     {
         for (NewsBroadcastProperties const& item : m_News)
         {
             if (!item.Breaking)
                 continue;
-            item.Headline.Sprintf(part, (int)(sizeof(part) / sizeof(part[0])));
-            wcscpy(space, L" --- ");
-            int const length = (int)wcslen(space) + (int)wcslen(part) + total;
-            if (length >= TICKER_BUFFER_CHARS)
-                continue;
-            wcscat(tickerBuffer, part);
-            wcscat(tickerBuffer, space);
-            total = length;
+            wchar_t headline[TICKER_ENTRY_CHARS];
+            item.Headline.Sprintf(headline, TICKER_ENTRY_CHARS);
+            AddTickerEntry(headline);
         }
 
-        for (ClientMarketGood const* const entry : goods)
+        for (ClientMarketGood const* const good : goods)
         {
-            int const type = (int)entry->Info.Type;
-            if (type != TRANSACTION_SALE_ONLY && type != TRANSACTION_BUY_AND_SELL)
-                continue;
-            TradeGoodID const goodID = entry->Info.GoodID;
-            int const price = (int)floor(ClientMarketGetPrice(market, goodID));
-            CGoodInfo const* const good = GoodList::FindByID(goodID);
-            if (price <= 0)
-                continue;
-            if (good->IDsName == 0)
-                continue;
-            if (GetIDsStringWWithRawFallback((unsigned)good->IDsName, part,
-                                             (int)(sizeof(part) / sizeof(part[0]))) == 0)
-            {
-                IDString goodName; // the good's nickname id
-                goodName.ID = (unsigned)good->ID;
-                g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName,
-                      goodName.GetLogString());
-            }
-            for (size_t charValue = 0; charValue < wcslen(part); ++charValue)
-                part[charValue] = (wchar_t)towupper(part[charValue]);
-            wcscpy(space, L" ");
-            _itow(price, number, 10);
-            wcscpy(separator, L" --- ");
-            int const length = (int)wcslen(separator) + (int)wcslen(number) +
-                               (int)wcslen(space) + (int)wcslen(part) + total;
-            if (length >= TICKER_BUFFER_CHARS)
-                continue;
-            wcscat(tickerBuffer, part);
-            wcscat(tickerBuffer, space);
-            wcscat(tickerBuffer, number);
-            wcscat(tickerBuffer, separator);
-            total = length;
+            TransactionType const type = good->Info.Type;
+            if (type == TRANSACTION_SALE_ONLY || type == TRANSACTION_BUY_AND_SELL)
+                AddTickerPrice(good->Info.GoodID, (int)floor(ClientMarketGetPrice(market, good->Info.GoodID)));
         }
-    } while (total != 0 && total < TICKER_MIN_CHARS);
+    } while (!m_TickerText.empty() && m_TickerText.length() < TICKER_MIN_CHARS);
 
-    m_TickerText = tickerBuffer;
     m_TickerWidths.assign(m_TickerText.length(), 0);
     int const width =
         FindMenuFontImp(s_NewsTickerStyle)

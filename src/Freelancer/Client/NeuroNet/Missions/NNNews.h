@@ -87,6 +87,8 @@ private:
     // Joins the breaking headlines and the prices of the commodities, repeated until the text has
     // TICKER_MIN_CHARS characters.
     void BuildTicker();
+    void AddTickerEntry(std::wstring const& entry);
+    void AddTickerPrice(TradeGoodID goodID, int price);
     // start is a character, offset the pixels of it that are already out of view.
     void TickerShow(int start, float offset);
     void RevealSelected();
