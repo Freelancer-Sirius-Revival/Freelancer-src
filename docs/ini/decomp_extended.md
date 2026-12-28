@@ -844,7 +844,7 @@ Declared in [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.
 
 ## `[NpcSpawn]`
 
-Declared in [SpaceSupport.cpp](../../src/Game/Content/SpaceSupport/SpaceSupport.cpp), [SpawnPlacement.cpp](../../src/Game/Content/SpaceSupport/SpawnPlacement.cpp).
+Declared in [SpacePop.cpp](../../src/Game/Content/SpaceSupport/SpacePop.cpp), [SpawnPlacement.cpp](../../src/Game/Content/SpaceSupport/SpawnPlacement.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -972,15 +972,15 @@ Declared in [NNRepair.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNRepair
 
 ## `[Reputation]`
 
-Declared in [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp), [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [FactionFeelings.cpp](../../src/Game/Content/NPCs/FactionFeelings.cpp), [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
+Declared in [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp), [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.cpp), [FactionFeelings.cpp](../../src/Game/Content/NPCs/FactionFeelings.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `story_factions` | text | fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp | - | names separated by commas, up to 511 characters | client and server | Faction nicknames hidden on the reputation screen and excluded from player affiliations. |
 | `affiliation_join_feeling` | float | 0.9 | feeling (-1 to 1) | -1 to 1 | client and server | Feeling towards a faction (not a story faction) above which it becomes the player's affiliation, once the player's feeling towards the current one is 0.65 or less. Keep it above 0.65. |
+| `depot_destroyed_change` | float | -0.1 | reputation | -2 to 2 | server | Reputation change with the owner (and its friends) when a player destroys a cargo pod of a destroyable depot. |
 | `friendly_threshold` | float | 0.2 | reputation | -1 to 1 | server | Reputation at or above which one faction counts as friendly to another: job board offers, encounter factions, random encounter and trade lane attack hostility. |
 | `hostile_threshold` | float | -0.2 | reputation | -1 to 1 | server | Reputation at or below which one faction counts as hostile to another for the same choices (between it and friendly_threshold: neutral); keep it below friendly_threshold. |
-| `depot_destroyed_change` | float | -0.1 | reputation | -2 to 2 | server | Reputation change with the owner (and its friends) when a player destroys a cargo pod of a destroyable depot. |
 | `max_reputation` | double | 0.9 | reputation | 0 to 1 | server | Cap the resulting faction reputation from kills, damage, bribes, mission rewards and empathy at plus or minus this value. Direct assignments bypass the limit. |
 
 ## `[Saves]`
