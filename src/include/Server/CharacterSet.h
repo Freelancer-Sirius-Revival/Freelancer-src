@@ -70,16 +70,8 @@ struct CharacterSet::CharacterInfo
           NumMissionFailures(0), HullStatus(0.0f), SystemID(NO_SYSTEM_ID), BaseID(NO_BASE_ID), LocationID(NO_ROOM_ID),
           VoiceID(NO_VOICE_ID), Rank(0)
     {
-        ComCostume.PartIDs[COSTUME_HEAD] = 0;
-        ComCostume.PartIDs[COSTUME_BODY] = 0;
-        ComCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-        ComCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        ComCostume.AccessoryCount = 0;
-        BaseCostume.PartIDs[COSTUME_HEAD] = 0;
-        BaseCostume.PartIDs[COSTUME_BODY] = 0;
-        BaseCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-        BaseCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        BaseCostume.AccessoryCount = 0;
+        ComCostume.Clear();
+        BaseCostume.Clear();
     }
 };
 

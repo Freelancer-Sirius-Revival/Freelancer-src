@@ -302,11 +302,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     }
     else
     {
-        Body.PartIDs[COSTUME_HEAD] = 0;
-        Body.PartIDs[COSTUME_BODY] = 0;
-        Body.PartIDs[COSTUME_LEFT_HAND] = 0;
-        Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        Body.AccessoryCount = 0;
+        Body.Clear();
     }
     stream.Get(CaptionIDs);
     const signed char textCount = stream.Read<signed char>();

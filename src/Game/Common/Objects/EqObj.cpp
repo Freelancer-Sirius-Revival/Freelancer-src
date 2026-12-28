@@ -64,11 +64,7 @@ CEqObj::CEqObj(Class objectClass)
 {
     m_EquipManager.Init(this);
     m_VibeID = NO_VIBE_ID;
-    m_SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    m_SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    m_SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    m_SpaceCostume.AccessoryCount = 0;
+    m_SpaceCostume.Clear();
     VoiceID = NO_VOICE_ID;
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);

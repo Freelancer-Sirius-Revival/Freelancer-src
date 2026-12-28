@@ -301,13 +301,8 @@ PlayerData::PlayerData()
       LastBaseID(NO_BASE_ID), Account(nullptr), SavedCharacters(), CreatedShipID(NO_OBJECT_ID), LongEquipmentListPending(false),
       CharID(0), ExitedBaseID(NO_BASE_ID)
 {
-    for (int part = 0; part < COSTUME_PART_COUNT; ++part)
-    {
-        ComCostume.PartIDs[part] = 0;
-        BaseCostume.PartIDs[part] = 0;
-    }
-    ComCostume.AccessoryCount = 0;
-    BaseCostume.AccessoryCount = 0;
+    ComCostume.Clear();
+    BaseCostume.Clear();
     Voice[0] = '\0';
     for (int accessory = 0; accessory < (int)COSTUME_ACCESSORY_CAPACITY; ++accessory)
     {
