@@ -9,17 +9,15 @@
 CDPMsgList::CDPMsgList()
 {
     InitializeCriticalSection(&m_Cs);
-    m_EmptyEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    m_WakeEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
 }
-
-// A copy would share the lock and the event with the original.
 
 // The messages still in the list are not freed.
 // Retail: 0x065c4240
 CDPMsgList::~CDPMsgList()
 {
     DeleteCriticalSection(&m_Cs);
-    CloseHandle(m_EmptyEvent);
+    CloseHandle(m_WakeEvent);
 }
 
 // Retail: 0x065c4300
@@ -37,13 +35,13 @@ void CDPMsgList::Unlock()
 // Retail: 0x065c45a0
 void CDPMsgList::WaitForMsg(unsigned long timeoutMs)
 {
-    WaitForSingleObject(m_EmptyEvent, timeoutMs);
+    WaitForSingleObject(m_WakeEvent, timeoutMs);
 }
 
 // Retail: 0x065c45c0
-void CDPMsgList::SetEmptyEvent()
+void CDPMsgList::Wake()
 {
-    SetEvent(m_EmptyEvent);
+    SetEvent(m_WakeEvent);
 }
 
 // Retail: 0x065c4320
@@ -51,7 +49,7 @@ void CDPMsgList::Add(CDPMessage* message)
 {
     EnterCriticalSection(&m_Cs);
     if (m_Messages.empty())
-        SetEvent(m_EmptyEvent);
+        SetEvent(m_WakeEvent);
     m_Messages.push_back(message);
     LeaveCriticalSection(&m_Cs);
 }
@@ -66,7 +64,7 @@ CDPMessage* CDPMsgList::GetNextMsg()
         result = m_Messages.front();
         m_Messages.pop_front();
         if (m_Messages.empty())
-            ResetEvent(m_EmptyEvent);
+            ResetEvent(m_WakeEvent);
     }
     LeaveCriticalSection(&m_Cs);
     return result;
@@ -94,7 +92,7 @@ void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
         if ((*it)->SenderID == id)
         {
             if (dest.m_Messages.empty())
-                SetEvent(dest.m_EmptyEvent);
+                SetEvent(dest.m_WakeEvent);
             dest.m_Messages.push_back(*it);
             it = m_Messages.erase(it);
         }
@@ -117,11 +115,11 @@ void CDPMsgList::MoveList(CDPMsgList& other)
     {
         CDPMessage* message = *it;
         if (m_Messages.empty())
-            SetEvent(m_EmptyEvent);
+            SetEvent(m_WakeEvent);
         m_Messages.push_back(message);
     }
     other.m_Messages.clear();
-    ResetEvent(other.m_EmptyEvent);
+    ResetEvent(other.m_WakeEvent);
     LeaveCriticalSection(&m_Cs);
     LeaveCriticalSection(&other.m_Cs);
 }

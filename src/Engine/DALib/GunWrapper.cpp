@@ -102,12 +102,11 @@ void CGunWrapper::Update()
         return;
     IGunConnection::ConnectStatus current = IGunConnection::STATUS_NONE;
     m_Connection->GetStatus(&current);
-    const int currentValue = (int)current;
-    if (currentValue != IGunConnection::STATUS_FAILED && m_Status == current)
+    if (current != IGunConnection::STATUS_FAILED && m_Status == current)
         return;
     m_Status = current;
 
-    if (currentValue == IGunConnection::STATUS_CONNECTED)
+    if (current == IGunConnection::STATUS_CONNECTED)
     {
         if (m_Host == nullptr)
             m_Connection->QueryInterface(IID_GUN_HOST, (void**)(&m_Host));
@@ -115,14 +114,14 @@ void CGunWrapper::Update()
             m_Connection->QueryInterface(IID_GUN_BROWSER, (void**)(&m_Browser));
         return;
     }
-    if (currentValue < IGunConnection::STATUS_CONNECTED || currentValue > IGunConnection::STATUS_FAILED)
+    if (current < IGunConnection::STATUS_CONNECTED || current > IGunConnection::STATUS_FAILED)
         return;
     if (timeGetTime() <= m_RetryTime)
         return;
 
     m_Connection->Connect(m_ServerName.c_str(), (unsigned short)m_Port);
     m_Connection->GetStatus(&current);
-    if ((int)current == IGunConnection::STATUS_FAILED)
+    if (current == IGunConnection::STATUS_FAILED)
         m_RetryTime = timeGetTime() + RECONNECT_DELAY_MS;
     else
         m_RetryTime = 0;
