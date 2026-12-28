@@ -50,6 +50,18 @@ namespace
     constexpr float WAYPOINT_SCALE_PER_METRE = 0.0005f;
     constexpr float WAYPOINT_MAX_SCALE = 99.0f;
 
+    // Once for each object: it is read each time that its system is loaded.
+    void ReportUnknownStar(WorldObjectID solarID, INIReader& reader)
+    {
+        static std::set<WorldObjectID> s_Reported;
+        if (!s_Reported.insert(solarID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Object] %s names star %s, which stararch.ini does not have; "
+                "the star is invisible\n",
+                __FILE__, __LINE__, reader.GetFileName(), FormatLogID((unsigned int)solarID, true),
+                reader.GetValueString());
+    }
 } // namespace
 
 // Retail: 0x005475b0
@@ -290,14 +302,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             char path[MAX_PATH];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
             if (StarSphere->Load(path, reader.GetValueString()) != STAR_LOADED)
-            {
-                WorldObjectID const solarID = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetID();
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s: [Object] %s names star %s, which stararch.ini does not "
-                        "have; the star is invisible\n",
-                        __FILE__, __LINE__, reader.GetFileName(),
-                        FormatLogID((unsigned int)solarID, true), reader.GetValueString());
-            }
+                ReportUnknownStar(ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetID(), reader);
         }
         // burn_color and dock_script have no effect.
     }

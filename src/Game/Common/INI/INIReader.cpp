@@ -535,11 +535,7 @@ int INIReader::GetLineNum() const
 {
     // A BINI file has no lines.
     if (m_BiniFlag)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-              "INI_Reader behavior here differs from traditional behavior.");
         return 0;
-    }
     return m_Text.LineNum;
 }
 

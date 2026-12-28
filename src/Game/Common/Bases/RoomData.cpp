@@ -834,8 +834,9 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         else if (reader->IsValue("behavior"))
         {
             behaviorName = reader->GetValueString();
+            std::string text = behaviorName;
             button.Behavior = (int)SelectOptionFromString(
-                behaviorName.data(), EXIT_DOOR_BEHAVIORS,
+                text.data(), EXIT_DOOR_BEHAVIORS,
                 (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
         }
         else if (reader->IsValue("zoom_in"))
@@ -866,7 +867,13 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         }
     }
 
-    if (button.Behavior == NO_HOTSPOT_BEHAVIOR)
+    if (button.Behavior == NO_HOTSPOT_BEHAVIOR && behaviorName.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Hotspot] %s has no behavior; the button is missing\n",
+                __FILE__, __LINE__, reader->GetFileName(), button.Name.c_str());
+    }
+    else if (button.Behavior == NO_HOTSPOT_BEHAVIOR)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [Hotspot] %s names behavior %s, which does not exist; the "

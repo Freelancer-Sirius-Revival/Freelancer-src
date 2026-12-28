@@ -19,6 +19,7 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/INIPlace.h"
 #include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 #include "ReadFile/ReadFile.h"
@@ -306,9 +307,9 @@ namespace
         }
 
         g_Fdump(FDUMP_WARNING,
-                "%s(%d) : *** WARNING: %s line %d: [Zone] has invalid ZoneShape '%s'; no point "
+                "%s(%d) : *** WARNING: %s: [Zone] has invalid ZoneShape '%s'; no point "
                 "is inside it\n",
-                __FILE__, __LINE__, reader.GetFileName(), reader.GetLineNum(), text);
+                __FILE__, __LINE__, GetINIPlace(reader).c_str(), text);
         return Universe::ZONE_SHAPE_INVALID;
     }
 

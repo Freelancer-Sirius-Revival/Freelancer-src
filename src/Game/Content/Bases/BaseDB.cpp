@@ -18,6 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/INIPlace.h"
 
 #include <cstring>
 #include <utility>
@@ -32,8 +33,8 @@ namespace
     void ReportWrongName(INIReader* reader, char const* section, char const* what, unsigned int index,
                          char const* problem)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s line %d: [%s] names %s %s, which %s\n", __FILE__,
-                __LINE__, reader->GetFileName(), reader->GetLineNum(), section, what,
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] names %s %s, which %s\n", __FILE__,
+                __LINE__, GetINIPlace(*reader).c_str(), section, what,
                 reader->GetValueString(index), problem);
     }
 
@@ -84,10 +85,9 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
             else
             {
                 g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s line %d: %s names a story stage or a reputation "
+                        "%s(%d) : *** ERROR: %s: %s names a story stage or a reputation "
                         "level that does not exist; the line is left out\n",
-                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
-                        reader->GetNamePtr());
+                        __FILE__, __LINE__, GetINIPlace(*reader).c_str(), reader->GetNamePtr());
             }
         }
         else if (reader->IsValue("room"))

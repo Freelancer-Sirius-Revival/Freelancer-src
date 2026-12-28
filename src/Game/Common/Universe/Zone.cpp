@@ -11,7 +11,6 @@
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
-#include <mutex>
 #include <set>
 
 // Constants local to this file.
@@ -461,10 +460,7 @@ double CZone::GetImmersion(Vector const& point) const
 
 void ReportZoneShape(SpaceZoneID zoneID)
 {
-    // The systems are also loaded by another thread.
-    static std::mutex s_Lock;
     static std::set<SpaceZoneID> s_ReportedZones;
-    std::lock_guard<std::mutex> guard(s_Lock);
     if (!s_ReportedZones.insert(zoneID).second)
         return;
     g_Fdump(FDUMP_WARNING,

@@ -18,6 +18,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Common/FixedString.h"
+#include "Decomp/INIPlace.h"
 
 #include <algorithm>
 #include <cstring>
@@ -47,9 +48,8 @@ namespace
             return (StoryChapter)stage;
 
         g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: %s line %d: [NewsItem] names rank %s, which does not exist; %s\n",
-                __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
-                reader->GetValueString(index), effect);
+                "%s(%d) : *** ERROR: %s: [NewsItem] names rank %s, which does not exist; %s\n",
+                __FILE__, __LINE__, GetINIPlace(*reader).c_str(), reader->GetValueString(index), effect);
         return fallback;
     }
 

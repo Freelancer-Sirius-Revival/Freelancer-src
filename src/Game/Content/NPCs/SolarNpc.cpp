@@ -14,19 +14,29 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
+#include <set>
+#include <string>
+#include <utility>
+
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
 // Helpers local to this file.
 namespace
 {
+    // Once for each object and value: the objects are read each time that their system is loaded.
     void ReportUnknownObjectName(INIReader* reader, CSolarNpcDesc const& desc, char const* key)
     {
+        static std::set<std::pair<std::string, std::string>> s_Reported;
+        std::string const object = desc.Nickname.Data;
+        std::string const value = reader->GetValueString();
+        if (!s_Reported.insert(std::make_pair(object, value)).second)
+            return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s: [Object] %s names %s %s, which does not exist; the object has "
                 "no %s\n",
-                __FILE__, __LINE__, reader->GetFileName(), desc.Nickname.Data, key,
-                reader->GetValueString(), key);
+                __FILE__, __LINE__, reader->GetFileName(), object.c_str(), key, value.c_str(),
+                key);
     }
 } // namespace
 

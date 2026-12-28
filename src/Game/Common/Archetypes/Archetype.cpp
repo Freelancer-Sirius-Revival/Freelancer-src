@@ -22,7 +22,6 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <mutex>
 #include <set>
 #include <stdlib.h>
 #include <string.h>
@@ -194,18 +193,9 @@ namespace Archetype
         std::map<GameArchetypeID, unsigned short> s_LargeToSmall;
         std::vector<GameArchetypeID> s_SmallToLarge;
 
-        // The archetypes that an error line has named. The lock is there because rooms and systems
-        // are loaded by other threads, too.
-        std::mutex s_ReportLock;
+        // The archetypes that an error line has named.
         std::set<unsigned> s_ReportedMisses;
         std::set<unsigned> s_ReportedModels;
-
-        // True the first time that id is added to reported.
-        bool IsFirstReport(std::set<unsigned>& reported, unsigned id)
-        {
-            std::lock_guard<std::mutex> guard(s_ReportLock);
-            return reported.insert(id).second;
-        }
     } // namespace
 
     // Small ids start at 1.
@@ -229,7 +219,7 @@ namespace Archetype
 
     void ArchDBDumpMiss(GameArchetypeID nicknameID)
     {
-        if (!IsFirstReport(s_ReportedMisses, (unsigned)nicknameID))
+        if (!s_ReportedMisses.insert((unsigned)nicknameID).second)
             return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
               __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID, true));
@@ -237,7 +227,7 @@ namespace Archetype
 
     void ArchDBDumpMiss(IDString const& name)
     {
-        if (!IsFirstReport(s_ReportedMisses, name.ID))
+        if (!s_ReportedMisses.insert(name.ID).second)
             return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
               __FILE__, __LINE__, name.GetLogString(), name.ID);
@@ -592,7 +582,7 @@ namespace Archetype
     void __cdecl ReportMissingModel(CRootArchetype const& arch)
     {
         char const* const path = arch.DAArchetype.Value;
-        if (path[0] == '\0' || !IsFirstReport(s_ReportedModels, arch.Nickname.ID))
+        if (path[0] == '\0' || !s_ReportedModels.insert(arch.Nickname.ID).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: [%s] %s names DA_archetype %s, which cannot be loaded; it has no "

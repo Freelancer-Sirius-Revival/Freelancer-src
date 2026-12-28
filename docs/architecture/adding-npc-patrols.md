@@ -245,7 +245,7 @@ The lines are without the time and the source file at their start.
 | Wrong `pilot` | The pilots have default values | `[NPCShipArch] 0xb079768b (mod_patrol_ship) names pilot 0x88213d42 (pilot_military_mid), which does not exist; the pilot has the default values` |
 | Wrong `state_graph` | The ships do not keep the formation | `IBehaviorManager: state graph not found in database!` |
 | Wrong `filename` | No patrol | `[EncounterParameters] mod_patrol names file missions\encounters\mod_patrl.ini, which cannot be opened; the encounter is left out` |
-| Wrong name in `encounter`, or no `[EncounterParameters]` | No patrol | `[Zone] 0x8a931a8b names encounter mod_patrl, which has no [EncounterParameters] in the system; the encounter is left out` |
+| Wrong name in `encounter`, or no `[EncounterParameters]` | No patrol | `..\DATA\universe\Systems\Li01\Li01.ini line 11346: [Zone] 0x8a931a8b (mod_Li01_path_norfolk_1) names encounter mod_patrl, which has no [EncounterParameters] in the system; the encounter is left out` |
 | Wrong name in `faction` below `encounter` | No patrol | `..\DATA\universe\Systems\Li01\Li01.ini line 11347: [Zone] 0x8a931a8b (mod_Li01_path_norfolk_1) names faction li_navy_grp, which does not exist; the faction has no ships` |
 | No weight in `encounter` | No patrol | `..\DATA\universe\Systems\Li01\Li01.ini line 11346: [Zone] 0x8a931a8b (mod_Li01_path_norfolk_1) has no weight for encounter mod_patrol; only its formations with a star spawn` |
 | No `path_label` | No patrol | `System Li01: zone 0x8a931a8b has a patrol_path encounter but no path_label; its formations are not placed on a path` |
