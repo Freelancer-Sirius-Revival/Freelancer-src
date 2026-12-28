@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 
 class CUITextEdit : public CRichTextEditWin
 {

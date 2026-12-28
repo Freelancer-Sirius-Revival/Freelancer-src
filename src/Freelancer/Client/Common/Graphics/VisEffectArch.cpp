@@ -11,6 +11,7 @@
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 
 #include <map>
@@ -39,19 +40,6 @@ namespace
 
     // By nickname, without regard to case.
     std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
-
-    void CopyZ(char* dest, int destChars, char const* src)
-    {
-        if (dest == nullptr || destChars <= 0)
-            return;
-        if (src == nullptr)
-        {
-            dest[0] = '\0';
-            return;
-        }
-        strncpy(dest, src, (size_t)(destChars - 1));
-        dest[destChars - 1] = '\0';
-    }
 
     // Compares at most five characters.
     bool Match5(char const* value, char const* literal)
@@ -141,7 +129,7 @@ bool VisEffectLoadSection(INIReader* reader)
             }
             else if (reader->IsValue("alchemy"))
             {
-                CopyZ(entry->AlchemyPath, MAX_PATH, reader->GetValueString());
+                CopyToBuffer(entry->AlchemyPath, TextOrEmpty(reader->GetValueString()));
             }
             else if (reader->IsValue("textures"))
             {

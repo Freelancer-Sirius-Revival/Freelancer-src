@@ -285,7 +285,6 @@ CWin3D::CWin3D()
     CaptureNext = nullptr;
     HitPriority = 0;
     DrawSubLayer = 0;
-    Flags = (unsigned char)((Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED)) | WIN3D_PICKABLE);
 }
 
 // Retail: 0x004b4fd0

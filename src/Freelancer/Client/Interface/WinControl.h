@@ -7,6 +7,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/ColorRGBA8.h"
 #include "Common/Fonts/IFont.h"
+#include "Decomp/TextBuffer.h"
 #include "Win3D.h"
 
 #include <stddef.h>
@@ -452,7 +453,7 @@ public:
     Vector const& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
     // Does not load the mesh.
-    void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
+    void SetMeshPath(char const* path) { CopyToBuffer(m_MeshPath, path); }
     char const* GetMeshPath() const { return m_MeshPath; }
     bool IsCaptured() const { return m_Captured; }
     Vector const& GetHomeOffset() const { return m_HomeOffset; }
@@ -489,9 +490,8 @@ protected:
     bool m_Captured;
     bool m_NoZEnable;
     bool m_IdentityHitOrientation;
-    // Offset at rest, set by the owner: HUD panels slide the control away and back. Not set by the
-    // constructor.
-    Vector m_HomeOffset;
+    // Offset at rest, set by the owner: HUD panels slide the control away and back.
+    Vector m_HomeOffset = {0.0f, 0.0f, 0.0f};
 
     int m_UserData;                   // for the owner
     void* m_OwnerData;                 // for the owner

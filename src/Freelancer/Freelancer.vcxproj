@@ -87,6 +87,7 @@
     <ClInclude Include="Client\Interface\Controls\WinObject.h" />
     <ClInclude Include="Client\Interface\Controls\UIListBoxBase.h" />
     <ClInclude Include="Client\Interface\Controls\RichDisplay.h" />
+    <ClInclude Include="Client\Interface\Controls\RichTextEditWin.h" />
     <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h" />
     <ClInclude Include="Client\Interface\UIPage\UIPageDesc.h" />
     <ClInclude Include="Client\Interface\UIPage\UIPage.h" />
@@ -235,6 +236,7 @@
     <ClInclude Include="Client\GameFlow\ObjectShip.h" />
     <ClInclude Include="Client\Space\Effects\LightsCameraParticles.h" />
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h" />
+    <ClInclude Include="Client\Common\Audio\ClientSoundSource.h" />
     <ClInclude Include="Client\Common\Graphics\EngineLight.h" />
     <ClInclude Include="Client\Common\Graphics\GameLight.h" />
     <ClInclude Include="Client\Common\Graphics\LightGrid.h" />
@@ -344,6 +346,7 @@
     <ClCompile Include="Client\Interface\Controls\WinObject.cpp" />
     <ClCompile Include="Client\Interface\Controls\UIListBoxBase.cpp" />
     <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp" />
+    <ClCompile Include="Client\Interface\Controls\RichTextEditWin.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIPage.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIRichTextWin.cpp" />
@@ -491,6 +494,9 @@
     <ClCompile Include="Client\GameFlow\ObjectShip.cpp" />
     <ClCompile Include="Client\Space\Effects\LightsCameraParticles.cpp" />
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp" />
+    <ClCompile Include="Client\Common\Audio\ClientSoundSource.cpp" />
+    <ClCompile Include="Client\Common\Audio\ClientSoundMixer.cpp" />
+    <ClCompile Include="Client\Common\Audio\ClientThrusterSound.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineLight.cpp" />
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp" />
     <ClCompile Include="Client\Common\Graphics\LightGrid.cpp" />

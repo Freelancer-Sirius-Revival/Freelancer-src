@@ -17,6 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -38,11 +39,11 @@ enum ShipViewHPGroup : int
 
 struct ShipViewHPEntry
 {
-    int IDs;          // string id of the hp type
+    int IDs = 0;      // string id of the hp type
     std::string Name; // name of the hardpoint
-    int SortKey;      // row of the hp type in the order of the list
-    ShipViewHPGroup Group;
-    int ClassValue;        // ShipViewHPTypeClass of the hp type
+    int SortKey = 0;  // row of the hp type in the order of the list
+    ShipViewHPGroup Group = SHIP_VIEW_HP_WEAPONS;
+    int ClassValue = 0;    // ShipViewHPTypeClass of the hp type
 };
 
 // The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
@@ -150,7 +151,7 @@ private:
     float m_FovY;
     long m_Instance;                             // -1 = none
     EquipDescList m_Equipment;
-    EquipVisualSet* m_Visuals;
+    std::unique_ptr<EquipVisualSet> m_Visuals;
     Vector m_RotAccum;
     Vector m_RotSpeed;
     long m_SelInstance;

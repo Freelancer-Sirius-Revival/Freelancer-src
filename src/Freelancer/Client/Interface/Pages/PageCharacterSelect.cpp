@@ -256,41 +256,8 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_DownPip =
         m_CharacterTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
 
-    for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
-    {
-        m_ColumnHeaders[column].Clear();
-        LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
-        m_ColumnHeaders[column].RemoveLastParagraph();
-        m_Ascending[column] = true;
-        ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
-        if (tip != nullptr)
-            tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
-    }
-
-    LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
-    LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
-    LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
-    LoadIDs(m_DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
-    LoadIDsCut(m_TitleText, IDS_SELECT_A_CHARACTER);
-    LoadIDsCut(m_MotdHeader, IDS_SERVER_NEWS);
-    LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
-
-    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
-    m_CharacterTable->SetFrameColor(chromeColor);
-    m_CharacterTable->SetGrabDistance(0.004f);
-    m_CharacterTable->SetResizable(false, true);
-    m_CharacterTable->SetLayoutFlag(true);
-    m_CharacterTable->SetHeaderRows(1);
-    m_CharacterTable->SetBorders(false, false, false, true);
-    m_CharacterTable->SetRowHighlights(false);
-
-    m_CharacterScroll->SetRange(
-        0.0f,
-        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
-    m_CharacterScroll->SetPage(
-        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
-    m_CharacterScroll->SetStep(1.0f);
-    m_CharacterScroll->SetValue(0.0f);
+    LoadTexts();
+    SetUpTable();
     m_ServerDetails->SetAutoScrollbar(true);
     m_Motd->SetAutoScrollbar(true);
 
@@ -330,6 +297,48 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MotdBoxHome = m_MotdBox->Placement.translation;
     m_DetailsBoxHome = m_ServerDetailsBox->Placement.translation;
     return true;
+}
+
+void CPageCharacterSelect::LoadTexts()
+{
+    for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
+    {
+        m_ColumnHeaders[column].Clear();
+        LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
+        m_ColumnHeaders[column].RemoveLastParagraph();
+        m_Ascending[column] = true;
+        ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
+        if (tip != nullptr)
+            tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
+    }
+
+    LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
+    LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
+    LoadIDs(m_DetailsPassword, IDS_SERVER_REQUIRES_PASSWORD_CONNECT);
+    LoadIDs(m_DetailsNoNewPlayers, IDS_ACCOUNT_CREATION_DISABLED_SERVER);
+    LoadIDsCut(m_TitleText, IDS_SELECT_A_CHARACTER);
+    LoadIDsCut(m_MotdHeader, IDS_SERVER_NEWS);
+    LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
+}
+
+void CPageCharacterSelect::SetUpTable()
+{
+    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
+    m_CharacterTable->SetFrameColor(chromeColor);
+    m_CharacterTable->SetGrabDistance(0.004f);
+    m_CharacterTable->SetResizable(false, true);
+    m_CharacterTable->SetLayoutFlag(true);
+    m_CharacterTable->SetHeaderRows(1);
+    m_CharacterTable->SetBorders(false, false, false, true);
+    m_CharacterTable->SetRowHighlights(false);
+
+    m_CharacterScroll->SetRange(
+        0.0f,
+        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
+    m_CharacterScroll->SetPage(
+        (float)(unsigned)(m_CharacterTable->GetRowEdges().size() - 1));
+    m_CharacterScroll->SetStep(1.0f);
+    m_CharacterScroll->SetValue(0.0f);
 }
 
 void CPageCharacterSelect::FillHeaderRow()

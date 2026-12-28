@@ -26,6 +26,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/RenderPipeline.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -36,7 +37,6 @@
 #include <list>
 #include <vector>
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -146,33 +146,17 @@ namespace
     struct MouseDevice
     {
         std::list<MouseEvent> Events;
-        IDirectInput8A* DirectInput;
-        IDirectInputDevice8A* Device;
-        bool Active;
-        bool Acquired;                 // the last read succeeded
-        bool Exclusive;
-        bool ClampToSurface;           // the cursor stops at the edge instead of leaving the window
+        IDirectInput8A* DirectInput = nullptr;
+        IDirectInputDevice8A* Device = nullptr;
+        bool Active = false;
+        bool Acquired = false;         // the last read succeeded
+        bool Exclusive = false;
+        bool ClampToSurface = false;   // the cursor stops at the edge instead of leaving the window
         std::vector<DIDEVICEOBJECTDATA> Buffer;
-        DIMOUSESTATE2 State;
-        unsigned DoubleClickTime;
-        unsigned LastPressTime[MOUSE_BUTTON_COUNT];
-        float Remainder[3];            // the part of a pixel left over per axis
-
-        // Retail: 0x0041e740
-        MouseDevice()
-            : DirectInput(nullptr)
-            , Device(nullptr)
-            , Active(false)
-            , Acquired(false)
-            , Exclusive(false)
-            , ClampToSurface(false)
-        {
-            Remainder[1] = 0.0f;
-            Remainder[0] = 0.0f;
-            unsigned index = 0;
-            for (; index < MOUSE_BUTTON_COUNT; ++index)
-                LastPressTime[index] = 0;
-        }
+        DIMOUSESTATE2 State = {};
+        unsigned DoubleClickTime = 0;
+        unsigned LastPressTime[MOUSE_BUTTON_COUNT] = {};
+        float Remainder[3] = {};       // the part of a pixel left over per axis
     };
 
     MouseDevice s_Mouse;
@@ -239,11 +223,7 @@ namespace
         unsigned GetFrame() const { return m_Frame; }
         void SetFrame(unsigned frame) { m_Frame = frame; }
         // Cut to the size of the name.
-        void AppendToName(char const* suffix)
-        {
-            strncat(m_Name.Data, suffix, sizeof(m_Name.Data) - 1 - m_Name.Length);
-            m_Name.Length = (unsigned)strlen(m_Name.Data);
-        }
+        void AppendToName(char const* suffix) { m_Name.Append(suffix); }
         void SetColour(ColorRGBA8 const& colour) { m_Color = colour; }
     };
 
@@ -282,19 +262,6 @@ namespace
         if (value > COLOR_BYTE_MAX)
             return COLOR_BYTE_MAX;
         return value;
-    }
-
-    // The result is cut to the size of the name.
-    // Retail: 0x00420620
-    void FormatShapeName(FixedString<24>* out, char const* format, ...)
-    {
-        char buffer[0x18];
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, sizeof(buffer), format, args);
-        va_end(args);
-        buffer[sizeof(buffer) - 1] = '\0';
-        *out = buffer;
     }
 
     void BuildButtonEvent(MouseEvent* event, unsigned buttonIndex, bool down, bool doubleFlag)
@@ -676,7 +643,9 @@ namespace
         {
             if (m_Fps != 0.0f)
                 m_Frame = (unsigned)(int)(time * m_Fps) % m_FrameCount;
-            FormatShapeName(&m_ShapeName, m_AnimName.Data, m_Frame);
+            char shapeName[0x18];
+            FormatToBuffer(shapeName, m_AnimName.Data, m_Frame);
+            m_ShapeName = shapeName;
             m_Shape = nullptr;
         }
 
@@ -913,7 +882,7 @@ namespace
         }
         else
         {
-            strcpy(fullPath, path);
+            CopyToBuffer(fullPath, path);
         }
 
         if (!reader.Open(fullPath, false) || !reader.ReadHeader())

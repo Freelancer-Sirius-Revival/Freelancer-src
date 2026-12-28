@@ -288,6 +288,49 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
+    CreateImages();
+
+    m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
+    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
+    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SET_FILTER_PARAMETERS;
+    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
+    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_GLOBAL_SERVER_STATUS;
+    m_Refresh->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_REFRESH_SERVER_LIST;
+
+    m_ServerTable->SetTipMode(TABLE_TIP_CELL);
+
+    LoadTexts();
+    SetUpTable();
+    m_ServerDetails->SetAutoScrollbar(true);
+
+    m_ServerTable->RestoreEdges(SERVER_TABLE_KEY, DEFAULT_COLUMN_EDGES, SERVER_COLUMN_COUNT);
+
+    // A page file can have another number of columns.
+    if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
+        FillHeaderRow();
+
+    ShowTitles();
+    m_Refresh->SetInteractive(true);
+
+    m_ServerTable->ClearRowsFrom(1);
+    RefreshDetailsText();
+
+    m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
+    RefreshListStatus();
+
+    ShowLegend();
+
+    m_SlideT = SLIDE_IN_START;
+    m_Leaving = false;
+    m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
+    SetMoving(true);
+    m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
+    m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
+    return true;
+}
+
+void CPageServerSelect::CreateImages()
+{
     m_UpPip = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\uppip.bmp");
     m_DownPip = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\DownPip.bmp");
     m_Locked = m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\Locked.bmp");
@@ -300,16 +343,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueLocked.bmp");
     m_BlueSkull =
         m_ServerTable->GetDeviceTRC()->CreateImage("interface\\intro\\images\\BlueSkull.bmp");
+}
 
-    m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
-    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
-    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SET_FILTER_PARAMETERS;
-    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
-    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_GLOBAL_SERVER_STATUS;
-    m_Refresh->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_REFRESH_SERVER_LIST;
-
-    m_ServerTable->SetTipMode(TABLE_TIP_CELL);
-
+void CPageServerSelect::LoadTexts()
+{
     LoadIDs(m_TextYes, IDS_SERVER_SELECT_YES);
     LoadIDs(m_TextNo, IDS_SERVER_SELECT_NO);
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
@@ -333,7 +370,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         if (tip != nullptr)
             tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
     }
+}
 
+void CPageServerSelect::SetUpTable()
+{
     ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
     m_ServerTable->SetFrameColor(chromeColor);
     m_ServerTable->SetGrabDistance(0.004f);
@@ -351,14 +391,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerScroll->SetStep(1.0f);
     m_ServerScroll->SetValue(0.0f);
     m_ServerScroll->HideAndDeactivate();
-    m_ServerDetails->SetAutoScrollbar(true);
+}
 
-    m_ServerTable->RestoreEdges(SERVER_TABLE_KEY, DEFAULT_COLUMN_EDGES, SERVER_COLUMN_COUNT);
-
-    // A page file can have another number of columns.
-    if (m_ServerTable->GetColEdges().size() == SERVER_COLUMN_COUNT)
-        FillHeaderRow();
-
+void CPageServerSelect::ShowTitles()
+{
     m_Title->ClearContent();
     m_Title->AppendJustify(TEXT_JUSTIFY_CENTER);
     m_Title->AppendReference(m_TitleText);
@@ -368,14 +404,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle->AppendParagraph();
     m_SubTitle->AppendContent(g_LoginMgr.IsInternetServerList() ? m_SubTitleInternet
                                                                  : m_SubTitleLan);
-    m_Refresh->SetInteractive(true);
+}
 
-    m_ServerTable->ClearRowsFrom(1);
-    RefreshDetailsText();
-
-    m_ListServerStatus->SetAlignMode(RICH_ALIGN_MIDDLE);
-    RefreshListStatus();
-
+void CPageServerSelect::ShowLegend()
+{
     m_Legend->ClearContent();
     m_Legend->AppendStyle(TEXT_STYLE_PAGE_BODY);
     m_Legend->AppendJustify(TEXT_JUSTIFY_CENTER);
@@ -387,14 +419,6 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     m_Legend->AppendImage(m_BlueSkull);
     m_Legend->AppendReference(m_LegendSkullText);
-
-    m_SlideT = SLIDE_IN_START;
-    m_Leaving = false;
-    m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
-    SetMoving(true);
-    m_InfoBoxHome = m_ServerInfoBox->Placement.translation;
-    m_SelectBoxHome = m_ServerSelectBox->Placement.translation;
-    return true;
 }
 
 void CPageServerSelect::CreateVersionText()

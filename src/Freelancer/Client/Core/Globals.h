@@ -52,11 +52,10 @@ struct DisplaySettings : RenderMode
 // is too long and drops words after the 16th.
 struct ClientCommandLine
 {
-    unsigned Count;
-    char* Argv[16];
-    char Buffer[0x200];
+    unsigned Count = 0;
+    char* Argv[16] = {};
+    char Buffer[0x200] = {};
 
-    ClientCommandLine();
     void Parse(const char* commandLine);
 };
 

@@ -16,6 +16,7 @@
 #include "Common/CmnMisc.h"
 #include "ConnectFlow.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Core/FrameTimer.h"
 #include "LoginMgr.h"
 #include "Interface/Pages/MenuNavState.h"
@@ -143,7 +144,7 @@ bool StartServer(char const* iniPath)
     memset(&info, 0, sizeof(info));
     // nullptr names the exe's own module.
     GetModuleFileNameA(nullptr, info.ModulePath, MAX_PATH);
-    strcpy(info.INIPath, iniPath);
+    CopyToBuffer(info.INIPath, iniPath);
     info.MaxPlayers = 1;
     info.Port = DEFAULT_GAME_SERVER_PORT;
     info.AllowPvp = true;

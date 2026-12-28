@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 
 #include "Server/IServerTypes.h"
 

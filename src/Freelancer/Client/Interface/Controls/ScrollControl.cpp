@@ -152,19 +152,10 @@ CScrollControl::CScrollControl()
     TransformSetIdentity(m_ThumbHP0);
     TransformSetIdentity(m_ThumbHP1);
 
-    m_Back.Offset = {0.0f, 0.0f, 0.0f};
-    m_Back.MouseSize = {0.0f, 0.0f, 0.0f};
-    m_Next.Offset = {0.0f, 0.0f, 0.0f};
-    m_Next.MouseSize = {0.0f, 0.0f, 0.0f};
-    m_Prev.Offset = {0.0f, 0.0f, 0.0f};
-    m_Prev.MouseSize = {0.0f, 0.0f, 0.0f};
     m_ThumbOffset0 = {0.0f, 0.0f, 0.0f};
     m_ThumbOffset1 = {0.0f, 0.0f, 0.0f};
     m_ThumbMouse = {0.0f, 0.0f, 0.0f};
 
-    m_Back.NoMeshRender = false;
-    m_Next.NoMeshRender = false;
-    m_Prev.NoMeshRender = false;
     m_ThumbNoMeshRender = false;
 
     m_PageSize = 1;

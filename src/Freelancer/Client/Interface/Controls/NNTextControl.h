@@ -131,11 +131,11 @@ private:
     ColorRGBA8 m_BlinkColourOn;
     ColorRGBA8 m_BlinkColourOff;
     bool m_Typing;          // this text counts for the shared typing sound
-    float m_CachedX;
-    float m_CachedY;
+    float m_CachedX = 0.0f;
+    float m_CachedY = 0.0f;
     bool m_CachedPlacementValid;
     bool m_UseCachedPlacement;
-    unsigned m_CachedSurfaceWidth;    // g_RenderSurfaceWidth for m_CachedX
+    unsigned m_CachedSurfaceWidth = 0; // g_RenderSurfaceWidth for m_CachedX
     bool m_InCaptureList;   // holds the mouse
 };
 

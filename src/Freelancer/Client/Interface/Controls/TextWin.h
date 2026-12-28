@@ -35,18 +35,18 @@ protected:
     void DrawTextBackground(float screenX, float screenY) const;
 
     FontString m_Text;
-    float m_TextScale;
-    float m_Width;                    // in world units
-    float m_Height;
+    float m_TextScale = 0.0f;
+    float m_Width = 0.0f;             // in world units
+    float m_Height = 0.0f;
     ColorRGBA8 m_ColorIdle;
     ColorRGBA8 m_ColorPulse;          // under the mouse
     ColorRGBA8 m_BackgroundColor;
     ColorRGBA8 m_ColorInactive;
 
     // Only for the tool tip and the rollover.
-    bool m_DrawBackground;
-    bool m_Enabled;         // otherwise m_ColorInactive is used
-    FontAlign m_HorizontalAlign;
+    bool m_DrawBackground = false;
+    bool m_Enabled = true;  // otherwise m_ColorInactive is used
+    FontAlign m_HorizontalAlign = FONT_ALIGN_START;
 
 private:
     CTextWin(CTextWin const&) = delete;

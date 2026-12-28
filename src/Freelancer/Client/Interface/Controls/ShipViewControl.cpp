@@ -322,7 +322,6 @@ CShipViewControl::CShipViewControl()
     m_Ambient[2] = 0;
     m_Ambient[1] = 0;
     m_Ambient[0] = 0;
-    m_Visuals = nullptr;
     m_FramingRadius = 0.0f;
     m_FramedReach = 0.0f;
     m_ZoomOffset = 0.0f;
@@ -376,16 +375,9 @@ CShipViewControl::~CShipViewControl()
     m_MountHolders.clear();
 
     for (int index = 0; index < m_LightCount; ++index)
-    {
-        if (m_Lights[index] != nullptr)
-            delete m_Lights[index];
-    }
+        delete m_Lights[index];
 
-    if (m_Visuals != nullptr)
-    {
-        delete m_Visuals;
-        m_Visuals = nullptr;
-    }
+    m_Visuals.reset();
     m_ShipHolder.ReleaseWithAnim();
 }
 
@@ -712,8 +704,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     if (m_Visuals != nullptr)
     {
         m_Visuals->Clear();
-        delete m_Visuals;
-        m_Visuals = nullptr;
+        m_Visuals.reset();
     }
     if (list == nullptr)
         return;
@@ -721,7 +712,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Equipment.Clear();
     m_Equipment = *list;
 
-    m_Visuals = new EquipVisualSet();
+    m_Visuals = std::make_unique<EquipVisualSet>();
     m_Visuals->Populate(m_Instance);
 
     // Only items on a hardpoint of the ship are shown.

@@ -62,12 +62,12 @@ struct TextureRef
 // A rectangle of a texture.
 struct TexShape : TextureRef
 {
-    float u0;
-    float v0;
-    float u1;
-    float v1;
-    int PixelW;
-    int PixelH;
+    float u0 = 0.0f;
+    float v0 = 0.0f;
+    float u1 = 0.0f;
+    float v1 = 0.0f;
+    int PixelW = 0;
+    int PixelH = 0;
 
     // In pixels, or in 0..1 when both values of a pair are at most 1. A width or height of 0
     // selects the whole texture size.

@@ -197,16 +197,6 @@ CUIScroll::CUIScroll()
     , m_DefaultPage(0.0f)
     , m_Horizontal(false)
 {
-    ScrollHitRect* const rects[5] = { &m_TopArrow, &m_BottomArrow, &m_TrackBefore, &m_TrackAfter,
-                                       &m_Thumb };
-    for (int index = 0; index < 5; ++index)
-    {
-        rects[index]->x0 = 0.0f;
-        rects[index]->y0 = 0.0f;
-        rects[index]->x1 = 0.0f;
-        rects[index]->y1 = 0.0f;
-        rects[index]->Hot = false;
-    }
     TransformSetIdentity(m_InverseLayout);
     m_ScrollOffset = {0.0f, 0.0f, 0.0f};
 

@@ -24,11 +24,11 @@ public:
     // Empty: CLoadingScreen::Update draws the text and the bar.
     void Draw() override;
 
-    float Phase;             // seconds, below Period
+    float Phase = 0.0f;       // seconds, below Period
     float Fraction;           // seconds of the last step, at most 1
     float Period;             // seconds
     CWinControl* Text;
-    wchar_t Caption[0x20];
+    wchar_t Caption[0x20] = {};
     CWinControl* Bar;
 
 private:
@@ -63,8 +63,8 @@ public:
 private:
     std::unique_ptr<CUIImage> m_Screen;
     CLoadingProgressBar* m_ProgressBar;
-    long long m_ResetTicks;
-    long long m_LastUpdateTicks;
+    long long m_ResetTicks = 0;
+    long long m_LastUpdateTicks = 0;
     bool m_Clear;            // clear the screen when there is no image
     bool m_Disabled;
 

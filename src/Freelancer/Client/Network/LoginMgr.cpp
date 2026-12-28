@@ -19,11 +19,11 @@
 #include "Space/PlayerSpawn.h"
 #include "Interface/ServerFilter.h"
 #include "Core/RegKeyStack.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/Vc6Sort.h"
 #include "GunDll/Protocol.h"
 
 #include <algorithm>
-#include <malloc.h>
 #include <mmsystem.h>
 #include <stdio.h>
 #include <time.h>
@@ -39,6 +39,7 @@ CLoginMgr g_LoginMgr;
 
 bool g_ServerDisconnected = false;
 bool g_ServerConnected = false;
+bool g_NoPlayerDamage = false;
 
 // Constants local to this file.
 namespace
@@ -114,8 +115,8 @@ namespace
             return false;
         }
 
-        // One byte more for a terminator the stored value may lack.
-        BYTE* const buffer = static_cast<BYTE*>(_alloca(size + 1));
+        // The stored value may lack its terminator.
+        BYTE buffer[LOGIN_TEXT_CAPACITY];
         DWORD length = size;
         DWORD type2 = 0;
         LONG const result = RegQueryValueExA(keys.Top(), name, nullptr, &type2, buffer, &length);
@@ -129,6 +130,27 @@ namespace
         wchar_t wide[LOGIN_TEXT_CAPACITY];
         HexToWide(reinterpret_cast<char const*>(buffer), wide);
         out = wide;
+        return true;
+    }
+
+    // A REG_DWORD value of the top key, or the number at the start of a REG_SZ value. False for
+    // another type or a failed read.
+    bool ReadRegNumber(RegKeyStack const& keys, unsigned int* outValue, char const* name)
+    {
+        // One byte more for a terminator the stored value may lack.
+        BYTE data[0x20 + 1] = {};
+        DWORD size = sizeof(data) - 1;
+        DWORD type = 0;
+        if (RegQueryValueExA(keys.Top(), name, nullptr, &type, data, &size) != ERROR_SUCCESS)
+            return false;
+        if (type == REG_DWORD)
+        {
+            memcpy(outValue, data, sizeof(*outValue));
+            return true;
+        }
+        if (type != REG_SZ)
+            return false;
+        *outValue = (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(data));
         return true;
     }
 
@@ -365,51 +387,24 @@ bool LoginHistory::Load()
     unsigned int id = 0;
     for (int index = 1; ; ++index)
     {
-        char name[0x2000];
-        _snprintf(name, sizeof(name), "MP\\Logins\\Login%d", index);
+        char name[0x40];
+        FormatToBuffer(name, "MP\\Logins\\Login%d", index);
 
         if (keys.Open(name, KEY_READ) == nullptr)
         {
             break;
         }
 
-        // REG_DWORD as is, REG_SZ through atoi, anything else (or a failed read) keeps the
-        // previous id.
-        BYTE data[0x20];
-        DWORD size = sizeof(data);
-        DWORD type = 0;
-        if (RegQueryValueExA(keys.Top(), "id", nullptr, &type, data, &size) == ERROR_SUCCESS)
-        {
-            if (type == REG_DWORD)
-            {
-                id = *reinterpret_cast<unsigned int const*>(data);
-            }
-            else if (type == REG_SZ)
-            {
-                id = (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(data));
-            }
-        }
+        // Without a readable number the id stays that of the previous record.
+        ReadRegNumber(keys, &id, "id");
 
         // The record of id, inserted when it is not there yet.
         LoginRecord& record = Records.insert(std::make_pair(id, LoginRecord())).first->second;
         ReadRegHexString(keys, record.Account, "account");
         ReadRegHexString(keys, record.Password, "password");
 
-        // Anything but REG_DWORD / REG_SZ (or a failed read) stores 0.
-        BYTE timeData[0x20];
-        size = sizeof(timeData);
-        if (RegQueryValueExA(keys.Top(), "time", nullptr, &type, timeData, &size) == ERROR_SUCCESS &&
-            (type == REG_DWORD || type == REG_SZ))
-        {
-            unsigned int const timeValue =
-                type == REG_DWORD ? *reinterpret_cast<unsigned int const*>(timeData)
-                                  : (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(timeData));
-            record.Time = timeValue;
-        }
-        else
-        {
-            record.Time = 0;
-        }
+        record.Time = 0;
+        ReadRegNumber(keys, &record.Time, "time");
 
         keys.PopClose();
     }
@@ -427,12 +422,12 @@ bool LoginHistory::Save()
         return true;
     }
 
-    char name[0x2000];
+    char name[0x20];
     int index = 1;
     for (std::map<unsigned int, LoginRecord>::iterator it = Records.begin(); it != Records.end();
          ++it, ++index)
     {
-        _snprintf(name, sizeof(name), "Login%d", index);
+        FormatToBuffer(name, "Login%d", index);
         // A record whose key cannot be created is skipped (its index is still used up).
         if (keys.Create(name, KEY_READ | KEY_WRITE) == nullptr)
         {
@@ -462,7 +457,7 @@ bool LoginHistory::Save()
     // Delete the stale LoginN keys past the last record until a delete fails.
     for (;; ++index)
     {
-        _snprintf(name, sizeof(name), "Login%d", index);
+        FormatToBuffer(name, "Login%d", index);
         HKEY const parent = keys.Top();
         if (parent == nullptr)
         {
@@ -681,18 +676,15 @@ ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Starting single player game.\n");
         SetupSinglePlayer();        // its result is not read
-        sprintf(address, "%s", "localpass");
+        CopyToBuffer(address, "localpass");
     }
     else
     {
-        // A list server's name, address or port list can be longer than the buffers. The notice
-        // is cut, and there is no connect when the address does not fit.
-        char notice[0x2000];
-        _snprintf(notice, sizeof(notice) - 1, "MP Connect: Server %S, IP %S\n",
-                  m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
-        notice[sizeof(notice) - 1] = '\0';
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__, notice);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:MP Connect: Server %S, IP %S\n",
+                __FILE__, __LINE__, m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
 
+        // The address or port list of a list server can be longer than the buffer. There is no
+        // connect then.
         size_t const room = sizeof(address) - 1;
         int written = _snprintf(address, room, "tcpip, %S:", m_CurrentServer.Address.c_str());
         if (written < 0)
@@ -803,10 +795,8 @@ ServerWaitResult CLoginMgr::Login()
 
     LoginInfo info = {};
     info.CreateFlag = m_CreateAccount;
-    wcsncpy(info.AccountName, m_LoginName.c_str(), _countof(info.AccountName));
-    wcsncpy(info.Password, m_LoginPassword.c_str(), _countof(info.Password));
-    info.AccountName[_countof(info.AccountName) - 1] = L'\0';
-    info.Password[_countof(info.Password) - 1] = L'\0';
+    CopyToBuffer(info.AccountName, m_LoginName.c_str());
+    CopyToBuffer(info.Password, m_LoginPassword.c_str());
     g_Server->Login(info, GetPlayerConnectionID());
 
     ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
@@ -826,8 +816,7 @@ ServerWaitResult CLoginMgr::Login()
         return result;
     }
 
-    // ReqDifficultyScale: 0 under "+G", else PERF_SLOT_DIFFICULTY_SCALE.
-    float const scale = g_CommandLineG ? 0.0f : GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE);
+    float const scale = g_NoPlayerDamage ? 0.0f : GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE);
     g_Server->ReqDifficultyScale(scale, GetPlayerConnectionID());
     return result;
 }
@@ -953,11 +942,12 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
     {
         std::string const address(hostPort, colon);
         char const* const portText = colon + 1;
-        wchar_t host[0x400];
-        mbstowcs(host, address.c_str(), _countof(host));
+        // A longer address is cut, one that cannot be converted stays empty.
+        wchar_t host[0x400] = {};
+        mbstowcs(host, address.c_str(), _countof(host) - 1);
 
         ServerInfo entry;
-        entry.Address.assign(host, wcslen(host));
+        entry.Address = host;
         entry.IpAddress = (int)ntohl(inet_addr(address.c_str()));
         unsigned const port = (unsigned)MsvcrtAtoi(portText);
         entry.Ports.push_back(port);
@@ -1277,8 +1267,7 @@ unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 // Retail: 0x005ab3e0
 void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 {
-    wcsncpy(m_SelectCharacterName, name, _countof(m_SelectCharacterName) - 1);
-    m_SelectCharacterName[_countof(m_SelectCharacterName) - 1] = L'\0';
+    CopyToBuffer(m_SelectCharacterName, name);
 }
 
 // The end of the list (or an empty list) returns null, as in FindCharacterByID. The original
@@ -1472,78 +1461,66 @@ void CLoginMgr::SetAppGUID(GUID const& guid)
     SetGUID(guid);
 }
 
+void CLoginMgr::ReadGameSection(INIReader& reader)
+{
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("local_server"))
+        {
+            char const* const value = reader.GetValueString();
+            if (value != nullptr)
+                m_LocalServerModule.assign(value, strnlen(value, LOCAL_SERVER_NAME_MAX));
+        }
+        else if (reader.IsValue("AppGUID"))
+        {
+            GUID appGUID = {};
+            ParseGUID(reader.GetValueString(), &appGUID);
+            SetAppGUID(appGUID);
+        }
+    }
+}
+
+void CLoginMgr::ReadListServerSection(INIReader& reader)
+{
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("hostname"))
+        {
+            SetListServerHost(reader.GetValueString());
+        }
+        else if (reader.IsValue("port"))
+        {
+            // Read as a float and truncated to an integer.
+            SetListServerPort((unsigned int)((long long)reader.GetValueFloat(0)));
+        }
+    }
+}
+
+void CLoginMgr::ReadLoginSection(INIReader& reader)
+{
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("name"))
+            m_LoginName = reader.GetValueWstring();
+        else if (reader.IsValue("pwd"))
+            m_LoginPassword = reader.GetValueWstring();
+        else if (reader.IsValue("char"))
+            SetSelectCharacterName(reader.GetValueWstring());
+    }
+}
+
 // Retail: 0x005a82d0
 void CLoginMgr::LoadConfig(char const* iniPath)
 {
-    GUID appGUID;
-    bool haveGUID = false;
-
     INIReader reader;
     reader.Open(iniPath, false);
-    if (!reader.ReadHeader())
-    {
-        return;
-    }
-
-    do
+    while (reader.ReadHeader())
     {
         if (reader.IsHeader("Freelancer"))
-        {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("local_server"))
-                {
-                    char const* value = reader.GetValueString();
-                    if (value != nullptr)
-                    {
-                        m_LocalServerModule.assign(value, strnlen(value, LOCAL_SERVER_NAME_MAX));
-                    }
-                }
-                else if (reader.IsValue("AppGUID"))
-                {
-                    ParseGUID(reader.GetValueString(), &appGUID);
-                    haveGUID = true;
-                }
-            }
-        }
+            ReadGameSection(reader);
         else if (reader.IsHeader("ListServer"))
-        {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("hostname"))
-                {
-                    SetListServerHost(reader.GetValueString());
-                }
-                else if (reader.IsValue("port"))
-                {
-                    // Read as a float and truncated to an integer.
-                    SetListServerPort((unsigned int)(
-                        (long long)reader.GetValueFloat(0)));
-                }
-            }
-        }
+            ReadListServerSection(reader);
         else if (reader.IsHeader("Login"))
-        {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("name"))
-                {
-                    m_LoginName = std::wstring(reader.GetValueWstring());
-                }
-                else if (reader.IsValue("pwd"))
-                {
-                    m_LoginPassword = std::wstring(reader.GetValueWstring());
-                }
-                else if (reader.IsValue("char"))
-                {
-                    SetSelectCharacterName(reader.GetValueWstring());
-                }
-            }
-        }
-    } while (reader.ReadHeader());
-
-    if (haveGUID)
-    {
-        SetAppGUID(appGUID);
+            ReadLoginSection(reader);
     }
 }

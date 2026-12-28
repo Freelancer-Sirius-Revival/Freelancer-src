@@ -87,7 +87,7 @@ protected:
     ColorRGBA8 m_Colour;
     bool m_UseColour;
     int m_SoundSlot;
-    unsigned m_EdgeMask;
+    unsigned m_EdgeMask = WIRE_EDGE_ALL;
 
     void UpdateBlink();
 

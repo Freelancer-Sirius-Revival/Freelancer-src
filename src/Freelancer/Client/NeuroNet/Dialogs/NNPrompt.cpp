@@ -12,7 +12,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Mouse.h"
 #include "Network/LoginMgr.h"
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"

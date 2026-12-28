@@ -372,13 +372,10 @@ EngineCharacterCache::~EngineCharacterCache()
 // Retail: 0x004c9a80
 EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 {
-    for (EngineCharacterCacheNode& node : m_Nodes)
+    for (EngineCharacterCacheNode const& node : m_Nodes)
     {
         if (CostumeIsEqual(node.CostumeKey, key))
-        {
-            ++node.RefCount;
             return node.Body.get();
-        }
     }
 
     std::unique_ptr<EngineCharacterBody> body = std::make_unique<EngineCharacterBody>();
@@ -388,7 +385,6 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     EngineCharacterCacheNode& node = m_Nodes.emplace_back();
     node.CostumeKey.CopyFrom(&key);
     node.Body = std::move(body);
-    node.RefCount = 1;
     return node.Body.get();
 }
 

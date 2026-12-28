@@ -184,10 +184,8 @@ void CUIWinDeform::SetCostume(char const* name)
 
     if (!Body.Build(local))
     {
-        char message[0x2000];
-        _snprintf(message, sizeof(message), "Failed to create costume \"%s\".\n", name);
-        message[sizeof(message) - 1] = '\0';
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__, message);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Failed to create costume \"%s\".\n",
+                __FILE__, __LINE__, name);
         return;
     }
 

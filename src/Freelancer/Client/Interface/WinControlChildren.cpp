@@ -7,7 +7,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "WinFactory.h"

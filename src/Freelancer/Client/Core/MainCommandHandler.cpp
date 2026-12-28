@@ -18,6 +18,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "NeuroNet/NNPause.h"
 #include "Render/IRenderPipeline.h"
 
@@ -27,10 +28,13 @@
 #include <string.h>
 #include <windows.h>
 
+#include <algorithm>
+#include <string>
+
 namespace
 {
-    // The length of " - ".
-    constexpr size_t PLACE_SEPARATOR_LENGTH = 3;
+    // Of the part of a screenshot's name after the number.
+    constexpr size_t PLACE_SUFFIX_LENGTH_MAX = 0x7f;
 
     constexpr unsigned char FIRST_PRINTABLE_CHARACTER = 0x20;
 
@@ -75,48 +79,46 @@ namespace
 
     DecompExtended::Registration s_ScreenShotKeysRegistration(SCREEN_SHOT_KEYS);
 
-    // Leaves out the characters that a file name cannot hold. Appends nothing for id 0 or a missing
-    // string. size is the size of name.
-    void AppendPlaceName(char* name, size_t size, int ids)
+    // " - " and the string, without the characters that a file name cannot hold. Empty for id 0 or a
+    // missing string.
+    std::string PlaceNamePart(int ids)
     {
         if (ids == 0)
-            return;
+            return std::string();
         wchar_t wide[0x40];
         if (GetIDsStringW((unsigned)ids, wide, _countof(wide)) == 0)
-            return;
+            return std::string();
         char narrow[0x40];
         if (WideCharToMultiByte(CP_ACP, 0, wide, -1, narrow, (int)sizeof(narrow), nullptr,
                                 nullptr) == 0)
-            return;
-        size_t length = strlen(name);
-        if (length + PLACE_SEPARATOR_LENGTH + 1 >= size)
-            return;
-        strcpy(name + length, " - ");
-        length += PLACE_SEPARATOR_LENGTH;
-        for (const char* source = narrow; *source != '\0' && length + 1 < size; ++source)
+            return std::string();
+
+        std::string part = " - ";
+        for (char const* source = narrow; *source != '\0'; ++source)
         {
-            if (strchr("\\/:*?\"<>|", *source) != nullptr || (unsigned char)*source < FIRST_PRINTABLE_CHARACTER)
-                continue;
-            name[length] = *source;
-            ++length;
+            bool const allowed = strchr("\\/:*?\"<>|", *source) == nullptr &&
+                                 (unsigned char)*source >= FIRST_PRINTABLE_CHARACTER;
+            if (allowed)
+                part += *source;
         }
-        name[length] = '\0';
+        return part;
     }
 
     // " - ship - base - system", as far as each is known.
-    void BuildPlaceSuffix(char* suffix, size_t size)
+    std::string BuildPlaceSuffix()
     {
-        suffix[0] = '\0';
+        std::string suffix;
         Archetype::CShipArchetype const* const ship =
             Archetype::GetShip(GetPlayerShipArchetypeID());
         if (ship != nullptr)
-            AppendPlaceName(suffix, size, ship->IDsName);
+            suffix += PlaceNamePart(ship->IDsName);
         Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
         if (base != nullptr)
-            AppendPlaceName(suffix, size, base->GetStridName());
+            suffix += PlaceNamePart(base->GetStridName());
         Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
-            AppendPlaceName(suffix, size, system->GetStridName());
+            suffix += PlaceNamePart(system->GetStridName());
+        return suffix;
     }
 
     class CMainCommandHandler : public CEventHandler
@@ -191,17 +193,14 @@ int TakeClientScreenShot()
         return -1;
 
     // The place names are cut so that the path fits.
-    char placeSuffix[0x80];
-    placeSuffix[0] = '\0';
+    std::string placeSuffix;
     if (s_ScreenShotNameWithPlace)
     {
-        BuildPlaceSuffix(placeSuffix, sizeof(placeSuffix));
         size_t const dirLength = strlen(shotDir);
         size_t const room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
                                 ? MAX_PATH - SCREEN_SHOT_NAME_RESERVE - dirLength
                                 : 0;
-        if (strlen(placeSuffix) > room)
-            placeSuffix[room] = '\0';
+        placeSuffix = BuildPlaceSuffix().substr(0, std::min<size_t>(room, PLACE_SUFFIX_LENGTH_MAX));
     }
 
     char fileName[0x100];
@@ -209,7 +208,7 @@ int TakeClientScreenShot()
     do
     {
         ++s_ScreenShotCounter;
-        sprintf(fileName, "screen%d%s", s_ScreenShotCounter, placeSuffix);
+        FormatToBuffer(fileName, "screen%d%s", s_ScreenShotCounter, placeSuffix.c_str());
         _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
     } while (_access(fullPath, ACCESS_EXISTS) != -1);
 

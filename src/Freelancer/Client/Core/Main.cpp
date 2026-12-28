@@ -35,6 +35,7 @@
 #include "FrameTimer.h"
 #include "Common/Graphics/GraphLibrary.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "DALib/DALib.h"
 #include "DALib/Net.h"
 #include "Common/Fonts/IDsStrings.h"
@@ -65,9 +66,6 @@
 #include <string.h>
 #include <wchar.h>
 #include <windows.h>
-
-// "+G" or "-G" of the command line.
-bool g_CommandLineG = false;
 
 namespace
 {
@@ -177,11 +175,11 @@ namespace
         block->ExceptionAddress = info->ExceptionRecord->ExceptionAddress;
         block->OfferFlags = 1;
         block->LetRunFlags = 0x10;
-        wcscpy(block->FormalAppName, s_CrashAppName);
-        strcpy(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
-        strcpy(block->PidRegKey,
-               "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
-               "DigitalProductID");
+        CopyToBuffer(block->FormalAppName, s_CrashAppName);
+        CopyToBuffer(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
+        CopyToBuffer(block->PidRegKey,
+                     "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
+                     "DigitalProductID");
         SetCrashReportLanguage(block);
 
         block->BehaviorFlags = 0x100;
@@ -199,20 +197,19 @@ namespace
     // The reporter inherits the handle of the shared block.
     bool StartCrashReporter(HANDLE mapping)
     {
-        STARTUPINFOA startupInfo;
-        memset(&startupInfo, 0, sizeof(startupInfo));
+        STARTUPINFOA startupInfo = {};
         startupInfo.cb = sizeof(startupInfo);
-        PROCESS_INFORMATION processInfo;
-        processInfo.hProcess = nullptr;
-        processInfo.hThread = nullptr;
-        processInfo.dwProcessId = 0;
-        processInfo.dwThreadId = 0;
+        PROCESS_INFORMATION processInfo = {};
 
         char arguments[0x104];
-        wsprintfA(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
-        return CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
-                              CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
-                              &startupInfo, &processInfo) != 0;
+        FormatToBuffer(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
+        if (!CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
+                            CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
+                            &startupInfo, &processInfo))
+            return false;
+        CloseHandle(processInfo.hThread);
+        CloseHandle(processInfo.hProcess);
+        return true;
     }
 
     // Until the reporter is done or no longer answers. Returns the result of the exception filter.
@@ -325,8 +322,7 @@ namespace
     // Retail: 0x005a5910
     void InstallClientCrashFilter(const wchar_t* appName)
     {
-        wcsncpy(s_CrashAppName, appName, _countof(s_CrashAppName));
-        s_CrashAppName[_countof(s_CrashAppName) - 1] = L'\0';
+        CopyToBuffer(s_CrashAppName, appName);
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
@@ -338,7 +334,7 @@ namespace
     void LoadMessageText(wchar_t (&outText)[CAPACITY], unsigned int id, const wchar_t* fallback)
     {
         if (GetIDsStringWWithRawFallback(id, outText, (int)CAPACITY) == 0)
-            wcscpy(outText, fallback);
+            CopyToBuffer(outText, fallback);
     }
 
     // Adds an empty line and the text; nothing for a null text.
@@ -347,9 +343,11 @@ namespace
     {
         if (text == nullptr)
             return;
-        wcscat(message, L"\n\n");
+        AppendToBuffer(message, L"\n\n");
         const size_t length = wcslen(message);
         MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, (int)(CAPACITY - length));
+        // A text that is cut has no terminator.
+        message[CAPACITY - 1] = L'\0';
     }
 
     // Closes the display first, so the message is visible.
@@ -369,7 +367,7 @@ namespace
     {
         wchar_t message[0x1000];
         if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, _countof(message)) == 0)
-            wcscpy(message, FATAL_ERROR_FALLBACK);
+            CopyToBuffer(message, FATAL_ERROR_FALLBACK);
         ShowFatalMessage(message, MB_ICONERROR);
     }
 
@@ -466,7 +464,7 @@ namespace
 
             if (letter == 'G' || letter == 'g')
             {
-                g_CommandLineG = true;
+                g_NoPlayerDamage = true;
             }
             else if (letter == 'P' || letter == 'p')
             {
@@ -599,19 +597,12 @@ namespace
     }
 } // namespace
 
-// Retail: 0x005b33f0
-ClientCommandLine::ClientCommandLine()
-{
-    Count = 0;
-}
-
 // An empty word "" also ends the scan.
 // Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)
 {
     Count = 0;
-    strncpy(Buffer, commandLine, sizeof(Buffer) - 1);
-    Buffer[sizeof(Buffer) - 1] = '\0';
+    CopyToBuffer(Buffer, commandLine);
 
     char* cursor = Buffer;
     for (;;)
@@ -708,6 +699,60 @@ namespace
         windowClass.lpszClassName = className;
         RegisterClassA(&windowClass);
     }
+
+    // The version of the EXE goes to the crash reports and the server. A file without one gets a
+    // fixed version and no crash reports.
+    void SetUpCrashReports(char const* modulePath)
+    {
+        unsigned int major;
+        unsigned int minor;
+        unsigned int build;
+        if (DACOM_GetDllVersion(modulePath, &major, &minor, &build) == 0)
+        {
+            InstallClientCrashFilter(L"Freelancer");
+        }
+        else
+        {
+            major = FALLBACK_VERSION_MAJOR;
+            minor = FALLBACK_VERSION_MINOR;
+            build = FALLBACK_VERSION_BUILD;
+        }
+        g_ClientGlobals.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
+    }
+
+    // Reads the INI files and opens the logs. The order matters.
+    void LoadClientConfig(ClientCommandLine const& commandLine)
+    {
+        g_Display.LoadStartupConfig(&commandLine);
+        // Decomp-only: decomp_extended.ini. It is in the data folder read above, in the folder of
+        // the EXE or in the file that [Data] decomp_extended names.
+        DecompExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
+        ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
+        OpenSpewLog();
+        // The messages about decomp_extended.ini that were kept until the logs were open.
+        DecompExtended::ReportCollected();
+        // After LoadStartupConfig, which sets the defaults, and before the window, whose
+        // WM_ACTIVATEAPP reads run_when_inactive.
+        LoadDeveloperSwitches(g_Display.INIPath.CStr());
+        g_LoginMgr.LoadConfig(g_Display.INIPath.CStr());
+        AddConfiguredDirectServers();
+        if (g_FpExceptionTrap)
+            SetFpuExceptionTrap(true);
+    }
+
+    // Until the window is closed.
+    void RunMainLoop(int* outExitCode)
+    {
+        for (;;)
+        {
+            UpdateClientTiming();
+            double const deltaSeconds = GetClientFrameTimeCapped();
+            if (!PumpMessages(outExitCode))
+                return;
+            if (ClientPresentAllowed())
+                TickClientFrame(deltaSeconds);
+        }
+    }
 } // namespace
 
 // Only a file that could be opened joins the crash report.
@@ -723,8 +768,8 @@ void OpenSpewLog()
         return;
     if (strlen(path) + 1 + strlen(s_SpewFileName) >= sizeof(path))
         return;
-    strcat(path, "\\");
-    strcat(path, s_SpewFileName);
+    AppendToBuffer(path, "\\");
+    AppendToBuffer(path, s_SpewFileName);
     if (ErrorHandler::NewLog(path, ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false, false,
                              s_SpewTimestamps, s_SpewCollapseRepeats) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
@@ -780,39 +825,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         g_ClientGlobals.Resources = LoadLibraryA("resources.dll");
         RegisterIDsResourceModule(g_ClientGlobals.Resources);
 
-        unsigned int major;
-        unsigned int minor;
-        unsigned int build;
-        if (DACOM_GetDllVersion(modulePath, &major, &minor, &build) == 0)
-        {
-            InstallClientCrashFilter(L"Freelancer");
-        }
-        else
-        {
-            major = FALLBACK_VERSION_MAJOR;
-            minor = FALLBACK_VERSION_MINOR;
-            build = FALLBACK_VERSION_BUILD;
-        }
-        g_ClientGlobals.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
+        SetUpCrashReports(modulePath);
 
         ClientCommandLine commandLine;
         commandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&commandLine);
-        g_Display.LoadStartupConfig(&commandLine);
-        // Decomp-only: decomp_extended.ini. It is in the data folder read above, in the folder of
-        // the EXE or in the file that [Data] decomp_extended names.
-        DecompExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
-        ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
-        OpenSpewLog();
-        // The messages about decomp_extended.ini that were kept until the logs were open.
-        DecompExtended::ReportCollected();
-        // After LoadStartupConfig, which sets the defaults, and before the window, whose
-        // WM_ACTIVATEAPP reads run_when_inactive.
-        LoadDeveloperSwitches(g_Display.INIPath.CStr());
-        g_LoginMgr.LoadConfig(g_Display.INIPath.CStr());
-        AddConfiguredDirectServers();
-        if (g_FpExceptionTrap)
-            SetFpuExceptionTrap(true);
+        LoadClientConfig(commandLine);
 
         const char className[] = "Freelancer";
         RegisterGameWindowClass(instance, className);
@@ -829,15 +847,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
             RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT");
 
-            for (;;)
-            {
-                UpdateClientTiming();
-                const double deltaSeconds = GetClientFrameTimeCapped();
-                if (!PumpMessages(&exitCode))
-                    break;
-                if (ClientPresentAllowed())
-                    TickClientFrame(deltaSeconds);
-            }
+            RunMainLoop(&exitCode);
             ClientPluginsDetach();
         }
     }

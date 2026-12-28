@@ -16,11 +16,11 @@ class Vector;
 struct ButtonMontageTile
 {
     std::string Name;   // the ini key
-    float u;            // upper left corner on the texture
-    float v;
-    float Step;         // size in texture coordinates
-    TexShape* Shape;   // can be null
-    float Scale;        // optional second value of the key, the size of the icon; 0 = that of the mesh
+    float u = 0.0f;     // upper left corner on the texture
+    float v = 0.0f;
+    float Step = 0.0f;  // size in texture coordinates
+    TexShape* Shape = nullptr; // can be null
+    float Scale = 0.0f; // optional second value of the key, the size of the icon; 0 = that of the mesh
 };
 
 // Loads both files on the first call. The keys of a [Montage] section are "size", "texture",

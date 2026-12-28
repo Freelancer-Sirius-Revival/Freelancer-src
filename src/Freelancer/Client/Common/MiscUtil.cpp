@@ -6,6 +6,7 @@
 #include "MiscUtil.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include "GameFlow/AnimScriptSet.h"
 
@@ -112,6 +113,114 @@ namespace
         MiscUtilAppendIDs(cursor, end, IDS_BLANK);
         for (unsigned const ids : GetSectorNameIDs(zoneID))
             MiscUtilAppendIDs(cursor, end, ids);
+    }
+
+    void AppendFactionName(wchar_t** cursor, wchar_t const* end, ReputationGroupID faction,
+                           int variant)
+    {
+        unsigned const name = Reputation::GetName(faction);
+        if (name == 0xffffffff)
+            return;
+        if (variant < 0)
+        {
+            MiscUtilAppendIDs(cursor, end, name);
+            return;
+        }
+        unsigned const offset = name - FACTION_NAME_IDS_FIRST;
+        if (offset >= FACTION_NAME_COUNT)
+            return;
+        MiscUtilAppendIDs(cursor, end,
+                          (unsigned)(variant * FACTION_VARIANT_STRIDE) + offset +
+                              FACTION_VARIANT_IDS_FIRST);
+    }
+
+    // A number that does not fit is left out.
+    void AppendGroupedNumber(wchar_t** cursor, wchar_t const* end, int value)
+    {
+        wchar_t number[GROUPED_NUMBER_SIZE];
+        FormatGroupedNumber(number, value, 0x1f);
+        size_t const length = wcslen(number);
+        if (*cursor + length >= end)
+            return;
+        CopyToBuffer(*cursor, (size_t)(end - *cursor), number);
+        *cursor += length;
+    }
+
+    // Writes nothing for an unknown code and for an object that does not exist.
+    void AppendPlaceholder(wchar_t** cursor, wchar_t* end, wchar_t code, FmtStr::Val const& val,
+                           int variant)
+    {
+        switch (code)
+        {
+        case L's':
+            if (val.Value != SKIPPED_SPACE_IDS)
+                MiscUtilAppendIDs(cursor, end, val.Value);
+            break;
+
+        case L'd':
+            AppendGroupedNumber(cursor, end, (int)val.Value);
+            break;
+
+        case L'S':
+        {
+            Universe::ISystem const* const system = Universe::GetSystem((StarSystemID)val.Value);
+            if (system != nullptr)
+                MiscUtilAppendIDs(cursor, end, (unsigned)system->GetStridName());
+            break;
+        }
+
+        case L'B':
+        {
+            Universe::IBase const* const base = Universe::GetBase((UniverseBaseID)val.Value);
+            if (base != nullptr)
+                MiscUtilAppendIDs(cursor, end, (unsigned)base->StridName);
+            break;
+        }
+
+        case L'R':
+            MiscUtilAppendRepInstanceName((int)val.Value, cursor, end);
+            break;
+
+        case L'F':
+            AppendFactionName(cursor, end, (ReputationGroupID)val.Value, variant);
+            break;
+
+        case L'G':
+        {
+            CGoodInfo const* const good = GoodList::FindByID((TradeGoodID)val.Value);
+            if (good != nullptr)
+                MiscUtilAppendIDs(cursor, end, (unsigned)good->IDsName);
+            break;
+        }
+
+        case L'N':
+            if (val.Marker != nullptr)
+                MiscUtilAppendIDs(cursor, end, val.Marker->TextIDs);
+            break;
+
+        case L'Z':
+            AppendZoneName(cursor, end, val.Value, variant);
+            break;
+
+        case L'!':
+            if (val.Subtree != nullptr)
+                *cursor += val.Subtree->Sprintf(*cursor, (int)(end - *cursor));
+            break;
+
+        case L'I':
+        case L'L':
+        {
+            if (val.Value >= TYPE_NAME_COUNT)
+                break;
+            unsigned const page = variant > 0 ? (unsigned)variant : 0;
+            unsigned const base = code == L'I' ? INSTALLATION_NAME_IDS_FIRST : LOOT_NAME_IDS_FIRST;
+            MiscUtilAppendIDs(cursor, end, page * TYPE_NAME_COUNT + val.Value + base);
+            break;
+        }
+
+        default:
+            break;
+        }
     }
 
     unsigned char ReadPlaceholderIndex(wchar_t const*& source)
@@ -237,7 +346,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 
     if (value == 0)
     {
-        wcscat(out, L"0");
+        AppendToBuffer(out, GROUPED_NUMBER_SIZE, L"0");
         return;
     }
 
@@ -250,9 +359,9 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
             int const group = value / divisor;
             wchar_t text[64];
             swprintf(text, _countof(text), started ? L"%03d" : L"%d", group);
-            wcscat(out, text);
+            AppendToBuffer(out, GROUPED_NUMBER_SIZE, text);
             if (divisor > 1)
-                wcscat(out, L",");
+                AppendToBuffer(out, GROUPED_NUMBER_SIZE, L",");
             value -= group * divisor;
             started = true;
         }
@@ -299,15 +408,8 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 
     size_t const length = wcslen(displayName);
     size_t const room = (size_t)(end - *cursor);
-    if (length < room)
-    {
-        wcscpy(*cursor, displayName);
-        *cursor += length;
-        return;
-    }
-    wmemcpy(*cursor, displayName, room - 1);
-    (*cursor)[room - 1] = L'\0';
-    *cursor = end;
+    CopyToBuffer(*cursor, room, displayName);
+    *cursor = length < room ? *cursor + length : end;
 }
 
 // A placeholder whose value is missing writes nothing.
@@ -322,7 +424,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         return 0;
 
     bool percent = false;
-    wchar_t number[GROUPED_NUMBER_SIZE];
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText));
 
@@ -368,125 +469,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         if (val == nullptr)
             continue;
 
-        switch (code)
-        {
-        case L's':
-        {
-            unsigned const ids = val->Value;
-            if (ids == SKIPPED_SPACE_IDS)
-                break;
-            MiscUtilAppendIDs(&cursor, end, ids);
-            break;
-        }
-
-        case L'd':
-        {
-            FormatGroupedNumber(number, (int)val->Value, 0x1f);
-            size_t const length = wcslen(number);
-            if (cursor + length < end)
-            {
-                wcscat(cursor, number);
-                cursor += length;
-            }
-            break;
-        }
-
-        case L'S':
-        {
-            Universe::ISystem const* system =
-                Universe::GetSystem((StarSystemID)val->Value);
-            if (system == nullptr)
-                break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName());
-            break;
-        }
-
-        case L'B':
-        {
-            Universe::IBase const* base =
-                Universe::GetBase((UniverseBaseID)val->Value);
-            if (base == nullptr)
-                break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)base->StridName);
-            break;
-        }
-
-        case L'R':
-        {
-            MiscUtilAppendRepInstanceName((int)val->Value,
-                                          &cursor, end);
-            break;
-        }
-
-        case L'F':
-        {
-            unsigned const name =
-                Reputation::GetName((ReputationGroupID)val->Value);
-            if (name == 0xffffffff)
-                break;
-            if (variant < 0)
-            {
-                MiscUtilAppendIDs(&cursor, end, name);
-                break;
-            }
-            unsigned const offset = name - FACTION_NAME_IDS_FIRST;
-            if (offset >= FACTION_NAME_COUNT)
-                break;
-            MiscUtilAppendIDs(&cursor, end,
-                              (unsigned)(variant * FACTION_VARIANT_STRIDE) + offset +
-                                  FACTION_VARIANT_IDS_FIRST);
-            break;
-        }
-
-        case L'G':
-        {
-            CGoodInfo const* good =
-                GoodList::FindByID((TradeGoodID)val->Value);
-            if (good == nullptr)
-                break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)good->IDsName);
-            break;
-        }
-
-        case L'N':
-        {
-            FmtStr::NavMarker const* marker = val->Marker;
-            if (marker == nullptr)
-                break;
-            MiscUtilAppendIDs(&cursor, end, marker->TextIDs);
-            break;
-        }
-
-        case L'Z':
-        {
-            AppendZoneName(&cursor, end, val->Value, variant);
-            break;
-        }
-
-        case L'!':
-        {
-            if (val->Subtree == nullptr)
-                break;
-            int const written = val->Subtree->Sprintf(cursor, (int)(end - cursor));
-            cursor += written;
-            break;
-        }
-
-        case L'I':
-        case L'L':
-        {
-            unsigned const id = val->Value;
-            if (id >= TYPE_NAME_COUNT)
-                break;
-            unsigned const page = variant > 0 ? (unsigned)variant : 0;
-            unsigned const base = code == L'I' ? INSTALLATION_NAME_IDS_FIRST : LOOT_NAME_IDS_FIRST;
-            MiscUtilAppendIDs(&cursor, end, page * TYPE_NAME_COUNT + id + base);
-            break;
-        }
-
-        default: // writes nothing
-            break;
-        }
+        AppendPlaceholder(&cursor, end, code, *val, variant);
     }
 
     if (cursor >= end)

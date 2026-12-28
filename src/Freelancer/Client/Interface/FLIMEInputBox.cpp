@@ -8,7 +8,7 @@
 #include "Common/Fonts/IFont.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontString.h"
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 #include "Common/Graphics/ScreenQuadState.h"
 
 #include "DALib/DALib.h"

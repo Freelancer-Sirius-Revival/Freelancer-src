@@ -287,8 +287,7 @@ void CWinControl::LoadINI(char const* path)
         ini.AcceptName();
 
         char sectionName[0x100];
-        strncpy(sectionName, ini.GetHeaderPtr(), sizeof(sectionName) - 1);
-        sectionName[sizeof(sectionName) - 1] = '\0';
+        CopyToBuffer(sectionName, ini.GetHeaderPtr());
         while (ini.ReadValue())
         {
             if (ini.IsValue("class_name"))
@@ -415,7 +414,8 @@ CWinControl* CWinControl::FindChild(char const* childName)
     return nullptr;
 }
 
-// Does nothing when the control already shows path, also for another materialPath.
+// Does nothing when the control already shows path, also for another materialPath. An empty path, or
+// one that is too long, removes the mesh.
 // Retail: 0x0059fbd0
 void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
@@ -426,9 +426,9 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: the mesh path of control %s has more than %d characters: %s\n",
                 __FILE__, __LINE__, GetName(), (int)sizeof(m_MeshPath) - 1, path);
-        return;
+        path = "";
     }
-    strcpy(m_MeshPath, path);
+    CopyToBuffer(m_MeshPath, path);
     m_MeshHolder.ReleaseWithAnim();
     if (path[0] != '\0')
         m_MeshHolder.LoadFromPath(path, materialPath, false);

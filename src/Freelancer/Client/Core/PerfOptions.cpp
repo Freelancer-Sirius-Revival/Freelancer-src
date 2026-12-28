@@ -409,6 +409,74 @@ int GetMaxSubmittedSounds()
 float GetPerfSpaceDustDetail() { return s_SpaceDustDetail; }
 float GetPerfGenericEffectPerf() { return s_GenericEffectPerf; }
 
+namespace
+{
+    // Leaves outVersionOk as it is without a version.
+    void ReadVersionSection(INIReader& ini, bool* outVersionOk)
+    {
+        while (ini.ReadValue())
+        {
+            if (ini.IsValue("version"))
+                *outVersionOk = ini.GetValueFloat(0) >= PERF_OPTIONS_VERSION;
+            else if (ini.IsValue("SkipMachineWarnings"))
+                s_SkipMachineWarnings = ini.GetValueBool(0);
+        }
+    }
+
+    // Adds the number of known options to count. False at a negative value; the values after it are
+    // not read.
+    bool ReadOptionValues(INIReader& ini, int* count)
+    {
+        while (ini.ReadValue())
+        {
+            PerfOption* const option = FindPerfOption(ini.GetNamePtr());
+            if (option == nullptr)
+                continue;
+            float const value = ini.GetValueFloat(0);
+            ++*count;
+            // Also rejects NaN.
+            if (!(value >= 0.f))
+                return false;
+            option->Value = value;
+        }
+        return true;
+    }
+
+    void ReadDisplaySection(INIReader& ini, RenderMode* display)
+    {
+        DisplayModeOptions modeOptions = RenderMgrGetDefaultModeOptions();
+        bool modeChosen = false;
+        while (ini.ReadValue())
+        {
+            if (ini.IsValue("size"))
+            {
+                display->Width = ini.GetValueInt(0);
+                display->Height = ini.GetValueInt(1);
+            }
+            else if (ini.IsValue("color_bpp"))
+            {
+                display->ColorBpp = ini.GetValueInt(0);
+            }
+            else if (ini.IsValue("depth_bpp"))
+            {
+                display->DepthBpp = ini.GetValueInt(0);
+            }
+            else if (ini.IsValue("windowed"))
+            {
+                modeOptions.Windowed = ini.GetValueBool(0);
+                modeChosen = true;
+            }
+            else if (ini.IsValue("borderless"))
+            {
+                modeOptions.Borderless = ini.GetValueBool(0);
+                modeChosen = true;
+            }
+        }
+        if (modeChosen)
+            RenderMgrSetModeChoice(modeOptions);
+    }
+} // namespace
+
 // Rejects a file of an older version, with a negative value or with another number of known options
 // than its count says. The options read until then keep their new values, but none is applied.
 // Retail: 0x005b38d0
@@ -424,7 +492,6 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
         s_Slots[slot] = 0.f;
 
     bool ok = false;
-    bool versionOk = false;
     int expected = 0;
     int parsed = 0;
 
@@ -432,94 +499,38 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
     if (!ini.Open(iniPath, false))
         return false;
 
-    if (ini.ReadHeader())
+    while (ini.ReadHeader())
     {
-        do
+        if (ini.IsHeader("PerfVersion"))
         {
-            if (ini.IsHeader("PerfVersion"))
+            ReadVersionSection(ini, &ok);
+        }
+        else if (ini.IsHeader("PerfCount"))
+        {
+            while (ini.ReadValue())
             {
-                if (!ini.ReadValue())
-                    continue;
-                do
-                {
-                    if (ini.IsValue("version"))
-                        ok = ini.GetValueFloat(0) >= PERF_OPTIONS_VERSION;
-                    else if (ini.IsValue("SkipMachineWarnings"))
-                        s_SkipMachineWarnings = ini.GetValueBool(0);
-                } while (ini.ReadValue());
-                // A later value must not hide a rejected one.
-                versionOk = ok;
+                if (ini.IsValue("count"))
+                    expected = Ftol(ini.GetValueFloat(0));
             }
-            else if (ini.IsHeader("PerfCount"))
+        }
+        else if (ini.IsHeader("PerfOptions"))
+        {
+            if (!ok)
             {
-                while (ini.ReadValue())
-                {
-                    if (ini.IsValue("count"))
-                        expected = Ftol(ini.GetValueFloat(0));
-                }
+                g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__,
+                        "perfoptions out of date -- reverting to defaults");
+                break;
             }
-            else if (ini.IsHeader("PerfOptions"))
-            {
-                if (!ok)
-                {
-                    g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__,
-                          "perfoptions out of date -- reverting to defaults");
-                    break;
-                }
-                while (ini.ReadValue())
-                {
-                    if (!ok)
-                        break;
-                    PerfOption* option = FindPerfOption(ini.GetNamePtr());
-                    if (option == nullptr)
-                        continue;
-                    float const value = ini.GetValueFloat(0);
-                    parsed += 1;
-                    // Also rejects NaN.
-                    if (!(value >= 0.f))
-                    {
-                        ok = false;
-                        versionOk = false;
-                        continue;
-                    }
-                    option->Value = value;
-                    ok = versionOk;
-                }
-            }
-            else if (ini.IsHeader("Display") && display != nullptr)
-            {
-                DisplayModeOptions modeOptions = RenderMgrGetDefaultModeOptions();
-                bool modeChosen = false;
-                while (ini.ReadValue())
-                {
-                    if (ini.IsValue("size"))
-                    {
-                        display->Width = ini.GetValueInt(0);
-                        display->Height = ini.GetValueInt(1);
-                    }
-                    else if (ini.IsValue("color_bpp"))
-                        display->ColorBpp = ini.GetValueInt(0);
-                    else if (ini.IsValue("depth_bpp"))
-                        display->DepthBpp = ini.GetValueInt(0);
-                    else if (ini.IsValue("windowed"))
-                    {
-                        modeOptions.Windowed = ini.GetValueBool(0);
-                        modeChosen = true;
-                    }
-                    else if (ini.IsValue("borderless"))
-                    {
-                        modeOptions.Borderless = ini.GetValueBool(0);
-                        modeChosen = true;
-                    }
-                }
-                if (modeChosen)
-                    RenderMgrSetModeChoice(modeOptions);
-            }
-        } while (ini.ReadHeader());
-
-        if (parsed != expected)
-            ok = false;
+            ok = ReadOptionValues(ini, &parsed);
+        }
+        else if (ini.IsHeader("Display") && display != nullptr)
+        {
+            ReadDisplaySection(ini, display);
+        }
     }
+
+    if (parsed != expected)
+        ok = false;
 
     ini.Close();
 

@@ -15,6 +15,7 @@
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -264,14 +265,11 @@ struct ShapeDB::LoadState
 void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
 {
     FixedString<MAX_PATH> value;
-    value.Length = 0;
-    value.Data[0] = '\0';
     value = fileName;
     if (value.Length == 0 || _stricmp(CurrentFile.Data, value.Data) == 0)
         return;
 
-    CurrentFile.Length =
-        CopyBoundedString(CurrentFile.Data, MAX_PATH, value.Data);
+    CurrentFile = value;
 
     IFileSystem* archive = nullptr;
     FileSystemDesc desc;
@@ -306,16 +304,18 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
 
-    char fullPath[MAX_PATH];
+    char fullPath[MAX_PATH] = "";
     if (baseDir != nullptr)
     {
         char baseDirPath[MAX_PATH];
         baseDir->GetFileSysPath(baseDirPath, MAX_PATH);
-        _makepath(fullPath, nullptr, baseDirPath, path, nullptr);
+        // A path that is too long stays empty, and Open fails.
+        if (strlen(baseDirPath) + 1 + strlen(path) < sizeof(fullPath))
+            _makepath(fullPath, nullptr, baseDirPath, path, nullptr);
     }
     else
     {
-        strcpy(fullPath, path);
+        CopyToBuffer(fullPath, path);
     }
 
     if (!reader.Open(fullPath, false))
@@ -329,8 +329,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
         LoadState state;
         state.Library = library;
         state.LoadedGroups = &loadedGroups;
-        state.CurrentFile.Length = 0;
-        state.CurrentFile.Data[0] = '\0';
+        state.CurrentFile.Clear();
         state.CurrentTexture = nullptr;
         state.ExpectTexture = true;
 
@@ -376,11 +375,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             state.ExpectTexture = false;
 
             FixedString<260> name;
-            name.Length = 0;
-            name.Data[0] = '\0';
-            char const* const value = reader.GetValueString(0);
-            if (value != nullptr)
-                name.Length = CopyBoundedString(name.Data, sizeof(name.Data), value);
+            name = reader.GetValueString(0);
 
             state.CurrentTexture = FindLibraryTexture(state.Library, name.Data);
         }
@@ -396,11 +391,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             }
 
             FixedString<260> shapeName;
-            shapeName.Length = 0;
-            shapeName.Data[0] = '\0';
-            char const* const value = reader.GetValueString(0);
-            if (value != nullptr)
-                shapeName.Length = CopyBoundedString(shapeName.Data, sizeof(shapeName.Data), value);
+            shapeName = reader.GetValueString(0);
 
             FixedString<24> key;
             key = shapeName.Data;
@@ -478,8 +469,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
 {
     state.ExpectTexture = true;
     FixedString<260> shapeName;
-    shapeName.Length = 0;
-    shapeName.Data[0] = '\0';
+    shapeName.Clear();
     float x = 0.f;
     float y = 0.f;
     float w = 0.f;
@@ -489,16 +479,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     {
         if (reader.IsValue("name") || reader.IsValue("shape_name"))
         {
-            char const* const value = reader.GetValueString(0);
-            if (value == nullptr)
-            {
-                shapeName.Length = 0;
-                shapeName.Data[0] = '\0';
-            }
-            else
-            {
-                shapeName.Length = CopyBoundedString(shapeName.Data, sizeof(shapeName.Data), value);
-            }
+            shapeName = reader.GetValueString(0);
         }
         else if (reader.IsValue("x"))
         {

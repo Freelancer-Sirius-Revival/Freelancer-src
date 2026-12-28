@@ -315,7 +315,7 @@ void CPageCharacterCreate::ReadNameIntoSelection()
     // Easter egg.
     if (wcscmp(m_Selection.Name, HIGENEKO) == 0)
     {
-        wcscpy(m_Selection.Name, HIGENEKO_KANA);
+        CopyToBuffer(m_Selection.Name, HIGENEKO_KANA);
         m_CharacterName->ClearText();
         m_CharacterName->SetText(m_Selection.Name, nullptr);
     }

@@ -109,7 +109,7 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
     unsigned int count = (unsigned int)(destChars - 1);
     if (count >= length)
         count = length;
-    wcsncpy(dest, reinterpret_cast<wchar_t const*>(cursor + 1), count);
+    wmemcpy(dest, reinterpret_cast<wchar_t const*>(cursor + 1), count);
     dest[count] = L'\0';
     return count;
 }

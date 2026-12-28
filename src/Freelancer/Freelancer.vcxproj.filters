@@ -117,6 +117,9 @@
     <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp">
       <Filter>Interface\Controls</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\RichTextEditWin.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp">
       <Filter>Interface\UIPage</Filter>
     </ClCompile>
@@ -570,6 +573,15 @@
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp">
       <Filter>Common\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientSoundSource.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientSoundMixer.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientThrusterSound.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\EngineLight.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
@@ -969,6 +981,9 @@
       <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Controls\RichDisplay.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\RichTextEditWin.h">
       <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h">
@@ -1413,6 +1428,9 @@
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\ClientSoundSource.h">
       <Filter>Common\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\EngineLight.h">

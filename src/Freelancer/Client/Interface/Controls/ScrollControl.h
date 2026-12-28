@@ -19,10 +19,10 @@
 struct ScrollControlPart
 {
     CClientMeshHolder Holder;    // "<part>_mesh"
-    Vector Offset;              // "<part>_offset"
+    Vector Offset = {0.0f, 0.0f, 0.0f}; // "<part>_offset"
     Transform Xform;            // place of the mesh
-    Vector MouseSize;           // "<part>_mouse": half extents for the hit test
-    bool NoMeshRender;          // "<part>_no_mesh_render": only the glow is drawn
+    Vector MouseSize = {0.0f, 0.0f, 0.0f}; // "<part>_mouse": half extents for the hit test
+    bool NoMeshRender = false;  // "<part>_no_mesh_render": only the glow is drawn
     Transform HP;               // "<part>_hp": hardpoint of the parent
 };
 
@@ -124,12 +124,12 @@ private:
     int m_Step;                        // of the buttons
     bool m_SliderBehavior;   // "slider_behavior": a click on the back plate drags the thumb
     bool m_ThumbValid;
-    float m_RepeatTime;                // time of the last step of a held part
+    float m_RepeatTime = 0.0f;         // time of the last step of a held part
     HeldPart m_Held;
     bool m_ThumbHover;
     bool m_NextHover;
     bool m_PrevHover;
-    bool m_PageTowardMin;
+    bool m_PageTowardMin = false;
 
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;

@@ -35,7 +35,7 @@ namespace Archetype
     // LiveEffects has a reference on each effect, but a copy of the record does not have its own.
     struct CliDistanceRecord
     {
-        float DistanceThreshold;
+        float DistanceThreshold = 0.0f;
         std::vector<unsigned> EffectIDs;
         std::vector<EffectArch*> LiveEffects;
 
@@ -86,7 +86,7 @@ namespace Archetype
         std::vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
-        LODNode* m_LODHead;
+        LODRangeList m_LODRanges;
         float m_DistanceRender;           // -1 without a key
 
     private:

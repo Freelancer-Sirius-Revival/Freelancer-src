@@ -19,6 +19,7 @@
 #include "Common/DecompExtended.h"
 #include "Common/RTCSlider.h"
 #include "Common/Timing.h"
+#include "Decomp/TextBuffer.h"
 #include "DACOM/DACOM.h"
 #include "DataConfigProgress.h"
 #include "EngineSettings.h"
@@ -125,7 +126,7 @@ namespace
                 continue;
 
             char path[0x2000];
-            _snprintf(path, sizeof(path), "%s\\%s", g_Display.DataPath.Text, movie.Text);
+            FormatToBuffer(path, "%s\\%s", g_Display.DataPath.Text, movie.Text);
             MediaPlayer::PlayMovie(g_ClientGlobals.Window, g_Display.Fullscreen != 0, path);
             while (MediaPlayer::UpdateMovie())
             {

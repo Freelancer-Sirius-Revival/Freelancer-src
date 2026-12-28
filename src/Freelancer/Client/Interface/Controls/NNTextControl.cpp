@@ -144,7 +144,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* position, char co
 
     if (hardpoint != nullptr)
     {
-        strcpy(m_HardpointName, hardpoint);
+        CopyToBuffer(m_HardpointName, hardpoint);
         AttachToHardpoint(hardpoint);
     }
 

@@ -9,6 +9,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/FontQuality.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "FontAtlas.h"
 #include "FontString.h"
 #include "Core/Globals.h"
@@ -38,24 +39,7 @@ double const REFERENCE_SURFACE_HEIGHT = 600.0;
 double const PANGRAM_RATIO_TOLERANCE = 0.001;
 int const MIN_SEARCH_HEIGHT = 4;
 
-DWORD const NT4_MAJOR_VERSION = 4;
-
 std::list<CFontImp> s_FontList;
-
-// Whether Windows can measure a whole string in one call (later than NT 4).
-bool s_FontWholeStringExtent = true;
-bool s_FontOsVersionProbed = false;
-
-// Retail: 0x004183c0
-void FontIDFormat(FixedString<64>* dst, char const* fmt, ...)
-{
-    char buffer[0x40];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args);
-    va_end(args);
-    *dst = buffer;
-}
 } // namespace
 
 // Retail: 0x00417d50
@@ -301,14 +285,14 @@ bool CFontImp::Init(FontDesc const& desc)
         DeleteObject(m_Font);
     m_Font = nullptr;
     m_LayoutGeneration = 0;
-    FontIDFormat(&m_ID, "%s", desc.Face);
+    m_ID = desc.Face;
     m_Face = desc.Face;
     memset(&m_LogFont, 0, sizeof(m_LogFont));
     m_LogFont.lfWeight = desc.Bold ? FW_BOLD : FW_NORMAL;
     m_LogFont.lfCharSet = DEFAULT_CHARSET;
     m_LogFont.lfOutPrecision = OUT_TT_PRECIS;
     m_LogFont.lfQuality = (BYTE)FontQuality::g_Quality; // [Fonts] quality of decomp_extended.ini
-    strncpy(m_LogFont.lfFaceName, m_Face.Data, sizeof(m_LogFont.lfFaceName) - 1);
+    CopyToBuffer(m_LogFont.lfFaceName, m_Face.Data);
     m_LogFont.lfItalic = desc.Italic ? 1 : 0;
     m_LogFont.lfUnderline = desc.Underline ? 1 : 0;
     m_Dc = CreateCompatibleDC(nullptr);
@@ -398,50 +382,8 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
             len = (int)wcslen(text);
         }
 
-        if (!s_FontOsVersionProbed)
-        {
-            s_FontOsVersionProbed = true;
-            OSVERSIONINFOA version;
-            version.dwOSVersionInfoSize = sizeof(version);
-#pragma warning(push)
-#pragma warning(disable : 4996) // deprecated
-            BOOL const versionFlag = GetVersionExA(&version);
-#pragma warning(pop)
-            if (versionFlag)
-            {
-                s_FontWholeStringExtent = version.dwMajorVersion > NT4_MAJOR_VERSION;
-            }
-            else
-            {
-                s_FontWholeStringExtent = false;
-            }
-        }
-
         SIZE extent;
-        BOOL ok = FALSE;
-        if (s_FontWholeStringExtent)
-        {
-            ok = GetTextExtentPointW(selectedDc, text, len, &extent);
-        }
-        else
-        {
-            extent.cx = 0;
-            extent.cy = m_Metrics.tmHeight;
-            unsigned const count = (unsigned)len;
-            for (unsigned index = 0; index < count; ++index)
-            {
-                UINT const glyph = (unsigned short)text[index];
-                INT glyphWidth = 0;
-                ok = GetCharWidthW(selectedDc, glyph, glyph, &glyphWidth);
-                if (!ok)
-                {
-                    break;
-                }
-                extent.cx += glyphWidth;
-            }
-        }
-
-        if (ok)
+        if (GetTextExtentPointW(selectedDc, text, len, &extent))
         {
             width = extent.cx;
             height = extent.cy;
@@ -536,39 +478,19 @@ int LoadFonts(char const* path, IFileSystem* filesys)
             continue;
         }
         FixedString<0x80> nickname;
-        nickname.Length = 0;
-        nickname.Data[0] = '\0';
+        nickname.Clear();
         FixedString<0x80> fontName;
-        fontName.Length = 0;
-        fontName.Data[0] = '\0';
+        fontName.Clear();
         float fixedHeight = 0.0f;
         while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
-                char const* const value = reader.GetValueString();
-                if (value == nullptr)
-                {
-                    nickname.Length = 0;
-                    nickname.Data[0] = '\0';
-                }
-                else
-                {
-                    nickname.Length = CopyBoundedString(nickname.Data, sizeof(nickname.Data), value);
-                }
+                nickname = reader.GetValueString();
             }
             else if (reader.IsValue("font"))
             {
-                char const* const value = reader.GetValueString(0);
-                if (value == nullptr)
-                {
-                    fontName.Length = 0;
-                    fontName.Data[0] = '\0';
-                }
-                else
-                {
-                    fontName.Length = CopyBoundedString(fontName.Data, sizeof(fontName.Data), value);
-                }
+                fontName = reader.GetValueString(0);
             }
             else if (reader.IsValue("fixed_height"))
             {
