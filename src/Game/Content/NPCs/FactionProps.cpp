@@ -139,11 +139,9 @@ namespace
 
     void SetFactionNameTimer(unsigned int messageID, ReputationGroupID group)
     {
-        pub::Controller::TimerExpired timer;
-        timer.TimerID = messageID;
-        timer.UserData = (unsigned int)group;
         constexpr float FACTION_NAME_RELEASE_SECONDS = 30.0f;
-        pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
+        StartContentTimer(g_SpaceSupportControllerID, messageID, FACTION_NAME_RELEASE_SECONDS,
+                          (unsigned int)group);
     }
 
     // A group without [FactionProps] has no NPC ships and is left out of s_FactionGroups, so

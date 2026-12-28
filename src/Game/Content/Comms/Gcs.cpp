@@ -371,10 +371,8 @@ GcsHandlerType CGcsDockHailHandler::GetType() const
 void CGcsDockHailHandler::SuppressHail(WorldObjectID shipID, void* phantom, int delay)
 {
     m_RecentHails.push_back(std::make_pair(phantom, shipID));
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
-    timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
-    pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
+    StartContentTimer(g_SpaceSupportControllerID, GCS_DOCK_HAIL_TIMER_ID, (float)delay,
+                      (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back()));
 }
 
 // Retail: 0x06ee9c10

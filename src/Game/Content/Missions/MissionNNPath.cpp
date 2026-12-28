@@ -41,13 +41,9 @@ namespace
 // Only the latest timer id can trigger a path update.
 void MissionNNPath::StartTimer()
 {
-    unsigned int const id = NextContentTimerID();
-    m_TimerID = id;
     constexpr float NN_PATH_TIMER_SECONDS = 1.0f;
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(m_Mission->ControllerID, timer, NN_PATH_TIMER_SECONDS);
+    m_TimerID = NextContentTimerID();
+    StartContentTimer(m_Mission->ControllerID, m_TimerID, NN_PATH_TIMER_SECONDS);
 }
 
 // The cases that fall through rebuild, resend and restart the timer.

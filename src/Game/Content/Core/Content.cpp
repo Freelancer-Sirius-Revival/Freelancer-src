@@ -25,6 +25,15 @@ unsigned int NextContentTimerID()
     return s_NextContentTimerID++;
 }
 
+void StartContentTimer(ContentControllerID controllerID, unsigned int timerID, float seconds,
+                       unsigned int userData)
+{
+    pub::Controller::TimerExpired timer;
+    timer.TimerID = timerID;
+    timer.UserData = userData;
+    pub::SetTimer(controllerID, timer, seconds);
+}
+
 // Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(bool enabled)
 {

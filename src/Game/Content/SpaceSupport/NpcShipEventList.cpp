@@ -55,10 +55,7 @@ namespace
     void StartEventTimer(NpcShipEvent* event, float delay)
     {
         event->TimerID = NextContentTimerID();
-        pub::Controller::TimerExpired timer;
-        timer.TimerID = event->TimerID;
-        timer.UserData = 0;
-        pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
+        StartContentTimer(g_SpaceSupportControllerID, event->TimerID, delay);
     }
 } // namespace
 

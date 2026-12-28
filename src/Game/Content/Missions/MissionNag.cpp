@@ -239,12 +239,8 @@ void CMissionNagDist::StartTimer()
     constexpr float NAG_PROGRESS_DISTANCE = 900.0f;
     constexpr float NAG_TIMER_SECONDS = 20.0f;
     Threshold = NAG_PROGRESS_DISTANCE;
-    unsigned int const id = NextContentTimerID();
-    TimerID = id;
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(Mission->ControllerID, timer, NAG_TIMER_SECONDS);
+    TimerID = NextContentTimerID();
+    StartContentTimer(Mission->ControllerID, TimerID, NAG_TIMER_SECONDS);
 }
 
 // Without a system or a ship of the player every message is ignored.

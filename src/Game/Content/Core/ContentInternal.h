@@ -32,6 +32,10 @@ extern HMODULE g_ContentModule;
 // A new id for a timer.
 unsigned int NextContentTimerID();
 
+// The controller gets a TIMER_EXPIRED message with timerID and userData after the time.
+void StartContentTimer(ContentControllerID controllerID, unsigned int timerID, float seconds,
+                       unsigned int userData = 0);
+
 // The sum of the GameSupport heartbeats, in seconds.
 double __cdecl GetContentGameTime();
 
