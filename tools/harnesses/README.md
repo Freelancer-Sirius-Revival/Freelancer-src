@@ -604,6 +604,7 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `select_character` | `name` (`second_name`), `create`: creates the character when the account does not have it (`true`), with `faction`, `base`, `package`, `pilot` of `newcharacter.ini` (`new_player`, `Li01_01_Base`, `ge_fighter`, `trent`). |
 | `enter_base` | `base` (the character's), `room` (the character's, else `Cityscape` or `Deck`). |
 | `enter_room` | Enters `room` of `base` (the character's) after it has left the room `from`. It can name another base than that of the player, as a changed client can. |
+| `request_lists` | Asks for the missions and the news of the character's base and for the persons of its `room`. Without `enter_base` before, it does what only a changed client can. |
 | `count_offers` | Counts the persons in the room that have an offer for the player. |
 | `accept_foreign_offers` | Accepts the offers of the persons that the player does not see, of all ids up to `last` (200). |
 | `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. `leave_base = false` and `complete = false` leave out the reports of the base exit and of the end of the launch. |
@@ -638,7 +639,8 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `damage` | The server has damaged the own ship. |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
-| `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
+| `room_entered` | `room`: the room whose persons the server has sent after `enter_room` or `request_lists` |
+| `base_lists` | `base`: the base whose missions and news the server has sent after `request_lists` |
 | `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
 | `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed); `health` of an `item` |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |

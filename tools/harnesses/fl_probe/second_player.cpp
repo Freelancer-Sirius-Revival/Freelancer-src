@@ -42,7 +42,9 @@
 //                  TradeEndReason), health (of an item)
 //   item_added     count, health: the server has put an item on the own ship
 //   damage         the server has damaged the own ship
-//   room_entered   room: the server has sent the persons of the room that enter_room has named
+//   room_entered   room: the server has sent the persons of the room that enter_room or request_lists
+//                  has named
+//   base_lists     base: the server has sent the missions and the news of the base
 //   offers         value: the persons with an offer that this player sees; lost: how many fewer than
 //                  at the count_offers before
 //   mark           kind = set | cleared, player (of a ship), object: a mark on an object in space
@@ -547,6 +549,9 @@ public:
 
     void SendServerGFCompleteCharList(GameClientID, BaseRoomID roomID) override {
         Log("room_entered", "", "", "", Format(",\"room\":%u", (unsigned)roomID));
+    }
+    void SendServerGFCompleteNewsBroadcastList(GameClientID, UniverseBaseID baseID) override {
+        Log("base_lists", "", "", "", Format(",\"base\":%u", (unsigned)baseID));
     }
     void SendServerGFScriptBehavior(GameClientID, const unsigned char* data, unsigned int size) override {
         MarshalBuffer buffer;
@@ -1103,6 +1108,16 @@ void EnterRoom(const Step& step) {
     g_Server->LocationInfoRequest(room, g_Session.clientID, true);
 }
 
+// Asks for the lists of the character's base and of a room there, as the game's client does after the
+// report that it enters the base. A changed client can leave that report out.
+void RequestLists(const Step& step) {
+    RequireCharacter();
+    const BaseRoomID room = MakeLocationID(g_Session.baseID, Get(step, "room").c_str());
+    g_Server->BaseInfoRequest(g_Session.baseID, g_Session.clientID, true);
+    g_Server->LocationEnter(room, g_Session.clientID);
+    g_Server->LocationInfoRequest(room, g_Session.clientID, true);
+}
+
 void CountOffers(const Step&) {
     RequireCharacter();
     int count = 0;
@@ -1566,6 +1581,7 @@ void RunStep(Program& program, const Step& step) {
         {"enter_room", EnterRoom},             {"hail", Hail},                  {"launch_complete", LaunchComplete},
         {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
         {"collide", Collide},                  {"camera_scene", CameraScene},   {"add_item", AddItem},
+        {"request_lists", RequestLists},
     };
     if (step.action == "login") {
         Login(program, step);
