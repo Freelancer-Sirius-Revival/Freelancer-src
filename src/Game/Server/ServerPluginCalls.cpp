@@ -5,6 +5,7 @@
 #include "ServerPlugins.h"
 
 #include "AntiCheat.h"
+#include "ServerInternal.h"
 #include "Server/IServerImpl.h"
 #include "Common/PluginHost.h"
 
@@ -109,7 +110,7 @@ namespace
         void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override
         {
             CClientCall const call(DECOMP_SERVER_PLAYER_LAUNCH, sessionID, (unsigned int)shipID, 0, 0, nullptr);
-            if (call.IsRefused())
+            if (call.IsRefused() || !Server_CanLaunch(shipID, sessionID))
                 return;
             // On a base the player could go on trading and repairing in space.
             UniverseBaseID const baseID = AntiCheat::BaseToLeave(sessionID);

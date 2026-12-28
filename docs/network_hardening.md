@@ -141,7 +141,7 @@ are in `src/Game/Server/AntiCheat.cpp`; the following conditions are not on that
 | MINEASTEROID | A lootable zone within `mining_report_distance` of the asteroid must drop this container and commodity. The quantity must be between the minimum of the zone and twice its maximum less the minimum. For ten seconds after a change of system or base, a report for the previous system is accepted without the test of the distance to the ship. |
 | SPMUNITIONCOLLISION | A launcher counts as present when the ship had it at any time since its launch. |
 | ENTERBASE | Checked only while the player is on no base. |
-| LAUNCHCOMPLETE, JUMPINCOMPLETE | The report counts only for the sender's own ship and only while its launch from an object or its arrival through a jump gate or hole lasts. The object left and the system are those of the server. |
+| LAUNCHCOMPLETE, JUMPINCOMPLETE | The report counts only for the sender's own ship and only while its launch from an object or its arrival through a jump gate or hole lasts, at most 120 seconds. A jump does not extend the time of a report that is still missing. The object left and the system are those of the server. The way out through a gate has no limit, because the client reports its end only after it has loaded the other system. |
 | ADDTRADEEQUIP | The server finds the item by its ID and archetype, else by its archetype, and offers it with its own ID and health. If another gun of the same type has taken its place at the end, the trade fails. |
 | DOCK | The mount point of the ship must be inside the docking sphere of its port. A mooring point is no landing port. |
 

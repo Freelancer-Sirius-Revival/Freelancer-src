@@ -610,7 +610,7 @@ public:
     bool IsLaunching() const { return m_LaunchInvincible; }
     WorldObjectID GetLaunchObjectID() const { return m_LaunchObjID; }
 
-    // Decomp-only: the ship of a multiplayer client has come out of a jump gate or hole. The
+    // Decomp-only: the ship of a multiplayer client has arrived through a jump gate or hole. The
     // protection of the jump lasts until JumpInComplete.
     void BeginJumpIn();
     bool IsJumpingIn() const { return m_JumpingIn; }
@@ -631,6 +631,9 @@ public:
     WorldObjectID DockedObjID;           // The dock object that the ship leaves through, 0 in normal
                                          // flight. Update then only waits until the ship is gone.
 private:
+    // Decomp-only: ends a launch or an arrival that the client has not reported in time.
+    void TickReportTimeout(float dt);
+
     float m_DockExitTimer;                  // seconds that an AI ship waits in multiplayer
     // A request is open.
     bool m_DockInUse;
@@ -641,9 +644,6 @@ private:
     int m_PendingBayCloses;
     // for GetData, not owned
     void const* m_EquipStateData;
-    // Decomp-only: ends a launch or an arrival that the client has not reported in time.
-    void TickReportTimeout(float dt);
-
     // The protection of ApplyLaunchInvincibility is active.
     bool m_LaunchInvincible;
     WorldObjectID m_LaunchObjID;

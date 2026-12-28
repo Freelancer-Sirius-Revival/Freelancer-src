@@ -226,14 +226,19 @@ void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 // Helpers local to this file.
 namespace
 {
-    // The player leaves the room and the base, if he is on one. The controllers then forget him.
+    // The player leaves the room, and the base if he has entered it. A changed client can enter a room
+    // and get the lists without a report that it enters the base. The next client gets the same
+    // session id, so the id must not stay in any list.
     void LeaveRoomAndBase(GameClientID sessionID)
     {
+        GetBaseDB()->RemoveSession(sessionID);
+        BaseRoomID const roomID = g_Players[sessionID].CurrentLocation;
+        if (IsSetID(roomID))
+            g_Server.LocationExit(roomID, sessionID);
+        // BaseExit disconnects a client that has not entered a base.
         UniverseBaseID const baseID = g_Players[sessionID].EnteredBaseID;
-        if (!IsSetID(baseID))
-            return;
-        g_Server.BaseInfoRequest(baseID, sessionID, false);
-        g_Server.BaseExit(baseID, sessionID);
+        if (IsSetID(baseID))
+            g_Server.BaseExit(baseID, sessionID);
     }
 } // namespace
 

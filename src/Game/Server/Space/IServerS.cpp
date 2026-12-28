@@ -249,6 +249,11 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID ses
 
     SwitchShipIn(player, sessionID, obj, sys, destSys, parms, arrival, pos, orient);
 
+    // The protection of the jump also ends without a gate at the arrival; the client then sends no
+    // JumpInComplete.
+    if (!SinglePlayer() && (gate->GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
+        dockedShip->BeginJumpIn();
+
     player->AutoSave();
 }
 
@@ -299,20 +304,25 @@ void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
 }
 
+bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID)
+{
+    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    if (player == nullptr) return false;
+    if (IsSetID(player->ShipObjectID)) return false; // is in a ship already
+    if (!IsSetID(player->CreatedShipID)) return false; // has not called RequestCreateShip
+    if (shipID != player->CreatedShipID) return false;
+    if (SysDB_LookupSystem(player->SystemID) == nullptr) return false;
+    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
+    return Archetype::GetShip(player->GetShipArchetype()) != nullptr;
+}
+
 // The client is told the launch point before the ship is created.
 // Retail: 0x06cefb20
 void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 {
-    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
-    if (!player) return;
-    if (IsSetID(player->ShipObjectID)) return; // is in a ship already
-    if (!IsSetID(player->CreatedShipID)) return; // has not called RequestCreateShip
-    if (shipID != player->CreatedShipID) return;
-
+    if (!Server_CanLaunch(shipID, sessionID)) return;
+    PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     CStarSystem* const sys = SysDB_LookupSystem(player->SystemID);
-    if (sys == nullptr) return;
-    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
-    if (Archetype::GetShip(player->GetShipArchetype()) == nullptr) return;
 
     sys->AddPlayer(sessionID);
 

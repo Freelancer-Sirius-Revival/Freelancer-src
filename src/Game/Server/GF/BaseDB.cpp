@@ -495,6 +495,16 @@ void BaseDB::LocationInfo(GameClientID sessionID, BaseRoomID id, bool full)
     g_ClientInterface->SendServerGFCompleteAmbientScriptList(sessionID, room->RoomID);
 }
 
+void BaseDB::RemoveSession(GameClientID sessionID)
+{
+    for (BaseEntry& base : m_Bases)
+    {
+        base.Sessions.remove(sessionID);
+        for (RoomEntry& room : base.Rooms)
+            room.Sessions.remove(sessionID);
+    }
+}
+
 // NO_BASE_DB_HANDLE for an unknown room or when there is no free handle.
 // Retail: 0x06d14870
 int BaseDB::CreateCharacter(CharacterProperties const& props, GameClientID recordFilter)

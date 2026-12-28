@@ -124,10 +124,12 @@ void CSrvShip::ApplyLaunchInvincibility(WorldObjectID launchObjID)
     SetInvincible(cmd);
 }
 
+// The time of a report that is still missing goes on.
 void CSrvShip::BeginJumpIn()
 {
+    if (!m_LaunchInvincible && !m_JumpingIn)
+        m_ReportTimeout = COMPLETION_REPORT_SECONDS;
     m_JumpingIn = true;
-    m_ReportTimeout = COMPLETION_REPORT_SECONDS;
 }
 
 void CSrvShip::TickReportTimeout(float dt)
