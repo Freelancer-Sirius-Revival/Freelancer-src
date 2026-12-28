@@ -348,12 +348,9 @@ bool CStartEffectAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("hardpoint"))
         {
-            StartEffectHardpoint entry;
-            entry.Hardpoint.Clear();
-            MatrixSetIdentity(entry.Orientation);
-            entry.PosOffset = {0.0f, 0.0f, 0.0f};
+            StartEffectHardpoint& entry = m_Hardpoints.emplace_back();
             entry.Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
-            m_Hardpoints.insert(m_Hardpoints.end(), 1, entry);
+            MatrixSetIdentity(entry.Orientation);
         }
         else if (reader.IsValue("pos_offset"))
         {
@@ -691,29 +688,19 @@ void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& 
     m_FuseID = other.m_FuseID;
 }
 
-std::map<unsigned, CClientFuse*> ClientFuseDB::s_Fuses;
-
-// Retail: 0x0052a680
-std::map<unsigned, CClientFuse*>& ClientFuseDB::Get()
-{
-    return s_Fuses;
-}
+std::map<unsigned, std::unique_ptr<CClientFuse>> ClientFuseDB::s_Fuses;
 
 CClientFuse* ClientFuseDB::Find(unsigned fuseID)
 {
-    std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.find(fuseID);
+    auto const it = s_Fuses.find(fuseID);
     if (it == s_Fuses.end())
         return nullptr;
-    return it->second;
+    return it->second.get();
 }
 
 // Retail: 0x0052a690
 void ClientFuseDB::Clear()
 {
-    for (std::pair<unsigned const, CClientFuse*> const& entry : s_Fuses)
-    {
-        delete entry.second;
-    }
     s_Fuses.clear();
 }
 
@@ -735,19 +722,17 @@ void ClientFuseDB::LoadFile(char const* path)
     {
         if (reader.IsHeader("fuse"))
         {
-            CClientFuse* newFuse = new CClientFuse(IDString{CreateID("")}, FUSE_NO_LIFETIME);
-            // The first fuse with a nickname counts.
+            auto newFuse = std::make_unique<CClientFuse>();
             if (!newFuse->Read(reader))
-            {
-                delete newFuse;
-            }
-            else if (!s_Fuses.insert(std::map<unsigned, CClientFuse*>::value_type(newFuse->Name().ID, newFuse)).second)
+                continue;
+            // The first fuse with a nickname counts.
+            unsigned const fuseID = newFuse->Name().ID;
+            if (!s_Fuses.try_emplace(fuseID, std::move(newFuse)).second)
             {
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: %s: fuse 0x%08x is defined a second time; the first "
                       "definition is used\n",
-                      __FILE__, __LINE__, path, newFuse->Name().ID);
-                delete newFuse;
+                      __FILE__, __LINE__, path, fuseID);
             }
         }
         else

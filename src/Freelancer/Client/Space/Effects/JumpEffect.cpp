@@ -21,9 +21,9 @@
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
 
+#include <algorithm>
 #include <list>
 #include <memory>
-#include <new>
 
 namespace
 {
@@ -36,10 +36,6 @@ namespace
     constexpr float DEFAULT_JUMP_SHAKE_AMPLITUDE = 0.015f;
     float s_JumpShakeAmplitude = DEFAULT_JUMP_SHAKE_AMPLITUDE;
 
-    // For a jump without a gate.
-    constexpr float DEFAULT_TUNNEL_TIME = 5.0f;
-    constexpr float DEFAULT_KILL_TIME_BEFORE_DONE = 0.5f;
-
     const DecompExtended::Key JUMP_EFFECT_KEYS[] = {
         DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, DEFAULT_JUMP_SHAKE_AMPLITUDE,
                             DecompExtended::SIDE_CLIENT, "radians",
@@ -51,21 +47,7 @@ namespace
 
     DecompExtended::Registration s_JumpEffectKeysRegistration(JUMP_EFFECT_KEYS);
 
-    CSolar const* AsSolar(CObject const* obj)
-    {
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SOLAR))
-            return nullptr;
-        return static_cast<CSolar const*>(obj);
-    }
 } // namespace
-
-// Retail: 0x00502de0
-JumpGateRingFX::JumpGateRingFX()
-{
-    Created = false;
-    CreateTime = 0.0f;
-    Position = {0.0f, 0.0f, 0.0f};
-}
 
 namespace
 {
@@ -89,23 +71,14 @@ namespace
 
 // Retail: 0x00502ba0
 JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
+    : Desc(FindJumpEffectDesc(*solar))
+    , Solar(solar)
 {
-    Solar = solar;
-    if (solar == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "null solar passed to JumpGateEffect constructor");
-    }
-
-    Desc = FindJumpEffectDesc(*Solar);
-
-    Clock = 0.0f;
-    Firing = false;
-
-    // A ring whose hardpoint is missing is at the hardpoint jumpOutHP.
-    CSolar const* const solarObj = AsSolar(Solar != nullptr ? Solar->GetObject() : nullptr);
-    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
-    HardpointInfo info;
+    // A ring whose hardpoint is missing is at the last hardpoint that was found: that of an earlier
+    // ring or jumpOutHP, else at the origin.
+    Archetype::CSolarArchetype const* const arch =
+        static_cast<Archetype::CSolarArchetype const*>(Solar->GetObject()->GetArchetype());
+    HardpointInfo info = {};
     long hpHandle = 0;
     FindHardpointPS(Solar->GetIndex(), arch->JumpOutHP.Value, hpHandle, info);
 
@@ -121,7 +94,7 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
 // Retail: 0x00502e40
 JumpGateEffect::~JumpGateEffect()
 {
-    if (Solar != nullptr && Desc != nullptr)
+    if (Desc != nullptr)
     {
         for (int ring = 0; ring < Desc->RingCount; ++ring)
             Solar->RemoveEffect(&Rings[ring].FX);
@@ -174,7 +147,7 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "no JumpShipEffectDesc was loaded, creating a default");
-        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
+        s_JumpShipEffectDesc = std::make_unique<JumpShipEffectDesc>();
     }
     return s_JumpShipEffectDesc.get();
 }
@@ -184,7 +157,7 @@ namespace
     // Replaces the descriptor of an earlier section.
     void ReadJumpShipEffectSection(INIReader& reader)
     {
-        s_JumpShipEffectDesc.reset(new (std::nothrow) JumpShipEffectDesc());
+        s_JumpShipEffectDesc = std::make_unique<JumpShipEffectDesc>();
 
         while (reader.ReadValue())
         {
@@ -206,139 +179,149 @@ namespace
             }
         }
     }
+
+    // Calls readValue(index) for every ring whose value is not empty. Returns the number of the last
+    // one, or count when all are empty.
+    template <class ReadValue>
+    int ReadRingValues(INIReader& reader, int count, ReadValue const& readValue)
+    {
+        for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
+        {
+            if (reader.IsValueEmpty((unsigned)index))
+                continue;
+            readValue(index);
+            count = index + 1;
+        }
+        return count;
+    }
+
+    void ReadByteColor(INIReader& reader, unsigned char (&outColor)[3])
+    {
+        for (unsigned index = 0; index < 3; ++index)
+            outColor[index] = (unsigned char)(int)reader.GetValueFloat(index);
+    }
+
+    // Reads the sections [JumpGateEffect] of a file. A key that is missing in a section keeps the
+    // value of the section before. Only the ids and the hardpoints are cleared for every section.
+    struct JumpGateSection
+    {
+        JumpEffectDesc Record;
+        int EffectCount = 0;
+        int HPCount = 0;
+        int TimeCount = 0;
+
+        void Read(INIReader& reader);
+
+    private:
+        void ReadKey(INIReader& reader);
+    };
+
+    void JumpGateSection::Read(INIReader& reader)
+    {
+        Record.Nickname.Clear();
+        for (JumpGateGlowRing& ring : Record.Rings)
+        {
+            ring.Effect.Clear();
+            ring.HP.Clear();
+        }
+        Record.JumpTunnelEffect.Clear();
+        Record.JumpTunnel.Clear();
+
+        while (reader.ReadValue())
+            ReadKey(reader);
+
+        // Rings that lack one of the three keys are left out.
+        Record.RingCount = std::min<int>({EffectCount, HPCount, TimeCount});
+    }
+
+    void JumpGateSection::ReadKey(INIReader& reader)
+    {
+        if (reader.IsValue("nickname"))
+        {
+            Record.Nickname.ID = CreateID(reader.GetValueString());
+        }
+        else if (reader.IsValue("glow_ring_effect"))
+        {
+            EffectCount = ReadRingValues(reader, EffectCount, [&](int index)
+            {
+                Record.Rings[index].Effect.ID = CreateID(reader.GetValueString((unsigned)index));
+            });
+        }
+        else if (reader.IsValue("glow_ring_hp"))
+        {
+            HPCount = ReadRingValues(reader, HPCount, [&](int index)
+            {
+                Record.Rings[index].HP.Value =
+                    StringAlloc(reader.GetValueString((unsigned)index), false);
+            });
+        }
+        else if (reader.IsValue("glow_create_time"))
+        {
+            TimeCount = ReadRingValues(reader, TimeCount, [&](int index)
+            {
+                Record.Rings[index].CreateTime = reader.GetValueFloat((unsigned)index);
+            });
+        }
+        else if (reader.IsValue("jump_out_time"))
+        {
+            Record.JumpOutTime = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("jump_out_tunnel_time"))
+        {
+            Record.JumpOutTunnelTime = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("jump_in_tunnel_time"))
+        {
+            Record.JumpInTunnelTime = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("jump_in_time"))
+        {
+            Record.JumpInTime = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("kill_time_before_done"))
+        {
+            Record.KillTimeBeforeDone = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("jump_tunnel_effect"))
+        {
+            Record.JumpTunnelEffect.ID = CreateID(reader.GetValueString());
+        }
+        else if (reader.IsValue("jump_tunnel"))
+        {
+            Record.JumpTunnel.ID = CreateID(reader.GetValueString());
+        }
+        else if (reader.IsValue("jump_ambient"))
+        {
+            ReadByteColor(reader, Record.JumpAmbient);
+        }
+        else if (reader.IsValue("jump_background_color"))
+        {
+            ReadByteColor(reader, Record.JumpBackgroundColor);
+        }
+    }
 } // namespace
 
 // See JumpEffect.h.
 // Retail: 0x005020a0
 void JumpEffectINILoad()
 {
+    s_JumpShipEffectDesc.reset();
+
     INIReader reader;
     char path[MAX_PATH];
     GetFileSysPath(path, g_Display.JumpEffect.Text, nullptr);
-    bool const opened = reader.Open(path, false);
-
-    s_JumpShipEffectDesc.reset();
-
-    // record is kept for the whole file: a key that is missing in a section keeps the value of the
-    // section before. Only the ids are cleared for every section.
-    int effectCount = 0;
-    int hpCount = 0;
-    int timeCount = 0;
-    JumpEffectDesc record = JumpEffectDesc();
-
-    if (!opened)
+    if (!reader.Open(path, false))
         return;
     reader.WarnUnknownNames();
+
+    JumpGateSection section;
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("JumpGateEffect"))
         {
-            record.Nickname.Clear();
-            for (int ring = 0; ring < JUMP_GATE_RING_COUNT; ++ring)
-            {
-                record.Rings[ring].Effect.Clear();
-                record.Rings[ring].HP.Clear();
-            }
-            record.JumpTunnelEffect.Clear();
-            record.JumpTunnel.Clear();
-
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    record.Nickname.ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("glow_ring_effect"))
-                {
-                    // The number of the last value that is not empty.
-                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
-                    {
-                        if (!reader.IsValueEmpty((unsigned)index))
-                        {
-                            effectCount = index + 1;
-                            record.Rings[index].Effect.ID =
-                                CreateID(reader.GetValueString((unsigned)index));
-                        }
-                    }
-                }
-                else if (reader.IsValue("glow_ring_hp"))
-                {
-                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
-                    {
-                        if (!reader.IsValueEmpty((unsigned)index))
-                        {
-                            hpCount = index + 1;
-                            record.Rings[index].HP.Value = StringAlloc(
-                                reader.GetValueString((unsigned)index), false);
-                        }
-                    }
-                }
-                else if (reader.IsValue("glow_create_time"))
-                {
-                    for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
-                    {
-                        if (!reader.IsValueEmpty((unsigned)index))
-                        {
-                            timeCount = index + 1;
-                            record.Rings[index].CreateTime =
-                                reader.GetValueFloat((unsigned)index);
-                        }
-                    }
-                }
-                else if (reader.IsValue("jump_out_time"))
-                {
-                    record.JumpOutTime = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("jump_out_tunnel_time"))
-                {
-                    record.JumpOutTunnelTime = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("jump_in_tunnel_time"))
-                {
-                    record.JumpInTunnelTime = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("jump_in_time"))
-                {
-                    record.JumpInTime = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("kill_time_before_done"))
-                {
-                    record.KillTimeBeforeDone = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("jump_tunnel_effect"))
-                {
-                    record.JumpTunnelEffect.ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("jump_tunnel"))
-                {
-                    record.JumpTunnel.ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("jump_ambient"))
-                {
-                    for (int index = 0; index < 3; ++index)
-                    {
-                        record.JumpAmbient[index] = (unsigned char)(
-                            (int)reader.GetValueFloat((unsigned)index));
-                    }
-                }
-                else if (reader.IsValue("jump_background_color"))
-                {
-                    for (int index = 0; index < 3; ++index)
-                    {
-                        record.JumpBackgroundColor[index] = (unsigned char)(
-                            (int)reader.GetValueFloat((unsigned)index));
-                    }
-                }
-            }
-
-            // Rings that lack one of the three keys are left out.
-            int count = (timeCount < hpCount) ? timeCount : hpCount;
-            if (effectCount < count)
-                count = effectCount;
-            record.RingCount = count;
-
+            section.Read(reader);
             // The copies share the hardpoint names.
-            s_JumpEffectDescs.push_back(record);
+            s_JumpEffectDescs.push_back(section.Record);
         }
         else if (reader.IsHeader("JumpShipEffect"))
         {
@@ -357,61 +340,21 @@ void JumpEffectDescsClear()
 
 // Retail: 0x005038c0
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
+    : Desc(JumpShipEffectDescGet())
+    , Ship(ship)
 {
     TunnelEffect.Clear();
-
+    MatrixSetIdentity(JumpInOrientation);
     TransformSetIdentity(GateHardpointFrame);
-
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "no JumpShipEffect descriptor found");
-    }
-
-    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
-    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
-    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
-    JumpInTime = 0.5f;
-    Tunnel = nullptr;
-    TunnelEffectKilled = false;
-    Clock = 0.0f;
-    SkipFirstJumpInTick = false;
-    JumpOutTime = 0.0f;
-    Ambient = nullptr;
-    Color = nullptr;
-    Ship = ship;
 }
 
 // The times come from the gate. Only the player's ship flies through the tunnel.
 // Retail: 0x00503440
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar)
+    : JumpShipEffect(ship)
 {
-    TunnelEffect.Clear();
-    TransformSetIdentity(GateHardpointFrame);
-
-    if (gateSolar == nullptr || ship == nullptr)
-        return;
-
-    Desc = JumpShipEffectDescGet();
-    if (Desc == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "no JumpShipEffect descriptor found");
-    }
-
-    Ship = ship;
-    Tunnel = nullptr;
-    TunnelEffectKilled = false;
-    Clock = 0.0f;
-    SkipFirstJumpInTick = false;
-    JumpOutTime = 0.0f;
-    JumpOutTunnelTime = DEFAULT_TUNNEL_TIME;
-    JumpInTunnelTime = DEFAULT_TUNNEL_TIME;
+    // An unknown gate effect ends the jump without a delay.
     JumpInTime = 0.0f;
-    KillTimeBeforeDone = DEFAULT_KILL_TIME_BEFORE_DONE;
-    Ambient = nullptr;
-    Color = nullptr;
 
     JumpEffectDesc const* const gateDesc = FindJumpEffectDesc(*gateSolar);
     if (gateDesc != nullptr)
@@ -430,7 +373,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj con
     }
 
     // The hardpoint jumpOutHP of the gate.
-    CSolar const* const solarObj = AsSolar(gateSolar->Cobject());
+    CSolar const* const solarObj = static_cast<CSolar const*>(gateSolar->Cobject());
     long const instance = solarObj->GetIndex();
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     HardpointInfo info;

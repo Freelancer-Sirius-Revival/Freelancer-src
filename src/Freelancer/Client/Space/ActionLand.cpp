@@ -29,9 +29,8 @@ namespace
 // Until the end of the landing the ship has no collisions and no other control.
 // Retail: 0x00542b70
 CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock)
+    : m_Gameobj(shipGameobj)
 {
-    m_Elapsed = 0.0f;
-    m_Gameobj = shipGameobj;
     if (m_Gameobj == nullptr)
         return;
 
@@ -128,13 +127,10 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
 
 // Retail: 0x00542f10
 CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType)
+    : m_GateType(gateType)
+    , m_Duration(duration)
+    , m_Ship(ship)
 {
-    m_Ship = ship;
-    m_Done = false;
-    m_Elapsed = 0.0f;
-    m_Duration = duration;
-    m_GateType = gateType;
-
     if (m_Ship == nullptr)
         return;
     CObject* const object = m_Ship->GetObject();

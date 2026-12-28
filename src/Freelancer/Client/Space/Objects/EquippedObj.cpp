@@ -42,6 +42,22 @@
 #include <string>
 #include <windows.h>
 
+// The launchers that fire together. Only the first ones play a sound.
+struct FiredLaunchers
+{
+    void Add(CCliLauncherFX* launcher)
+    {
+        if (Count == CAPACITY)
+            return;
+        Launchers[Count] = launcher;
+        ++Count;
+    }
+
+    static constexpr unsigned CAPACITY = 10;
+    CCliLauncherFX* Launchers[CAPACITY] = {};
+    unsigned Count = 0;
+};
+
 // Constants local to this file.
 namespace
 {
@@ -77,9 +93,27 @@ namespace
         return true;
     }
 
-    // Launchers with the same sound play it once, in the middle of their first barrels.
-    void PlaySharedFireSounds(CCliLauncherFX** fired, unsigned firedCount)
+    // For an unguided gun with a target aim is relative to the target; then it becomes the position
+    // in the world. False for another launcher.
+    bool ResolveUnguidedAim(CEquip const* equip, Vector& aim)
     {
+        CEGun const* const gun = CEGun::Cast(equip);
+        if (gun == nullptr || gun->MunitionArch()->IsGuided())
+            return false;
+
+        CSimple* target = nullptr;
+        unsigned short targetSubObj = 0;
+        gun->GetTarget(target, targetSubObj);
+        if (target != nullptr)
+            aim = TransformPoint(target->GetTransform(), aim);
+        return true;
+    }
+
+    // Launchers with the same sound play it once, in the middle of their first barrels.
+    void PlaySharedFireSounds(FiredLaunchers& launchers)
+    {
+        CCliLauncherFX** const fired = launchers.Launchers;
+        unsigned const firedCount = launchers.Count;
         for (unsigned i = 0; i < firedCount; ++i)
         {
             CCliLauncherFX* const launcher = fired[i];
@@ -242,6 +276,47 @@ void CClientEquippedObj::ClearEquipFX()
     EquipFX.clear();
 }
 
+namespace
+{
+    // Null for a type without effects.
+    CClientEquip* NewEquipFX(CEquip* equip, CClientGameobj* host)
+    {
+        switch (equip->GetType())
+        {
+        case EQUIP_TYPE_LIGHT:
+            return new CCliLightEquipFX(equip, host);
+        case EQUIP_TYPE_GUN:
+            return new CCliGunFX(equip, host);
+        case EQUIP_TYPE_ATTACHED_FX:
+            return new CCliAttachedFXEquipFX(equip, host);
+        case EQUIP_TYPE_ENGINE:
+            return new CCliEngineEquipFX(equip, host);
+        case EQUIP_TYPE_SHIELD_GEN:
+            return new CCliShieldGenEquipFX(equip, host);
+        case EQUIP_TYPE_THRUSTER:
+            return new CCliThrusterEquipFX(equip, host);
+        case EQUIP_TYPE_TRACTOR:
+            return new CCliTractorEquipFX(equip, host);
+        case EQUIP_TYPE_MINE_DROPPER:
+            return new CCliMineDropperFX(equip, host);
+        case EQUIP_TYPE_CM_DROPPER:
+            return new CCliCmDropperFX(equip, host);
+        case EQUIP_TYPE_SHIELD:
+            return new CCliShieldEquipFX(equip, host);
+        case EQUIP_TYPE_CLOAK:
+            return new CCliCloakEquipFX(equip, host);
+        case EQUIP_TYPE_REPAIR_DROID:
+            return new CCliRepairDroidEquipFX(equip, host);
+        case EQUIP_TYPE_INTERNAL_FX:
+            return new CCliInternalFXEquipFX(equip, host);
+        case EQUIP_TYPE_TRADE_LANE:
+            return new CCliTradeLaneEquipFX(equip, host);
+        default:
+            return nullptr;
+        }
+    }
+} // namespace
+
 // Retail: 0x00533160
 void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
 {
@@ -251,42 +326,9 @@ void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
     CEquip* equip = eq->GetEquipManager().FindByID(equipID);
     if (equip == nullptr)
         return;
-    unsigned const type = equip->GetType();
-    CClientEquip* wrapper = nullptr;
-
-    if (type == (unsigned)EQUIP_TYPE_LIGHT)
-        wrapper = new CCliLightEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_GUN)
-        wrapper = new CCliGunFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_ATTACHED_FX)
-        wrapper = new CCliAttachedFXEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_ENGINE)
-        wrapper = new CCliEngineEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_SHIELD_GEN)
-        wrapper = new CCliShieldGenEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_THRUSTER)
-        wrapper = new CCliThrusterEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_TRACTOR)
-        wrapper = new CCliTractorEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_MINE_DROPPER)
-        wrapper = new CCliMineDropperFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_CM_DROPPER)
-        wrapper = new CCliCmDropperFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_SHIELD)
-        wrapper = new CCliShieldEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_CLOAK)
-        wrapper = new CCliCloakEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_REPAIR_DROID)
-        wrapper = new CCliRepairDroidEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_INTERNAL_FX)
-        wrapper = new CCliInternalFXEquipFX(equip, this);
-    else if (type == (unsigned)EQUIP_TYPE_TRADE_LANE)
-        wrapper = new CCliTradeLaneEquipFX(equip, this);
-    else
-    {
-        return;
-    }
-    EquipFX.push_back(wrapper);
+    CClientEquip* const effect = NewEquipFX(equip, this);
+    if (effect != nullptr)
+        EquipFX.push_back(effect);
 }
 
 // Helpers local to this file.
@@ -294,13 +336,8 @@ namespace
 {
     void EquippedObjResolveExplosion(CClientGameobj* host)
     {
-        if (host == nullptr)
-            return;
-        CObject const* obj = host->GetObject();
-        if (obj == nullptr)
-            return;
-        Archetype::CRootArchetype const* arch = obj->GetArchetype();
-        if (arch == nullptr || arch->ExplosionArch.IsEmpty())
+        Archetype::CRootArchetype const* const arch = host->GetObject()->GetArchetype();
+        if (arch->ExplosionArch.IsEmpty())
             return;
         Archetype::Explosion* expl = Archetype::GetExplosion(arch->ExplosionArch);
         host->SetExplosionArch(expl);
@@ -362,7 +399,10 @@ CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
     CEqObj const* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
+    // The effect of an equipment that is gone stays in the list until the next update.
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
+    if (equip == nullptr)
+        return nullptr;
     for (CClientEquip* const wrapper : EquipFX)
     {
         if (wrapper->GetEquip() == equip)
@@ -824,114 +864,74 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
                                     Vector const* targetPos, GameClientID sourceClient)
 {
-    // Only the first launchers play a sound.
-    constexpr unsigned MAX_SOUND_LAUNCHERS = 10;
-    CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
-    unsigned firedCount = 0;
-
+    FiredLaunchers fired;
     if (IsLocalRequest(sourceClient))
-    {
-        FireWeaponInfo info;
-        info.ObjectID = GetID();
-        if (targetPos != nullptr)
-            info.TargetPos = *targetPos;
-
-        if (count != 0)
-        {
-            for (unsigned i = 0; i < count; ++i)
-            {
-                CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
-                if (launcher == nullptr)
-                    continue;
-                bool const firedFlag = FireLauncher(launcher, targetPos, info);
-                if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
-                {
-                    fired[firedCount] = launcher;
-                    ++firedCount;
-                }
-            }
-        }
-        else
-        {
-            for (CClientEquip* const wrapper : EquipFX)
-            {
-                CELauncher const* const launch = CELauncher::Cast(wrapper->GetEquip());
-                if (launch == nullptr || !launch->IsActive())
-                    continue;
-                if (!s_FireCountermeasuresWithWeapons &&
-                    launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
-                    continue;
-                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(wrapper);
-                bool const firedFlag = FireLauncher(launcher, targetPos, info);
-                if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
-                {
-                    fired[firedCount] = launcher;
-                    ++firedCount;
-                }
-            }
-        }
-
-        if (!info.Hardpoints.empty())
-        {
-            GetLocalServerInterface()
-                ->FireWeapon(GetPlayerConnectionID(), info);
-        }
-    }
+        FireLocalWeapons(equipIDs, count, targetPos, fired);
     else
+        FireRemoteWeapons(equipIDs, count, *targetPos, fired);
+
+    PlaySharedFireSounds(fired);
+    return 0;
+}
+
+// count 0: all active launchers.
+void CClientEquippedObj::FireLocalWeapons(unsigned short const* equipIDs, unsigned count,
+                                          Vector const* targetPos, FiredLaunchers& outFired)
+{
+    FireWeaponInfo info;
+    info.ObjectID = GetID();
+    if (targetPos != nullptr)
+        info.TargetPos = *targetPos;
+
+    for (unsigned i = 0; i < count; ++i)
     {
-        Vector aim = *targetPos;
-        bool leadAimed = false;
-        for (unsigned i = 0; i < count; ++i)
+        CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
+        if (launcher != nullptr && FireLauncher(launcher, targetPos, info))
+            outFired.Add(launcher);
+    }
+
+    if (count == 0)
+    {
+        for (CClientEquip* const wrapper : EquipFX)
         {
-            CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
-            if (launcher == nullptr)
+            CELauncher const* const launch = CELauncher::Cast(wrapper->GetEquip());
+            if (launch == nullptr || !launch->IsActive())
                 continue;
-            if (SinglePlayer())
-            {
-                launcher->FireDirect(leadAimed ? &aim : targetPos);
-            }
-            else
-            {
-                static_cast<CClientEquippedObj*>(launcher->GetHost())
-                    ->ApplySubTarget(launcher->GetEquip()->GetID());
-                if (leadAimed)
-                {
-                    launcher->FireDirect(&aim);
-                }
-                else
-                {
-                    // The target position of an unguided gun is relative to its target. The next
-                    // launchers use the same world position.
-                    CEGun const* const gun = CEGun::Cast(launcher->GetEquip());
-                    if (gun != nullptr && !gun->MunitionArch()->IsGuided())
-                    {
-                        CSimple* target = nullptr;
-                        unsigned short targetSubObj = 0;
-                        gun->GetTarget(target, targetSubObj);
-                        if (target != nullptr)
-                        {
-                            Transform targetXform = target->GetTransform();
-                            aim = TransformPoint(targetXform, *targetPos);
-                        }
-                        leadAimed = true;
-                        launcher->FireDirect(&aim);
-                    }
-                    else
-                    {
-                        launcher->FireDirect(targetPos);
-                    }
-                }
-            }
-            if (firedCount < MAX_SOUND_LAUNCHERS)
-            {
-                fired[firedCount] = launcher;
-                ++firedCount;
-            }
+            if (!s_FireCountermeasuresWithWeapons &&
+                launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
+                continue;
+            CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(wrapper);
+            if (FireLauncher(launcher, targetPos, info))
+                outFired.Add(launcher);
         }
     }
 
-    PlaySharedFireSounds(fired, firedCount);
-    return 0;
+    if (!info.Hardpoints.empty())
+        GetLocalServerInterface()->FireWeapon(GetPlayerConnectionID(), info);
+}
+
+// The server names the launchers.
+void CClientEquippedObj::FireRemoteWeapons(unsigned short const* equipIDs, unsigned count,
+                                           Vector const& targetPos, FiredLaunchers& outFired)
+{
+    // The first unguided gun sets the position in the world. The launchers after it use it, too.
+    Vector aim = targetPos;
+    bool aimResolved = false;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
+        if (launcher == nullptr)
+            continue;
+        if (!SinglePlayer())
+        {
+            static_cast<CClientEquippedObj*>(launcher->GetHost())
+                ->ApplySubTarget(launcher->GetEquip()->GetID());
+            if (!aimResolved)
+                aimResolved = ResolveUnguidedAim(launcher->GetEquip(), aim);
+        }
+        launcher->FireDirect(&aim);
+        outFired.Add(launcher);
+    }
 }
 
 // Null when the id is no launcher.
@@ -973,11 +973,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
         return OBJ_RESULT_REFUSED;
 
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
-    if (equip == nullptr)
-        return OBJ_RESULT_NOT_FOUND;
-
-    CETractor* const tractor = CETractor::Cast(equip);
+    CETractor* const tractor = CETractor::Cast(eqObj->GetEquipManager().FindByID(*equipID));
     if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
     int accepted = 0;
@@ -1013,11 +1009,11 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW cons
         return -4;
 
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
-    if (equip == nullptr)
+    CETractor* const tractor = CETractor::Cast(eqObj->GetEquipManager().FindByID(*equipID));
+    if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
 
-    if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
+    if (tractor->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
         return OBJ_RESULT_REFUSED;
 
     if (!local)

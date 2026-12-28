@@ -22,7 +22,7 @@ CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
     Archetype::CCliEQThrusterArchetype const* const comp =
-        static_cast<Archetype::CCliEQThrusterArchetype const*>(equip->EquipArch()->Companion);
+        ClientArch<Archetype::CCliEQThrusterArchetype>();
     char const* const hpName = comp->GetHPParticles().Value;
     if (hpName[0] == '\0')
         return;

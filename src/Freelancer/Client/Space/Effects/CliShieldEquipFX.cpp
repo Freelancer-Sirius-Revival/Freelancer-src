@@ -136,13 +136,10 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
         break;
     case EQUIP_DEACTIVATING:
     {
-        CClientGameobj* const owner = m_Host;
-        if (static_cast<IObjRW*>(owner) != GetPlayerObjRW())
+        if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
             break;
-        CShip const* const ship = (owner != nullptr)
-                                ? ObjectCast<CShip>(owner->GetObject(), CObject::CLASS_SHIP)
-                                : nullptr;
-        if (!ship->IsLaunching())
+        // The object of the player is a ship.
+        if (!static_cast<CShip const*>(m_Host->GetObject())->IsLaunching())
             NNVoiceEnqueue(SHIELD_DEACTIVATED_ID, false);
         break;
     }

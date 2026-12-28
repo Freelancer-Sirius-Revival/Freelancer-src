@@ -126,7 +126,7 @@ Define each `[gate_tunnel]` before its `[layer]` sections. [`CGateTunnel::LoadIN
 
 ### 3.1 `[gate_tunnel]`
 
-If `num_spline_control_points` is above 0 the random paths (radius, rotation, colour offsets, brightness) are generated once when the section ends.
+The random paths (radius, rotation, colour offsets, brightness) are generated once when the section ends.
 
 Read by `CGateTunnel::ReadTunnelSection`.
 
@@ -134,7 +134,7 @@ Read by `CGateTunnel::ReadTunnelSection`.
 |---|---|---|---|
 | `nickname` | id (`str`) | id of `default` | Tunnel key. |
 | `write_depth_buffer` | float, tested for 0 | on | Exactly 0 turns depth writing off; anything else keeps it on. |
-| `num_spline_control_points` | float, truncated to int | 11 | Number of random control points of the tunnel path. 0 or less skips path generation. |
+| `num_spline_control_points` | float, truncated to int | 11 | Number of random control points of the tunnel path. At least 9; a lower value counts as 9, with a warning in the log. |
 | `x_range` | float | 0 | Control points are drawn from `-x_range/2 .. +x_range/2` sideways. |
 | `y_range` | float | 0 | The same vertically. |
 | `z_range` | float | 0 | Length: control point `i` lies at `-(i * z_range / count) - 5` along the axis. |

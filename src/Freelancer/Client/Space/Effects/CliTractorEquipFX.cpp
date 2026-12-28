@@ -27,8 +27,8 @@ CCliTractorEquipFX::CCliTractorEquipFX(CEquip* equip, CClientGameobj* host)
     , m_OperatingEffect(nullptr)
     , m_CompleteSound(nullptr)
 {
-    Archetype::CCliTractorArchetype const* const comp = static_cast<Archetype::CCliTractorArchetype const*>(
-        m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
+    Archetype::CCliTractorArchetype const* const comp =
+        ClientArch<Archetype::CCliTractorArchetype>();
     IDString const* const operating = &comp->GetOperatingEffect();
     if (!operating->IsEmpty())
     {

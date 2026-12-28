@@ -303,7 +303,7 @@ A `dock_ring` has two docking spheres of 40 m (`HpDockMountA`, `HpDockMountB`). 
 [[StarSysLoadINI]] reads the sections of the system file in file order. The excerpt shows the `[Background]` and `[Dust]` readers.
 
 :::excerpt src/Freelancer/Client/Space/Environment/StarSys.cpp
-from: else if \(reader\.IsHeader\("Background"\)\)
+from: void LoadBackgroundSection\(INIReader& reader\)
 to: SpaceDustSetSystemDust\(&dust\);
 caption: Star sphere meshes and system dust settings
 :::

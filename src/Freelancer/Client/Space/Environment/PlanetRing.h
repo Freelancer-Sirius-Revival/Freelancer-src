@@ -61,6 +61,7 @@ private:
 
     // The steps of Load.
     void ParseExteriorSection(INIReader& reader);
+    void ParseTexturePanelsSection(INIReader& reader);
     void BuildMesh(float outerRadius, float innerRadius);
     void BuildPieces();
     void DropUnsupportedShapes();

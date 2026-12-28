@@ -27,7 +27,7 @@ struct CNebulaEffect;
 struct CliAsteroid
 {
 private:
-    bool m_TestPlacement;                              // test_asteroid_placement: the real
+    bool m_TestPlacement = false;                      // test_asteroid_placement: the real
                                                        // asteroids are not drawn
     CmnAsteroid::AsteroidField* m_CmnField;
     CliAsteroidCubeMap m_Cubes;
@@ -111,6 +111,7 @@ private:
     void DrawNearField(CSpaceCamera* cam);
     // The parts of DrawNearField.
     void DrawCubes(CSpaceCamera* cam);
+    bool FindCube(Vector const& cubePos, Matrix& outOrient) const;
     bool IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const;
     // Also sets the render states of the cubes.
     bool UploadMesh(VertexMemoryLock& outLock);

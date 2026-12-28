@@ -77,6 +77,10 @@ public:
 
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
     // The steps of Draw.
+    void DrawRocks(CSpaceCamera* camera, Vector const& right, Exclusion::CAsteroidExclusionZoneMgr* excl,
+                   Exclusion::ExcludeObjectType excludeType);
+    // blendCount: the number of rocks for the batch.
+    void DrawBlendedRocks(Vector const& right, AsteroidBillboardColors const& colors, int blendCount);
     bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
                    Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
                    float& distSq);

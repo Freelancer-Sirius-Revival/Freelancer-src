@@ -25,7 +25,7 @@ struct JumpGateGlowRing
 {
     IDString Effect;
     CacheString HP;
-    float CreateTime;
+    float CreateTime = 0.0f;
 
     JumpGateGlowRing()
     {
@@ -39,16 +39,16 @@ struct JumpEffectDesc
 {
     IDString Nickname;               // nickname
     JumpGateGlowRing Rings[JUMP_GATE_RING_COUNT];
-    int RingCount;                    // rings with all three keys
-    float JumpOutTime;                // jump_out_time
-    float JumpOutTunnelTime;          // jump_out_tunnel_time
-    float JumpInTunnelTime;           // jump_in_tunnel_time
-    float JumpInTime;                 // jump_in_time
-    float KillTimeBeforeDone;         // kill_time_before_done
+    int RingCount = 0;                // rings with all three keys
+    float JumpOutTime = 0.0f;         // jump_out_time
+    float JumpOutTunnelTime = 0.0f;   // jump_out_tunnel_time
+    float JumpInTunnelTime = 0.0f;    // jump_in_tunnel_time
+    float JumpInTime = 0.0f;          // jump_in_time
+    float KillTimeBeforeDone = 0.0f;  // kill_time_before_done
     IDString JumpTunnelEffect;       // jump_tunnel_effect
     IDString JumpTunnel;             // id of a CGateTunnel
-    unsigned char JumpAmbient[3];     // jump_ambient, red, green, blue
-    unsigned char JumpBackgroundColor[3]; // jump_background_color
+    unsigned char JumpAmbient[3] = {}; // jump_ambient, red, green, blue
+    unsigned char JumpBackgroundColor[3] = {}; // jump_background_color
 };
 
 // The index 0 is not used.
@@ -75,12 +75,10 @@ struct JumpShipEffectDesc
 // One ring of a jump gate.
 struct JumpGateRingFX
 {
-    bool Created;            // the effect was tried
-    float CreateTime;        // seconds of JumpGateEffect::Clock
-    Vector Position;         // in the frame of the gate
+    bool Created = false;    // the effect was tried
+    float CreateTime = 0.0f; // seconds of JumpGateEffect::Clock
+    Vector Position = {0.0f, 0.0f, 0.0f}; // in the frame of the gate
     OwnedEffectCompanion FX;
-
-    JumpGateRingFX();
 };
 
 class CClientSolarGameobj;
@@ -100,8 +98,8 @@ struct JumpGateEffect
 
     JumpEffectDesc* Desc;             // null for an unknown effect
     CClientSolarGameobj* Solar;
-    float Clock;                       // seconds
-    bool Firing;                       // the clock has stopped
+    float Clock = 0.0f;                // seconds
+    bool Firing = false;               // the clock has stopped
     OwnedEffectCompanion FX;
     JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];
 
@@ -113,7 +111,7 @@ struct JumpShipEffect
 {
     // A jump without a gate.
     explicit JumpShipEffect(CClientShipGameobj* ship);
-    // A jump through a gate or jump hole.
+    // A jump through a gate or jump hole. Neither can be null.
     JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar);
     ~JumpShipEffect();
 
@@ -139,31 +137,32 @@ struct JumpShipEffect
 
     JumpShipEffectDesc* Desc;
     // In seconds. The gate sets these times; the jump-out time of a jump hole is 0.
-    float JumpOutTime;
-    float JumpOutTunnelTime;
-    float JumpInTunnelTime;
-    float JumpInTime;
-    float KillTimeBeforeDone;
+    float JumpOutTime = 0.0f;
+    float JumpOutTunnelTime = 5.0f;
+    float JumpInTunnelTime = 5.0f;
+    float JumpInTime = 0.5f;
+    float KillTimeBeforeDone = 0.5f;
     IDString TunnelEffect;            // jump_tunnel_effect
-    unsigned char const* Ambient;      // jump_ambient; null without a gate
-    unsigned char const* Color;        // jump_background_color; null without a gate
-    CGateTunnel* Tunnel;               // null for other ships than the player's
+    unsigned char const* Ambient = nullptr; // jump_ambient; null without a gate
+    unsigned char const* Color = nullptr;   // jump_background_color; null without a gate
+    CGateTunnel* Tunnel = nullptr;     // null for other ships than the player's
     OwnedEffectCompanion JumpOutFX;
     OwnedEffectCompanion TunnelFX;
     OwnedEffectCompanion JumpInFX;
     OwnedEffectCompanion JumpDoneFX;              // also in the effect list of the ship
     CClientShipGameobj* Ship;
-    bool TunnelEffectKilled;
-    float Clock;                  // seconds in the current jump state
-    // Where the ship comes out of the jump.
-    Vector JumpInPosition;
+    bool TunnelEffectKilled = false;
+    float Clock = 0.0f;           // seconds in the current jump state
+    // Where the ship comes out of the jump. The server sends it.
+    Vector JumpInPosition = {0.0f, 0.0f, 0.0f};
     Matrix JumpInOrientation;
-    StarSystemID DestSystem;                   // of the player's ship
+    StarSystemID DestSystem = NO_SYSTEM_ID;    // of the player's ship
     Transform GateHardpointFrame;              // the hardpoint of the gate, in the world
-    bool SkipFirstJumpInTick;
+    bool SkipFirstJumpInTick = false;
 };
 
 // The section [JumpShipEffect]. Without one: a default without effects, with a warning.
+// Never null.
 JumpShipEffectDesc* JumpShipEffectDescGet();
 
 // Reads the file jump_effect of [Data] in freelancer.ini.

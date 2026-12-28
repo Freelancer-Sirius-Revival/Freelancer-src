@@ -122,10 +122,10 @@ namespace
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
-    MaterialInstanceColor UserData;
-    float ShellScalar;
-    float MaxAlpha;
-    ColorRGB Tint;
+    MaterialInstanceColor UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
+    float ShellScalar = 1.0f;
+    float MaxAlpha = 1.0f;
+    ColorRGB Tint = {1.0f, 1.0f, 1.0f}; // white: the texture keeps its colours
 
     ~NebulaZoneShell();
 };
@@ -432,22 +432,11 @@ namespace
     // Null when the mesh does not load.
     std::unique_ptr<NebulaZoneShell> LoadZoneShell(char const* name)
     {
-        std::unique_ptr<NebulaZoneShell> newShell(new NebulaZoneShell);
-        newShell->UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
-        newShell->ShellScalar = 1.0f;
-        newShell->MaxAlpha = 1.0f;
-        // White: without exclusion_tint the texture keeps its colours.
-        newShell->Tint.r = 1.0f;
-        newShell->Tint.g = 1.0f;
-        newShell->Tint.b = 1.0f;
-
+        std::unique_ptr<NebulaZoneShell> newShell = std::make_unique<NebulaZoneShell>();
         if (!newShell->Handle.Load(name, nullptr))
             return nullptr;
 
         DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance, &newShell->UserData);
-        newShell->UserData.Ambient.r = 1.0f;
-        newShell->UserData.Ambient.g = 1.0f;
-        newShell->UserData.Ambient.b = 1.0f;
         return newShell;
     }
 } // namespace
@@ -573,11 +562,8 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
         Shutdown();
     m_ReachPending = true;
 
+    // The caller has tested that the zone exists.
     m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(zoneName));
-    if (m_Zone == nullptr)
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
-              __FILE__, __LINE__, zoneName);
-    (void)m_Zone->GetShape();
 
     m_BitAlpha = 0.75f;
     m_Opacity = 0.75f;
@@ -671,22 +657,17 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         return;
     ICamera const* const cam = camera;
 
-    float const* const fadePtr = &m_InsideFade;
-    bool drawOverlay = true;
     // In full fog the overlay is drawn only once.
-    if (*fadePtr < 1.0f)
+    float const fade = m_InsideFade;
+    if (fade < 1.0f)
         m_FullOverlayDrawn = false;
-    if (*fadePtr >= 1.0f && m_FullOverlayDrawn)
-        drawOverlay = false;
-    else if (*fadePtr <= 0.0f)
-        drawOverlay = false;
+    bool const drawOverlay = fade > 0.0f && !m_FullOverlayDrawn;
 
     if (drawOverlay)
     {
-        if (*fadePtr >= 1.0f)
+        if (fade >= 1.0f)
             m_FullOverlayDrawn = true;
 
-        float const alpha = *fadePtr;
         Win3DSetOrtho2DForCamera(camera);
         Win3DDisable(WIN3D_LIGHTING_CAP);
         Win3DSetDepthWrite(false);
@@ -697,7 +678,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
         Win3DBegin(WIN3D_QUADS);
         ColorRGB const* rgb = &m_FogColor;
-        Win3DColor4f(rgb->r, rgb->g, rgb->b, alpha);
+        Win3DColor4f(rgb->r, rgb->g, rgb->b, fade);
         int const* const vp = cam->GetViewport();
         Win3DVertex3f(0.0f, 0.0f, 0.0f);
         Win3DVertex3f((float)(vp[2] - vp[0]), 0.0f, 0.0f);
@@ -712,7 +693,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DApplyCameraPerspective(cam);
     }
 
-    if (*fadePtr > 0.0f)
+    if (fade > 0.0f)
         m_Lightning.Draw(camera);
 }
 
@@ -980,9 +961,6 @@ CNebulaEffect::CNebulaEffect()
     : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
       m_ActiveExclusionShell(nullptr)
 {
-    // Load sets the others.
-    m_Lightning.Active = false;
-
     m_Zone = nullptr;
     m_FlagLoaded = false;
     m_HasAmbient = false;
@@ -1453,6 +1431,25 @@ void CNebulaEffect::SortExteriorBits(Vector const& camPos, Vector const& zonePos
     } while (swapped > 0);
 }
 
+namespace
+{
+    // side and up: from the centre to the edges.
+    void DrawExteriorQuad(TexShape const& shape, Vector const& center, Vector const& side,
+                          Vector const& up)
+    {
+        Vector const corners[4] = {center + side + up, center + side - up, center - side - up,
+                                   center - side + up};
+        Win3DTexCoord2f(shape.u0, shape.v0);
+        Win3DVertex3f(corners[0].x, corners[0].y, corners[0].z);
+        Win3DTexCoord2f(shape.u1, shape.v0);
+        Win3DVertex3f(corners[1].x, corners[1].y, corners[1].z);
+        Win3DTexCoord2f(shape.u1, shape.v1);
+        Win3DVertex3f(corners[2].x, corners[2].y, corners[2].z);
+        Win3DTexCoord2f(shape.u0, shape.v1);
+        Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
+    }
+} // namespace
+
 // All pictures use the texture of the first shape.
 // Retail: 0x00507ed0
 void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
@@ -1469,12 +1466,9 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Vector const zonePos = m_Zone->GetPos();
 
     // The zone is not in view.
-    {
-        Vector const center = InverseTransformPoint(view, zonePos);
-        float const zoneRadius = m_Zone->GetRadius();
-        if ((unsigned short)cam->ClassifySphere(&center, zoneRadius) < SPHERE_STRADDLING)
-            return;
-    }
+    Vector const zoneInView = InverseTransformPoint(view, zonePos);
+    if ((unsigned short)cam->ClassifySphere(&zoneInView, m_Zone->GetRadius()) < SPHERE_STRADDLING)
+        return;
 
     if (m_ExteriorSortTimer > EXTERIOR_SORT_INTERVAL_SECONDS)
     {
@@ -1501,94 +1495,74 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, EXTERIOR_BIT_ALPHA_REF);
 
     // They fade out while the camera enters.
-    float const fade = m_InsideFade;
     float baseAlpha = m_BitAlpha;
-    if (fade > 0.5f)
-        baseAlpha *= 2.0f - 2.0f * fade;
-
-    // The pictures at the edge are visible only from outside and with a long fog.
-    float edgeFade = 1.0f;
-    if (fade > 0.0f)
-        edgeFade = 0.0f;
-    else
-    {
-        float const span = m_FogStart - m_FogNear;
-        if (span < EXTERIOR_EDGE_FADE_START)
-            edgeFade = 0.0f;
-        else if (span < EXTERIOR_EDGE_FADE_END)
-            edgeFade = 1.0f - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE;
-    }
-
-    Win3DBegin(WIN3D_QUADS);
-
+    if (m_InsideFade > 0.5f)
+        baseAlpha *= 2.0f - 2.0f * m_InsideFade;
+    float const edgeFade = ExteriorEdgeFade();
     Vector const toCam = Normalize(camPos - zonePos);
 
+    Win3DBegin(WIN3D_QUADS);
     for (NebulaExteriorBit const& bit : m_ExteriorBits)
     {
-        float a = baseAlpha;
-
         Vector const center = zonePos + bit.Offset;
-        Vector const fromCam = center - camPos;
 
         // Behind the camera.
         float const depth = -InverseTransformPoint(view, center).z;
         if (depth <= 0.0f)
             continue;
 
-        // How far the picture faces the camera, by its place on the zone.
-
-        bool const cullBack = m_CullBackBits;
-        if (cullBack || edgeFade < 1.0f)
-        {
-            float const dot = Dot(toCam, Normalize(bit.Offset));
-            if (!cullBack)
-            {
-                if (dot < EXTERIOR_EDGE_DOT)
-                    a = edgeFade * baseAlpha;
-            }
-            else
-            {
-                if (dot < 0.0f)
-                    continue;
-                if (dot < EXTERIOR_BACK_FADE_DOT)
-                    a = dot * baseAlpha * EXTERIOR_BACK_FADE_SCALE;
-            }
-        }
-
-        Vector const side = Normalize(Cross(fromCam, bit.Axis)) * bit.Radius;
-        Vector const up = Normalize(Cross(side, fromCam)) * bit.Radius;
-
+        float alpha = baseAlpha * ExteriorFacingFade(bit, toCam, edgeFade);
         if (depth < bit.Radius)
-            a *= depth / bit.Radius;
-        if (a < EXTERIOR_MIN_ALPHA)
+            alpha *= depth / bit.Radius;
+        if (alpha < EXTERIOR_MIN_ALPHA)
             continue;
 
         // Without an alpha channel the colour fades.
-        ColorRGB const color = hasAlpha ? m_ExteriorColor : m_ExteriorColor * a;
+        ColorRGB const color = hasAlpha ? m_ExteriorColor : m_ExteriorColor * alpha;
         if (hasAlpha)
-            Win3DColor4f(color.r, color.g, color.b, a);
+            Win3DColor4f(color.r, color.g, color.b, alpha);
         else
             Win3DColor3f(color.r, color.g, color.b);
 
-        TexShape const* const shape = bit.Shape;
-        Vector const corners[4] = {center + side + up, center + side - up, center - side - up,
-                                   center - side + up};
-        Win3DTexCoord2f(shape->u0, shape->v0);
-        Win3DVertex3f(corners[0].x, corners[0].y, corners[0].z);
-        Win3DTexCoord2f(shape->u1, shape->v0);
-        Win3DVertex3f(corners[1].x, corners[1].y, corners[1].z);
-        Win3DTexCoord2f(shape->u1, shape->v1);
-        Win3DVertex3f(corners[2].x, corners[2].y, corners[2].z);
-        Win3DTexCoord2f(shape->u0, shape->v1);
-        Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
+        Vector const fromCam = center - camPos;
+        Vector const side = Normalize(Cross(fromCam, bit.Axis)) * bit.Radius;
+        Vector const up = Normalize(Cross(side, fromCam)) * bit.Radius;
+        DrawExteriorQuad(*bit.Shape, center, side, up);
     }
-
     Win3DEnd();
+
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
+}
+
+// The pictures at the edge are visible only from outside and with a long fog.
+float CNebulaEffect::ExteriorEdgeFade() const
+{
+    float const span = m_FogStart - m_FogNear;
+    if (m_InsideFade > 0.0f || span < EXTERIOR_EDGE_FADE_START)
+        return 0.0f;
+    if (span < EXTERIOR_EDGE_FADE_END)
+        return 1.0f - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE;
+    return 1.0f;
+}
+
+// By the place of the picture on the zone: at the edge, seen from the camera, or on the far side.
+// toCam: from the zone to the camera.
+float CNebulaEffect::ExteriorFacingFade(NebulaExteriorBit const& bit, Vector const& toCam,
+                                        float edgeFade) const
+{
+    if (!m_CullBackBits && edgeFade >= 1.0f)
+        return 1.0f;
+
+    float const dot = Dot(toCam, Normalize(bit.Offset));
+    if (!m_CullBackBits)
+        return dot < EXTERIOR_EDGE_DOT ? edgeFade : 1.0f;
+    if (dot < 0.0f)
+        return 0.0f;
+    return dot < EXTERIOR_BACK_FADE_DOT ? dot * EXTERIOR_BACK_FADE_SCALE : 1.0f;
 }
 
 // The clouds point to the shapes, so they go first.

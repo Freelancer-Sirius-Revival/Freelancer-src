@@ -191,6 +191,13 @@ namespace
         return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
     }
 
+    // The intensity is divided by it, so it is never 0.
+    float ReadFade(INIReader& reader)
+    {
+        float const fade = reader.GetValueFloat(0);
+        return fade == 0.0f ? TINY_FADE : fade;
+    }
+
     // Cut to the size of the buffer.
     template <size_t SIZE>
     void ReadShapeName(INIReader& reader, char (&outName)[SIZE])
@@ -925,96 +932,76 @@ void StarGlowDesc::DrawBillboard(Vector const& pos, float drawScale, Vector cons
 // Retail: 0x00511020
 StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
 {
-    StarLoadResult result = STAR_NOT_FOUND;
-    bool lensFlare = false;
-    bool lensGlow = false;
-    bool starGlow = false;
-    bool spines = false;
-
+    StarLoadResult result = STAR_INI_NOT_OPENED;
     INIReader reader;
-    if (!reader.Open(iniPath, false))
-    {
-        result = STAR_INI_NOT_OPENED;
-    }
-    else
+    if (reader.Open(iniPath, false))
     {
         reader.WarnUnknownNames(KEYS_ONLY);
-        if (FindStarSection(reader, "star", nickname))
-        {
-            result = STAR_LOADED;
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("radius"))
-                {
-                    m_Radius = reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("star_glow") && !starGlow)
-                {
-                    starGlow =
-                        m_StarGlow.LoadFromINI(iniPath, reader.GetValueString()) ==
-                        STAR_SECTION_LOADED;
-                }
-                else if (reader.IsValue("star_center"))
-                {
-                    // The last line counts. Without its section the star has no centre.
-                    m_StarCenter = std::make_unique<StarGlowDesc>();
-                    if (m_StarCenter->LoadFromINI(iniPath, reader.GetValueString()) !=
-                        STAR_SECTION_LOADED)
-                    {
-                        m_StarCenter.reset();
-                    }
-                }
-                else if (reader.IsValue("lens_flare") && !lensFlare)
-                {
-                    lensFlare =
-                        m_LensFlare.LoadFromINI(iniPath, reader.GetValueString()) ==
-                        STAR_SECTION_LOADED;
-                }
-                else if (reader.IsValue("lens_glow") && !lensGlow)
-                {
-                    lensGlow =
-                        m_SunBody.LensGlowLoadFromINI(iniPath, reader.GetValueString()) ==
-                        STAR_SECTION_LOADED;
-                }
-                else if (reader.IsValue("spines") && !spines)
-                {
-                    spines =
-                        m_Spines.LoadFromINI(iniPath, reader.GetValueString()) ==
-                        STAR_SECTION_LOADED;
-                }
-                else if (reader.IsValue("intensity_fade_in"))
-                {
-                    // 0 would divide by zero.
-                    m_IntensityFadeIn = reader.GetValueFloat(0);
-                    if (m_IntensityFadeIn == 0.0f)
-                        m_IntensityFadeIn = TINY_FADE;
-                }
-                else if (reader.IsValue("intensity_fade_out"))
-                {
-                    m_IntensityFadeOut = reader.GetValueFloat(0);
-                    if (m_IntensityFadeOut == 0.0f)
-                        m_IntensityFadeOut = TINY_FADE;
-                }
-                else if (reader.IsValue("zone_occlusion_fade_in"))
-                {
-                    // Freelancer 1.1 overwrites intensity_fade_in with this value.
-                    m_ZoneOcclusionFadeIn = reader.GetValueFloat(0);
-                    if (m_ZoneOcclusionFadeIn == 0.0f)
-                        m_ZoneOcclusionFadeIn = TINY_FADE;
-                }
-                else if (reader.IsValue("zone_occlusion_fade_out"))
-                {
-                    // Freelancer 1.1 overwrites intensity_fade_out with this value.
-                    m_ZoneOcclusionFadeOut = reader.GetValueFloat(0);
-                    if (m_ZoneOcclusionFadeOut == 0.0f)
-                        m_ZoneOcclusionFadeOut = TINY_FADE;
-                }
-            }
-        }
+        bool const found = FindStarSection(reader, "star", nickname);
+        if (found)
+            ReadStarSection(reader, iniPath);
+        result = found ? STAR_LOADED : STAR_NOT_FOUND;
     }
 
     m_SunBody.BakeCorona();
     return result;
+}
+
+void CStarSphere::ReadStarSection(INIReader& reader, char const* iniPath)
+{
+    // The first line whose section exists counts.
+    bool lensFlare = false;
+    bool lensGlow = false;
+    bool starGlow = false;
+    bool spines = false;
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("radius"))
+        {
+            m_Radius = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("star_glow") && !starGlow)
+        {
+            starGlow = m_StarGlow.LoadFromINI(iniPath, reader.GetValueString()) == STAR_SECTION_LOADED;
+        }
+        else if (reader.IsValue("star_center"))
+        {
+            // The last line counts. Without its section the star has no centre.
+            m_StarCenter = std::make_unique<StarGlowDesc>();
+            if (m_StarCenter->LoadFromINI(iniPath, reader.GetValueString()) != STAR_SECTION_LOADED)
+                m_StarCenter.reset();
+        }
+        else if (reader.IsValue("lens_flare") && !lensFlare)
+        {
+            lensFlare = m_LensFlare.LoadFromINI(iniPath, reader.GetValueString()) == STAR_SECTION_LOADED;
+        }
+        else if (reader.IsValue("lens_glow") && !lensGlow)
+        {
+            lensGlow =
+                m_SunBody.LensGlowLoadFromINI(iniPath, reader.GetValueString()) == STAR_SECTION_LOADED;
+        }
+        else if (reader.IsValue("spines") && !spines)
+        {
+            spines = m_Spines.LoadFromINI(iniPath, reader.GetValueString()) == STAR_SECTION_LOADED;
+        }
+        else if (reader.IsValue("intensity_fade_in"))
+        {
+            m_IntensityFadeIn = ReadFade(reader);
+        }
+        else if (reader.IsValue("intensity_fade_out"))
+        {
+            m_IntensityFadeOut = ReadFade(reader);
+        }
+        // Freelancer 1.1 overwrites intensity_fade_in and intensity_fade_out with these two values.
+        else if (reader.IsValue("zone_occlusion_fade_in"))
+        {
+            m_ZoneOcclusionFadeIn = ReadFade(reader);
+        }
+        else if (reader.IsValue("zone_occlusion_fade_out"))
+        {
+            m_ZoneOcclusionFadeOut = ReadFade(reader);
+        }
+    }
 }
 
 // Moves the intensity toward the visible share of the corona from the last draw.

@@ -898,14 +898,90 @@ namespace
         return (int)(v > 0.0f ? v + 0.1f : v - 0.1f);
     }
 
-    void AsteroidExtend(int v, int* minimum, int* maximum)
+    // The cubes to visit, as their positions along the axes.
+    struct CubeBounds
     {
-        if (v < *minimum)
-            *minimum = v;
-        else if (v > *maximum)
-            *maximum = v;
-    }
+        // Around the cube at pos.
+        explicit CubeBounds(Vector const& pos)
+            : MinX(AsteroidCubeCoord(pos.x))
+            , MaxX(MinX)
+            , MinY(AsteroidCubeCoord(pos.y))
+            , MaxY(MinY)
+            , MinZ(AsteroidCubeCoord(pos.z))
+            , MaxZ(MinZ)
+        {
+        }
 
+        // To the cube at pos.
+        void Extend(Vector const& pos)
+        {
+            ExtendAxis(AsteroidCubeCoord(pos.x), MinX, MaxX);
+            ExtendAxis(AsteroidCubeCoord(pos.y), MinY, MaxY);
+            ExtendAxis(AsteroidCubeCoord(pos.z), MinZ, MaxZ);
+        }
+
+        int MinX;
+        int MaxX;
+        int MinY;
+        int MaxY;
+        int MinZ;
+        int MaxZ;
+
+    private:
+        static void ExtendAxis(int value, int& minimum, int& maximum)
+        {
+            minimum = std::min<int>(minimum, value);
+            maximum = std::max<int>(maximum, value);
+        }
+    };
+
+    // The directions of the camera and the side planes of its view.
+    struct CubeView
+    {
+        explicit CubeView(ICamera const* camera)
+        {
+            float const fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
+            // The view is wider on a wide screen than GetHalfFovXDeg.
+            TanY = tanf(fovY);
+            TanX = TanY * camera->GetAspect();
+            float const halfFovX = atanf(TanX);
+
+            Matrix const& orientation = *camera->GetOrientation();
+            Right = GetMatrixColumn(orientation, 0);
+            Up = GetMatrixColumn(orientation, 1);
+            Forward = -GetMatrixColumn(orientation, 2);
+
+            RightNormal = Forward * sinf(halfFovX) - Right * cosf(halfFovX);
+            LeftNormal = Forward * sinf(halfFovX) + Right * cosf(halfFovX);
+            TopNormal = Forward * sinf(fovY) - Up * cosf(fovY);
+            BottomNormal = Forward * sinf(fovY) + Up * cosf(fovY);
+        }
+
+        // delta: from the tip of the view. depth: its distance along the view.
+        bool IsOutsideToTheSide(Vector const& delta, float depth) const
+        {
+            float const sideX = Dot(delta, Right);
+            if (fabsf(sideX) > TanX * depth &&
+                Dot(sideX > 0.0f ? RightNormal : LeftNormal, delta) < 0.0f)
+                return true;
+            float const sideY = Dot(delta, Up);
+            return fabsf(sideY) > TanY * depth &&
+                   Dot(sideY > 0.0f ? TopNormal : BottomNormal, delta) < 0.0f;
+        }
+
+        Vector Right;
+        Vector Up;
+        Vector Forward;
+        float TanX;
+        float TanY;
+
+    private:
+        // Pointing inwards.
+        Vector RightNormal;
+        Vector LeftNormal;
+        Vector TopNormal;
+        Vector BottomNormal;
+    };
 } // namespace
 
 int AsteroidFtol(double x)
@@ -951,6 +1027,21 @@ bool CliAsteroid::IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) con
     return false;
 }
 
+// False for a cube without asteroids: outside the zone, excluded, or one of the empty ones.
+bool CliAsteroid::FindCube(Vector const& cubePos, Matrix& outOrient) const
+{
+    if (Zone->GetImmersion(cubePos) <= MIN_CUBE_IMMERSION)
+        return false;
+    float emptyFreq = 0.0f;
+    if (IsCubeExcluded(cubePos, emptyFreq))
+        return false;
+    MatrixSetIdentity(outOrient);
+    unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
+    return cubeID != CmnAsteroid::NO_CUBE_ID &&
+           CmnAsteroid::ComputeCubeOrientation(cubeID, &outOrient, m_CmnField->GetRotations(),
+                                               emptyFreq);
+}
+
 // Draws the merged mesh in every cube in view. The cube around the camera is drawn also when the
 // walk misses it.
 // Retail: 0x00522a60
@@ -991,60 +1082,23 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
     ICamera* const camera = AsCamera(cam);
     CmnAsteroid::AsteroidField* const cmn = m_CmnField;
 
-    Transform viewXform = *camera->GetViewTransform();
-
-    float const fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
-    // The side planes of the frustum, which is wider on a wide screen than GetHalfFovXDeg.
-    float const tanY = tanf(fovY);
-    float const tanX = tanY * camera->GetAspect();
-    float const halfFovX = atanf(tanX);
-
-    Matrix const& orientation = *camera->GetOrientation();
+    Transform const viewXform = *camera->GetViewTransform();
     Vector const camPos = *camera->GetPosition();
-    Vector const right = GetMatrixColumn(orientation, 0);
-    Vector const up = GetMatrixColumn(orientation, 1);
-    Vector const forward = -GetMatrixColumn(orientation, 2);
-
-    // Pointing inwards.
-    Vector const rightNormal = forward * sinf(halfFovX) - right * cosf(halfFovX);
-    Vector const leftNormal = forward * sinf(halfFovX) + right * cosf(halfFovX);
-    Vector const topNormal = forward * sinf(fovY) - up * cosf(fovY);
-    Vector const bottomNormal = forward * sinf(fovY) + up * cosf(fovY);
-
-    float const margin = m_CubeSize * CUBE_MARGIN_FACTOR;
-    Vector const nearPt = camPos - forward * margin;
+    CubeView const view(camera);
 
     float const fill = m_FillDist * m_FillDetailScale;
+    float const margin = m_CubeSize * CUBE_MARGIN_FACTOR;
+    Vector const nearPt = camPos - view.Forward * margin;
 
-    // The bounds of the cubes to visit, from the camera and the corners of the view at the fill
-    // distance.
-    int minX = 0;
-    int maxX = 0;
-    int minY = 0;
-    int maxY = 0;
-    int minZ = 0;
-    int maxZ = 0;
-    {
-        Vector const seed = cmn->ClosestCubePos(camPos - forward * (float)m_CubeSize);
-        minX = maxX = AsteroidCubeCoord(seed.x);
-        minY = maxY = AsteroidCubeCoord(seed.y);
-        minZ = maxZ = AsteroidCubeCoord(seed.z);
-    }
-
-    {
-        Vector const ahead = forward * fill;
-        Vector const toRight = right * (tanX * fill);
-        Vector const toTop = up * (tanY * fill);
-        Vector const corners[4] = {ahead + toRight + toTop, ahead + toRight - toTop,
-                                   ahead - toRight - toTop, ahead - toRight + toTop};
-        for (Vector const& corner : corners)
-        {
-            Vector const snapped = cmn->ClosestCubePos(camPos + corner);
-            AsteroidExtend(AsteroidCubeCoord(snapped.x), &minX, &maxX);
-            AsteroidExtend(AsteroidCubeCoord(snapped.y), &minY, &maxY);
-            AsteroidExtend(AsteroidCubeCoord(snapped.z), &minZ, &maxZ);
-        }
-    }
+    // From the camera and the corners of the view at the fill distance.
+    CubeBounds bounds(cmn->ClosestCubePos(camPos - view.Forward * (float)m_CubeSize));
+    Vector const ahead = view.Forward * fill;
+    Vector const toRight = view.Right * (view.TanX * fill);
+    Vector const toTop = view.Up * (view.TanY * fill);
+    Vector const corners[4] = {ahead + toRight + toTop, ahead + toRight - toTop,
+                               ahead - toRight - toTop, ahead - toRight + toTop};
+    for (Vector const& corner : corners)
+        bounds.Extend(cmn->ClosestCubePos(camPos + corner));
 
     bool const fading = m_MaxAlpha < 1.0f;
     bool blendState = fading;
@@ -1077,48 +1131,23 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
         return true;
     };
 
-    for (int x = minX; x <= maxX; x += m_CubeSize)
+    for (int x = bounds.MinX; x <= bounds.MaxX; x += m_CubeSize)
     {
-        for (int y = minY; y <= maxY; y += m_CubeSize)
+        for (int y = bounds.MinY; y <= bounds.MaxY; y += m_CubeSize)
         {
-            for (int z = minZ; z <= maxZ; z += m_CubeSize)
+            for (int z = bounds.MinZ; z <= bounds.MaxZ; z += m_CubeSize)
             {
                 Vector const cubePos = cmn->ClosestCubePos({(float)x, (float)y, (float)z});
                 Vector const delta = cubePos - nearPt;
-
-                float const depth = fabsf(Dot(forward, delta));
-                if (depth > reach)
+                float const depth = fabsf(Dot(view.Forward, delta));
+                if (depth > reach || view.IsOutsideToTheSide(delta, depth))
                     continue;
 
-                // Outside the view to the side.
-                float const sideX = Dot(delta, right);
-                if (fabsf(sideX) > tanX * depth &&
-                    Dot(sideX > 0.0f ? rightNormal : leftNormal, delta) < 0.0f)
+                Matrix orient;
+                if (!FindCube(cubePos, orient))
                     continue;
-
-                float const sideY = Dot(delta, up);
-                if (fabsf(sideY) > tanY * depth &&
-                    Dot(sideY > 0.0f ? topNormal : bottomNormal, delta) < 0.0f)
-                    continue;
-
-                if (Zone->GetImmersion(cubePos) <= MIN_CUBE_IMMERSION)
-                    continue;
-
-                float freq = 0.0f;
-                bool const excluded = IsCubeExcluded(cubePos, freq);
-
-                unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
-                if (cubeID == CmnAsteroid::NO_CUBE_ID)
-                    continue;
-                if (excluded)
-                    continue;
-                if (cubeID == playerCubeID)
+                if (CmnAsteroid::ComputeCubeID(cubePos) == playerCubeID)
                     playerCubeSeen = true;
-
-                Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-                if (!CmnAsteroid::ComputeCubeOrientation(cubeID, &orient, cmn->GetRotations(),
-                                                           freq))
-                    continue;
 
                 // The last half cube fades out.
                 float alpha = m_MaxAlpha;
@@ -1135,22 +1164,12 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
     }
 
     // The cube around the camera does not fade.
-    if (!playerCubeSeen && playerCubeID != 0)
-    {
-        Vector const playerPos = cmn->ClosestCubePos(camPos);
-        if (Zone->GetImmersion(playerPos) > MIN_CUBE_IMMERSION)
-        {
-            float freq = 0.0f;
-            bool const excluded = IsCubeExcluded(playerPos, freq);
-            Matrix orient(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            if (!excluded &&
-                CmnAsteroid::ComputeCubeOrientation(playerCubeID, &orient, cmn->GetRotations(),
-                                                      freq))
-            {
-                drawCubeAt(playerPos, orient, m_MaxAlpha);
-            }
-        }
-    }
+    if (playerCubeSeen || playerCubeID == CmnAsteroid::NO_CUBE_ID)
+        return;
+    Vector const playerPos = cmn->ClosestCubePos(camPos);
+    Matrix orient;
+    if (FindCube(playerPos, orient))
+        drawCubeAt(playerPos, orient, m_MaxAlpha);
 }
 
 // The parts share the lighting. A transparent near field changes it, so it is computed again.

@@ -26,7 +26,7 @@ namespace Universe
 struct StarSphereLayer
 {
     CMeshHolder Holder;
-    CacheString Name;
+    CacheString Name = {};
 
     // On the first call.
     void Load();

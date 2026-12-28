@@ -77,7 +77,7 @@ private:
     // Each at interior_tween of the way from the centre to the rim sample with the same index.
     SunCoronaSlot m_Interior[CORONA_SAMPLES_PER_RING];
     // Which diagonal divides the square between the interior ring and the rim.
-    bool m_EdgeFlags[CORONA_SAMPLES_PER_RING];
+    bool m_EdgeFlags[CORONA_SAMPLES_PER_RING] = {};
     ColorRGB m_InnerColor = {1.0f, 1.0f, 1.0f};
     ColorRGB m_InteriorColor = {1.0f, 1.0f, 1.0f}; // between m_InnerColor and m_OuterColor
     ColorRGB m_OuterColor = {1.0f, 1.0f, 1.0f};
@@ -184,6 +184,7 @@ private:
     float m_MaxRadius = 1000.0f;
 };
 
+class INIReader;
 struct IObjInspect;
 struct CSpaceCamera;
 struct CStarSphere;
@@ -203,6 +204,9 @@ struct CStarSphere
     virtual void DrawBillboard(CSpaceCamera* camera, float alpha, float radiusScale);
 
 private:
+    // The keys of [star] after the nickname, and the sections that they name.
+    void ReadStarSection(INIReader& reader, char const* iniPath);
+
     IObjInspect* m_Owner;              // the solar, not owned
     float m_Radius = 1000.0f;
     std::unique_ptr<StarGlowDesc> m_StarCenter; // null without star_center

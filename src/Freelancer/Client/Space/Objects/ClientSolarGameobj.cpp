@@ -38,7 +38,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <new>
 #include <set>
 #include <string>
 #include <windows.h>
@@ -347,7 +346,7 @@ void CClientSolarGameobj::Notify(Event code, void* param)
             if ((GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
             {
                 if (GateEffect == nullptr)
-                    GateEffect.reset(new (std::nothrow) JumpGateEffect(this));
+                    GateEffect = std::make_unique<JumpGateEffect>(this);
             }
         }
         else if (state == INotify::GATE_STATE_CLOSING)

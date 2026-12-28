@@ -60,13 +60,13 @@ public:
 
 private:
     // m_WatchListed holds the low byte of this value for the contact lists of the HUD.
-    DebrisDeathMethod m_DeathMethod;
-    float m_LifetimeMin;
-    float m_LifetimeMax;
-    Archetype::Explosion* m_Explosion;
-    float m_Remaining;                     // Seconds.
+    DebrisDeathMethod m_DeathMethod = DEBRIS_EXPLODING;
+    float m_LifetimeMin = 0.0f;
+    float m_LifetimeMax = 0.0f;
+    Archetype::Explosion* m_Explosion = nullptr;
+    float m_Remaining = 0.0f;              // Seconds.
     // False once the debris was out of view or too far away.
-    bool m_NeverCulled;
+    bool m_NeverCulled = true;
 };
 
 // For an object that exists: a part that came off or a piece of an explosion. The debris takes

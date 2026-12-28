@@ -67,10 +67,10 @@ namespace
 } // namespace
 
 // Retail: 0x004fd9d0
-CCliEquipLight::CCliEquipLight(bool lightSource) : CEffectBase(EFT_FLASHLIGHT)
+CCliEquipLight::CCliEquipLight(bool lightSource)
+    : CEffectBase(EFT_FLASHLIGHT)
+    , m_LightSource(lightSource)
 {
-    m_LightSource = lightSource;
-    m_EngineLight = nullptr;
 }
 
 // Retail: 0x004fd920
@@ -88,8 +88,6 @@ CCliEquipLight::~CCliEquipLight()
 bool CCliEquipLight::Init(Archetype::ICliObj* companion)
 {
     m_Companion = companion;
-    m_BlinkRate = 0.0f;
-    m_BlinkDuty = 1.0f;
     Archetype::CCliEQLightArchetype const* const view =
         static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
 
@@ -102,7 +100,6 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
         m_BlinkDuty = std::min<float>(view->BlinkDuration, period) / period;
     }
 
-    m_BlinkBrightness = 1.0f;
     m_BlinkPhase = (float)rand() * RAND_UNIT;
 
     // Without the shape there is no flare.
@@ -123,9 +120,7 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     if (!m_LightSource)
         return true;
 
-    CCliEquipGameLight* const light = new CCliEquipGameLight();
-    if (light != nullptr)
-        light->SetOwner(this);
+    CCliEquipGameLight* const light = new CCliEquipGameLight(this);
     m_EngineLight = light;
 
     unsigned char rgb[3];
@@ -320,8 +315,7 @@ bool CCliLightEquipFX::Activate()
     long const part = external->GetParentConnector(false);
     light->Attach(m_Host, (int)part, &local);
 
-    Archetype::ICliObj* const lightArch = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-    bool const ok = light->Init(lightArch);
+    bool const ok = light->Init(m_Equip->EquipArch()->Companion);
     if (ok)
     {
         m_Companion.Clear();

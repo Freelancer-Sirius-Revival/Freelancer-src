@@ -33,6 +33,14 @@ protected:
     CClientGameobj* m_Host;
     Archetype::Explosion* m_SeparationExplosion;
 
+    // The client part of the archetype. ClientArchetype: the class that belongs to the class of the
+    // equipment. Every equipment archetype has one. Not after EQUIP_DESTROYING.
+    template <class ClientArchetype>
+    ClientArchetype const* ClientArch() const
+    {
+        return static_cast<ClientArchetype const*>(m_Equip->EquipArch()->Companion);
+    }
+
     // The host is the player's ship while it is alive.
     bool HostIsPlayer() const;
     // HostIsPlayer, and the hit points are above 0. objectClass: a class that the object of the host

@@ -1939,6 +1939,18 @@ def _resolve_bundle_asset(bundle_dir: Path, rel_path: str) -> Path:
 FRAME_DISSECT_MAX_BYTES = 32 * 1024 * 1024
 
 
+def verify_drawn_pixels(bundle_dir: Path, setting: str) -> None:
+    """expect_drawn = <function>, <pixels>: the draws with the function in their call stack must have
+    changed at least so many pixels of the frame in total."""
+    function, minimum = (part.strip() for part in setting.rsplit(",", 1))
+    data = json.loads((bundle_dir / "frame.json").read_text(encoding="utf-8"))
+    draws = [dr for dr in data["draws"]
+             if any(function == frame.get("function") for frame in dr.get("stack", []))]
+    changed = sum(int(dr.get("changedPixels") or 0) for dr in draws)
+    if changed < int(minimum):
+        raise RuntimeError(f"{function} changed {changed} pixels in {len(draws)} draws, expected {minimum} or more")
+
+
 def verify_frame_dissect_bundle(bundle_dir: Path) -> dict[str, Any]:
     bundle_root = bundle_dir.resolve()
     frame_json_path = bundle_root / "frame.json"
@@ -3761,6 +3773,8 @@ def _run_scenario(
         raw_p = st.get("path", "").strip()
         bundle_dir = out_dir if raw_p in ("", ".") else (Path(raw_p) if Path(raw_p).is_absolute() else (out_dir / raw_p))
         dissect_summaries.append(verify_frame_dissect_bundle(bundle_dir))
+        if st.get("expect_drawn", "").strip():
+            verify_drawn_pixels(bundle_dir, st["expect_drawn"])
 
     if staged_save_path is not None and staged_save_path.exists():
         raise RuntimeError(f"Staged save cleanup failed; still exists: {staged_save_path}")

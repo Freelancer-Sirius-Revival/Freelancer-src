@@ -34,7 +34,7 @@ public:
 // A cube of the field and its asteroids.
 struct CliAsteroidCube
 {
-    CliAsteroidCube();
+    CliAsteroidCube() = default;
     CliAsteroidCube(CliAsteroidCube const& other) = default;
     // The object database deletes the asteroids later.
     ~CliAsteroidCube();
@@ -44,9 +44,9 @@ struct CliAsteroidCube
     // An active cube creates the asteroid, an inactive one removes it.
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    unsigned long CubeID;
-    Matrix Orient;
-    Vector Pos;
+    unsigned long CubeID = 0;
+    Matrix Orient = {};
+    Vector Pos = {};
     // By asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };

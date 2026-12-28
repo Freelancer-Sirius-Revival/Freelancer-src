@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-#include <new>
 #include "Common/ColorRGB.h"
 #include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
@@ -39,6 +38,8 @@ namespace
     int const SCROLL_PAD = 1;
     // How many values are kept when a curve goes on. This many are needed.
     int const SCROLL_SHIFT = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
+    // With fewer control points the ship would not move back and leave the path.
+    int const MIN_SPLINE_CONTROL_POINTS = SCROLL_SHIFT + 1;
     // The tunnel starts straight and in the middle.
     int const PATH_ZEROED_HEAD = 3;
     double const PATH_Z_START = 5.0;
@@ -134,13 +135,6 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
     }
 }
 
-// Retail: 0x00501720
-GateTunnelCurve::GateTunnelCurve()
-    : m_Minimum(0.0f)
-    , m_Maximum(1.0f)
-{
-}
-
 // Retail: 0x00501810
 double GateTunnelCurve::Sample(float t) const
 {
@@ -204,41 +198,11 @@ void GateTunnelCurve::SetFromSamples(int count, float const* source, int stride)
     GateTunnelSolveSpline(values, count - 1, &m_Coeffs);
 }
 
-GateTunnelLayer::GateTunnelLayer()
-{
-}
-
 // Retail: 0x004fee30
 CGateTunnel::CGateTunnel()
 {
-    m_ID.Clear();
-
     TransformSetIdentity(m_Frame);
-    m_LightDirection = {0.0f, 1.0f, 0.0f};
-
     m_ID.ID = CreateID("default");
-    m_MaxRadius = 50.0f;
-    m_MinRadius = 50.0f;
-    m_MinRGB = {0.0f, 0.0f, 0.0f};
-    m_MaxRGB = {0.0f, 0.0f, 0.0f};
-    m_WriteDepthBuffer = true;
-    m_NumSplineControlPoints = 11;
-    m_ZRange = 0.0f;
-    m_YRange = 0.0f;
-    m_XRange = 0.0f;
-    m_FarRadiusFactor = 1.0f;
-    m_MinSpeed = 3.0e-5f;
-    m_MaxSpeed = 0.06f;
-    m_TimeToMaxSpeed = 8.0f;
-    m_NumTSteps = 200.0f;
-    m_NumSSteps = 12.0f;
-    m_MinRotation = -PI_FLOAT;
-    m_MaxRotation = PI_FLOAT;
-    m_LayerCount = 0;
-    m_State = GATE_TUNNEL_STATE_IDLE;
-
-    EnterIdleState();
-    m_Light = nullptr;
 }
 
 // Retail: 0x004ff0d0
@@ -254,6 +218,11 @@ CGateTunnel::~CGateTunnel()
         }
     }
 
+    ReleaseLight();
+}
+
+void CGateTunnel::ReleaseLight()
+{
     if (m_Light == nullptr)
         return;
 
@@ -277,12 +246,10 @@ void CGateTunnel::EnterIdleState()
 void CGateTunnel::EnterJumpOutState()
 {
     m_SpeedClock = 0.0f;
-    RebuildPath(0);
-    m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
-    RebuildColorOffsets(0);
-    m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
+    RebuildCurves();
 
+    // A jump that has ended in the tunnel leaves its light.
+    ReleaseLight();
     m_Light = new CGameLight;
 
     m_Light->SetType(LIGHT_DIRECTIONAL, false);
@@ -317,13 +284,7 @@ void CGateTunnel::EnterInTunnelState()
 // Retail: 0x005012a0
 void CGateTunnel::EnterJumpInState()
 {
-    if (m_Light == nullptr)
-        return;
-
-    if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-        m_Light->Disable();
-    m_Light->Release();
-    m_Light = nullptr;
+    ReleaseLight();
 }
 
 // Retail: 0x004ff360
@@ -402,6 +363,15 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetR.Randomize(m_NumSplineControlPoints, m_MinRGB.x, m_MaxRGB.x, 0, 0);
     m_ColorOffsetG.Randomize(m_NumSplineControlPoints, m_MinRGB.y, m_MaxRGB.y, 0, 0);
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
+}
+
+void CGateTunnel::RebuildCurves()
+{
+    RebuildPath(0);
+    m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
+    m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
+    RebuildColorOffsets(0);
+    m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
 }
 
 Vector CGateTunnel::PointOnPath(float t) const
@@ -663,7 +633,16 @@ void CGateTunnel::ReadTunnelSection(INIReader& reader)
             m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f;
         }
         else if (reader.IsValue("num_spline_control_points"))
+        {
             m_NumSplineControlPoints = (int)reader.GetValueFloat(0);
+            if (m_NumSplineControlPoints < MIN_SPLINE_CONTROL_POINTS)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: num_spline_control_points of a gate tunnel is below %d\n",
+                      __FILE__, __LINE__, MIN_SPLINE_CONTROL_POINTS);
+                m_NumSplineControlPoints = MIN_SPLINE_CONTROL_POINTS;
+            }
+        }
         else if (reader.IsValue("x_range"))
             m_XRange = reader.GetValueFloat(0);
         else if (reader.IsValue("y_range"))
@@ -696,14 +675,7 @@ void CGateTunnel::ReadTunnelSection(INIReader& reader)
             m_MaxRGB = ReadByteColor(reader);
     }
 
-    if (m_NumSplineControlPoints > 0)
-    {
-        RebuildPath(0);
-        m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
-        m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
-        RebuildColorOffsets(0);
-        m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
-    }
+    RebuildCurves();
 }
 
 void CGateTunnel::ReadLayerSection(INIReader& reader)
@@ -718,15 +690,6 @@ void CGateTunnel::ReadLayerSection(INIReader& reader)
 
     GateTunnelLayer* const layer = &m_Layers[m_LayerCount];
     ++m_LayerCount;
-    layer->Color = {0.5f, 0.5f, 0.5f};
-    layer->NearAlpha = 1.0f;
-    layer->RadiusFactor = 1.0f;
-    layer->FarAlpha = 0.0f;
-    layer->UOffset = 0.0f;
-    layer->VOffset = 0.0f;
-    layer->Du = 0.09f;
-    layer->Dv = 0.07f;
-    layer->VScale = 10.0f;
 
     while (reader.ReadValue())
     {

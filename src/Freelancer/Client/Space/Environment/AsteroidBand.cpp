@@ -321,120 +321,76 @@ void AsteroidBand::DrawPiece(int pieceIndex)
         BakeLighting();
 
     int rel = pieceIndex - FirstPiece;
-    int const renderParts = this->m_RenderParts;
-    if (rel >= renderParts || rel < 0)
+    if (rel >= m_RenderParts || rel < 0)
         rel = 0;
 
-    float const maxAlpha = this->m_MaxAlpha;
-    if (maxAlpha < BAND_MIN_DRAW_ALPHA)
+    if (m_MaxAlpha < BAND_MIN_DRAW_ALPHA)
         return;
 
-    int const vertInc = m_VertIncrease;
-    float const invVertInc = 1.0f / (float)vertInc;
-    int const pointCount = (int)m_Particles.size();
-    AsteroidBandCull const cullMode = this->m_CullMode;
+    if (m_Shape != nullptr)
+        Win3DBindTexture(m_Shape->GetGPUHandle(0));
 
-    TexShape const* shape = this->m_Shape;
-    if (shape != nullptr)
-        Win3DBindTexture(shape->GetGPUHandle(0));
+    int const first = m_Pieces[rel].FirstParticle;
+    int const end = m_Pieces[rel].EndParticle;
+    int const count = (int)m_Particles.size();
+    // The texture repeats after m_VertIncrease particles.
+    float const uStep = 1.0f / (float)m_VertIncrease;
+    int uIndex = 0;
 
-    int const endIdx = m_Pieces[rel].EndParticle;
-    int const startIdx = m_Pieces[rel].FirstParticle;
-    int uCursor = 0;
-    int uNext = 1;
     Win3DBegin(WIN3D_TRIANGLES);
-
-    for (int pass = 0; pass < 2; ++pass)
+    for (bool const front : {false, true})
     {
-        // Pass 0 draws the back, pass 1 the front.
-        if (pass + 1 == cullMode)
+        if (m_CullMode == (front ? ASTEROID_BAND_CULL_FRONT : ASTEROID_BAND_CULL_BACK))
             continue;
-        if (startIdx >= endIdx)
-            continue;
-
-        // A quad reaches from a particle to the next one.
-        int idx = startIdx;
-        int remaining = endIdx - startIdx;
-        int aIdx = idx;
-        do
+        for (int index = first; index < end; ++index)
         {
-            ++idx;
-            if (uNext > vertInc)
-            {
-                uCursor -= vertInc;
-                uNext -= vertInc;
-            }
-            int wrapIdx = idx;
-            if (wrapIdx >= pointCount)
-                wrapIdx -= pointCount;
-
-            AsteroidBandParticle const* const partA = &m_Particles[aIdx];
-            AsteroidBandParticle const* const partB = &m_Particles[wrapIdx];
-            bool const flagA = partA->Facing;
-            bool const flagB = partB->Facing;
-
-            bool draw = false;
-            if (pass == 0)
-            {
-                if (!flagA || !flagB)
-                    draw = true;
-            }
-            else if (pass != 1 || (flagA && flagB))
-            {
-                draw = true;
-            }
-
-            if (draw)
-            {
-                float alphaA = 0.0f;
-                float alphaB = 0.0f;
-                ColorRGB const& colorA = DrawnSide(*partA, cullMode, alphaA);
-                ColorRGB const& colorB = DrawnSide(*partB, cullMode, alphaB);
-
-                if (alphaA >= BAND_MIN_DRAW_ALPHA || alphaB >= BAND_MIN_DRAW_ALPHA)
-                {
-                    if (maxAlpha < alphaA)
-                        alphaA = maxAlpha;
-                    if (maxAlpha < alphaB)
-                        alphaB = maxAlpha;
-
-                    float const u0 = (float)uCursor * invVertInc;
-                    float const u1 = (float)uNext * invVertInc;
-                    float const halfH = partA->HalfHeight;
-                    float const ax = partA->Pos.x;
-                    float const ay = partA->Pos.y;
-                    float const az = partA->Pos.z;
-                    float const bx = partB->Pos.x;
-                    float const by = partB->Pos.y;
-                    float const bz = partB->Pos.z;
-
-                    Win3DColor4f(colorA.r, colorA.g, colorA.b, alphaA);
-                    Win3DTexCoord2f(u0, 1.0f);
-                    Win3DVertex3f(ax, ay + halfH, az);
-                    Win3DTexCoord2f(u0, 0.0f);
-                    Win3DVertex3f(ax, ay - halfH, az);
-
-                    Win3DColor4f(colorB.r, colorB.g, colorB.b, alphaB);
-                    Win3DTexCoord2f(u1, 0.0f);
-                    Win3DVertex3f(bx, by - halfH, bz);
-                    Win3DTexCoord2f(u1, 0.0f);
-                    Win3DVertex3f(bx, by - halfH, bz);
-                    Win3DTexCoord2f(u1, 1.0f);
-                    Win3DVertex3f(bx, by + halfH, bz);
-
-                    Win3DColor4f(colorA.r, colorA.g, colorA.b, alphaA);
-                    Win3DTexCoord2f(u0, 1.0f);
-                    Win3DVertex3f(ax, ay + halfH, az);
-                }
-            }
-
-            ++aIdx;
-            ++uCursor;
-            ++uNext;
-            --remaining;
-        } while (remaining != 0);
+            // A quad reaches from a particle to the next one.
+            AsteroidBandParticle const& from = m_Particles[index];
+            AsteroidBandParticle const& to = m_Particles[index + 1 < count ? index + 1 : index + 1 - count];
+            if (uIndex >= m_VertIncrease)
+                uIndex -= m_VertIncrease;
+            // Where the ring turns away from the camera, the quad belongs to the back.
+            if ((from.Facing && to.Facing) == front)
+                DrawQuad(from, to, (float)uIndex * uStep, (float)(uIndex + 1) * uStep);
+            ++uIndex;
+        }
     }
     Win3DEnd();
+}
+
+// u0 and u1: the place of the two particles in the texture.
+void AsteroidBand::DrawQuad(AsteroidBandParticle const& from, AsteroidBandParticle const& to, float u0,
+                            float u1) const
+{
+    float alphaFrom = 0.0f;
+    float alphaTo = 0.0f;
+    ColorRGB const& colorFrom = DrawnSide(from, m_CullMode, alphaFrom);
+    ColorRGB const& colorTo = DrawnSide(to, m_CullMode, alphaTo);
+    if (alphaFrom < BAND_MIN_DRAW_ALPHA && alphaTo < BAND_MIN_DRAW_ALPHA)
+        return;
+    alphaFrom = std::min<float>(alphaFrom, m_MaxAlpha);
+    alphaTo = std::min<float>(alphaTo, m_MaxAlpha);
+
+    // Both edges have the height of the first particle.
+    float const halfHeight = from.HalfHeight;
+
+    Win3DColor4f(colorFrom.r, colorFrom.g, colorFrom.b, alphaFrom);
+    Win3DTexCoord2f(u0, 1.0f);
+    Win3DVertex3f(from.Pos.x, from.Pos.y + halfHeight, from.Pos.z);
+    Win3DTexCoord2f(u0, 0.0f);
+    Win3DVertex3f(from.Pos.x, from.Pos.y - halfHeight, from.Pos.z);
+
+    Win3DColor4f(colorTo.r, colorTo.g, colorTo.b, alphaTo);
+    Win3DTexCoord2f(u1, 0.0f);
+    Win3DVertex3f(to.Pos.x, to.Pos.y - halfHeight, to.Pos.z);
+    Win3DTexCoord2f(u1, 0.0f);
+    Win3DVertex3f(to.Pos.x, to.Pos.y - halfHeight, to.Pos.z);
+    Win3DTexCoord2f(u1, 1.0f);
+    Win3DVertex3f(to.Pos.x, to.Pos.y + halfHeight, to.Pos.z);
+
+    Win3DColor4f(colorFrom.r, colorFrom.g, colorFrom.b, alphaFrom);
+    Win3DTexCoord2f(u0, 1.0f);
+    Win3DVertex3f(from.Pos.x, from.Pos.y + halfHeight, from.Pos.z);
 }
 
 // Across the band, from the two neighbours.

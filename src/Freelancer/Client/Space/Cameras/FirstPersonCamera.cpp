@@ -14,6 +14,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Graphics/EngineLight.h"
@@ -293,16 +294,27 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
     space->EnvFXEndCockpitPass();
 }
 
+namespace
+{
+    void ReadCockpitSection(INIReader& reader, char (&outMeshName)[INI_STRING_CAPACITY],
+                            char (&outMaterialLibrary)[INI_STRING_CAPACITY])
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("mesh"))
+                CopyToBuffer(outMeshName, reader.GetValueString());
+            else if (reader.IsValue("material_library"))
+                CopyToBuffer(outMaterialLibrary, reader.GetValueString());
+        }
+    }
+} // namespace
+
 // Use the last mesh part containing "cam" as the head transform.
 // Retail: 0x005173c0
 void CFirstPersonCamera::Load(const char* cockpitINIPath)
 {
-
-    unsigned meshLength = 0;
-    char meshName[INI_STRING_CAPACITY];
-    meshName[0] = 0;
-    char materialLibrary[INI_STRING_CAPACITY];
-    materialLibrary[0] = 0;
+    char meshName[INI_STRING_CAPACITY] = "";
+    char materialLibrary[INI_STRING_CAPACITY] = "";
 
     INIReader reader;
     if (!reader.Open(cockpitINIPath, false))
@@ -316,43 +328,18 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     {
         if (reader.IsHeader("Cockpit"))
         {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("mesh"))
-                {
-                    const char* const value = reader.GetValueString();
-                    if (value == nullptr)
-                    {
-                        meshLength = 0;
-                        meshName[0] = 0;
-                    }
-                    else
-                    {
-                        meshLength = CopyBoundedString(meshName, INI_STRING_CAPACITY, value);
-                    }
-                }
-                else if (reader.IsValue("material_library"))
-                {
-                    const char* const value = reader.GetValueString();
-                    if (value == nullptr)
-                        materialLibrary[0] = 0;
-                    else
-                        CopyBoundedString(materialLibrary, INI_STRING_CAPACITY, value);
-                }
-            }
-            continue;
+            ReadCockpitSection(reader, meshName, materialLibrary);
         }
-
-        if (!reader.IsHeader("Camera"))
-            continue;
-
-        g_Fdump(FDUMP_WARNING,
-              "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
-              __FILE__, __LINE__, cockpitINIPath);
+        else if (reader.IsHeader("Camera"))
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: header [Camera] is no longer supported, found in file (%s)\n",
+                  __FILE__, __LINE__, cockpitINIPath);
+        }
     }
 
     // The material library is an empty string when the file names none.
-    if (meshLength != 0)
+    if (meshName[0] != '\0')
         m_Mesh.Load(meshName, materialLibrary);
 
     const Vector origin = {0.0f, 0.0f, 0.0f};

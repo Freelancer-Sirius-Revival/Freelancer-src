@@ -14,6 +14,7 @@
 
 class CClientFuse;
 struct CCliLauncherFX;
+struct FiredLaunchers;
 struct SetTargetInfo;
 
 // What a gun aims at. TargetID 0 is no target.
@@ -81,7 +82,7 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
 
-    // Null when the equipment has no effect.
+    // Null when the equipment is gone or has no effect.
     CClientEquip* FindEquipFX(unsigned short equipID);
 
     void ClearEquipFX();
@@ -93,6 +94,12 @@ public:
 
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
+
+    // The steps of FireWeapons.
+    void FireLocalWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+                          FiredLaunchers& outFired);
+    void FireRemoteWeapons(unsigned short const* equipIDs, unsigned count, Vector const& targetPos,
+                           FiredLaunchers& outFired);
 
 public:
     std::list<CClientEquip*> EquipFX;

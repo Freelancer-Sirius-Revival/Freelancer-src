@@ -84,28 +84,19 @@ CCliEngineEquipFX::CCliEngineEquipFX(CEquip* equip, CClientGameobj* host)
     , m_SoundEmitters{}
     , m_CruiseDisruptEffect(nullptr)
 {
-    CShip const* const ship =
-        (m_Host != nullptr)
-            ? ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP)
-            : nullptr;
-    m_RumbleReferenceSpeed = ship->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
     // [AUDIO] at 2: relative to the speed with thrusters.
-    if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2)
-    {
-        CShip const* const thrusterShip =
-            (m_Host != nullptr)
-                ? ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP)
-                : nullptr;
-        m_RumbleReferenceSpeed = thrusterShip->GetSpeed(1.0f, THRUST_EQUIP_THRUSTER);
-    }
+    ThrustEquipType const thrust = GetGameOption(GAME_OPT_AUDIO_GROUP) == 2
+                                       ? THRUST_EQUIP_THRUSTER
+                                       : THRUST_EQUIP_ENGINE;
+    m_RumbleReferenceSpeed = HostShip()->GetSpeed(1.0f, thrust);
 
-    Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
-        m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
-    IDString const* const cruiseDisruptID = &comp->GetCruiseDisruptEffect();
+    IDString const* const cruiseDisruptID =
+        &ClientArch<Archetype::CCliEngineArchetype>()->GetCruiseDisruptEffect();
     if (!cruiseDisruptID->IsEmpty())
     {
         m_CruiseDisruptEffect = FindEffectArch(&cruiseDisruptID->ID);
-        m_CruiseDisruptEffect->AddRef();
+        if (m_CruiseDisruptEffect != nullptr)
+            m_CruiseDisruptEffect->AddRef();
     }
 
     AttachExhaustEffects();
@@ -123,6 +114,11 @@ CCliEngineEquipFX::~CCliEngineEquipFX()
     ReleaseSoundEmitters();
     if (m_CruiseDisruptEffect != nullptr)
         m_CruiseDisruptEffect->Release();
+}
+
+CShip const* CCliEngineEquipFX::HostShip() const
+{
+    return static_cast<CShip const*>(m_Host->GetObject());
 }
 
 // Retail: 0x00528d70
@@ -188,8 +184,8 @@ void CCliEngineEquipFX::SoundInit()
     TransformSetIdentity(poseXform);
     poseXform.translation = nozzleAvg;
 
-    Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
-        m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
+    Archetype::CCliEngineArchetype const* const comp =
+        ClientArch<Archetype::CCliEngineArchetype>();
     float const coneInner = (float)(long long)comp->GetInsideSoundCone();
     float const coneOuter = (float)(long long)comp->GetOutsideSoundCone();
     float const coneOutsideVol = comp->GetOutsideConeAttenuation();
@@ -237,8 +233,8 @@ void CCliEngineEquipFX::SoundInit()
 // Retail: 0x00528980
 void CCliEngineEquipFX::AttachExhaustEffects()
 {
-    Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
-        m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
+    Archetype::CCliEngineArchetype const* const comp =
+        ClientArch<Archetype::CCliEngineArchetype>();
     EffectArch const* flameArch = nullptr;
     EffectArch const* npcTrailArch = nullptr;
     EffectArch const* playerTrailArch = nullptr;
@@ -526,17 +522,11 @@ bool CCliEngineEquipFX::Update(float dt)
     if (m_Equip == nullptr)
         return CClientEquip::Update(dt);
 
-    CShip const* ship = nullptr;
-    if (m_Host != nullptr && m_Host->GetObject() != nullptr &&
-        IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))
-    {
-        ship = static_cast<CShip const*>(m_Host->GetObject());
-    }
     CEEngine const* const engine = static_cast<CEEngine const*>(m_Equip);
 
     float target = 0.0f;
     if (m_Equip->IsActive())
-        target = engine->IsCruiseEngaged() ? ENGINE_FX_FULL : ship->GetThrottle();
+        target = engine->IsCruiseEngaged() ? ENGINE_FX_FULL : HostShip()->GetThrottle();
 
     // Changes by at most MAX_DELTA_FX_THROTTLE per second.
     float const diff = (target - m_FXThrottle) * dt;
@@ -582,8 +572,8 @@ void CCliEngineEquipFX::UpdateRumble(ISoundSource* rumble)
         if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && ratio >= ENGINE_FX_FULL)
             ratio = ENGINE_FX_FULL;
 
-        Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
-            (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
+        Archetype::CCliEngineArchetype const* const ranges =
+            ClientArch<Archetype::CCliEngineArchetype>();
         int const pitchSpan = ranges->GetRumblePitchRange()[1] - ranges->GetRumblePitchRange()[0];
         rumble->SetPitch((float)pitchSpan * ratio + (float)ranges->GetRumblePitchRange()[0]);
         int const attenSpan = ranges->GetRumbleAttenRange()[1] - ranges->GetRumbleAttenRange()[0];
@@ -603,8 +593,8 @@ void CCliEngineEquipFX::UpdateCharacterLoop(ISoundSource* loop, float throttle, 
         loop->Start(GetClientEquipSoundEmitterArch(loop), 0);
     if (loop->IsActive() != 0)
     {
-        Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
-            (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
+        Archetype::CCliEngineArchetype const* const ranges =
+            ClientArch<Archetype::CCliEngineArchetype>();
         int const pitchSpan =
             ranges->GetCharacterPitchRange()[1] - ranges->GetCharacterPitchRange()[0];
         loop->SetPitch((float)pitchSpan * throttle +

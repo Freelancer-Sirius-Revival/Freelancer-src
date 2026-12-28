@@ -70,7 +70,7 @@ protected:
 
     // GameCameraFlag. New cameras clear nothing.
     unsigned char  m_Flags;
-    unsigned char  m_ClearColor[3];    // R, G, B
+    unsigned char  m_ClearColor[3] = {}; // R, G, B
 
 public:
     CGameCamera();

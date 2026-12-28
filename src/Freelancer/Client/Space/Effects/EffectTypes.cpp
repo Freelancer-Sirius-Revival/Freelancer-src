@@ -150,89 +150,104 @@ float EffectTypeDrawDistance(int index, float perf)
     return (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
 }
 
+namespace
+{
+    // An unknown name changes nothing.
+    void ReadLODType(INIReader& reader, EffectTypeInfo& info)
+    {
+        for (int lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
+        {
+            if (_stricmp(reader.GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
+            {
+                info.LODType = (EffectLODType)lod;
+                return;
+            }
+        }
+    }
+
+    void ReadEffectTypeKey(INIReader& reader, EffectTypeInfo& info)
+    {
+        if (reader.IsValue("priority"))
+        {
+            info.Priority = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("generic_priority"))
+        {
+            info.GenericPriority = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("lod_type"))
+        {
+            ReadLODType(reader, info);
+        }
+        else if (reader.IsValue("radius"))
+        {
+            float radius = reader.GetValueFloat(0);
+            if (radius < 0.0f)
+            {
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: effect type (%s) has negative radius",
+                        __FILE__, __LINE__, info.Nickname);
+                radius = NEGATIVE_RADIUS_REPLACEMENT;
+            }
+            info.Radius = radius;
+        }
+        else if (reader.IsValue("visibility"))
+        {
+            info.VisibilityOffscreen = _stricmp(reader.GetValueString(), "EXIST_OFFSCREEN") == 0;
+        }
+        else if (reader.IsValue("update"))
+        {
+            info.UpdateOffscreen = _stricmp(reader.GetValueString(), "UPDATE_OFFSCREEN") == 0;
+        }
+        else if (reader.IsValue("run_time"))
+        {
+            info.RunTime = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("fps"))
+        {
+            // Has no effect.
+        }
+        else if (reader.IsValue("pbubble"))
+        {
+            info.PbubbleNear = reader.GetValueFloat(0);
+            info.PbubbleFar = reader.GetValueFloat(1);
+            if (info.PbubbleFar < info.PbubbleNear)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                        "pbubble ranges backwards");
+            }
+        }
+    }
+} // namespace
+
 // Changes a row of the table. The keys that follow an unknown nickname change the type before it.
 // Retail: 0x004fd5a0
 bool LoadEffectTypeSection(INIReader* reader)
 {
-
     EffectTypeInfo* current = nullptr;
-    bool haveValue = reader->ReadValue();
-    while (haveValue)
+    while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
-            char const* nick = reader->GetValueString();
-            int index = EffectTypeIndexFromName(nick);
-            if (index >= EFFECT_TYPE_COUNT)
+            int const index = EffectTypeIndexFromName(reader->GetValueString());
+            if (index < EFFECT_TYPE_COUNT)
             {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                      "EffectTypes: unknown type");
+                current = &s_EffectTypeTable[index];
             }
             else
             {
-                current = &s_EffectTypeTable[index];
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                        "EffectTypes: unknown type");
             }
         }
         else if (current != nullptr)
         {
-            if (reader->IsValue("priority"))
-                current->Priority = reader->GetValueFloat(0);
-            else if (reader->IsValue("generic_priority"))
-                current->GenericPriority = reader->GetValueFloat(0);
-            else if (reader->IsValue("lod_type"))
-            {
-                for (int lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
-                {
-                    if (_stricmp(reader->GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
-                    {
-                        current->LODType = (EffectLODType)lod;
-                        break;
-                    }
-                }
-            }
-            else if (reader->IsValue("radius"))
-            {
-                float radius = reader->GetValueFloat(0);
-                if (radius < 0.0f)
-                {
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: effect type (%s) has negative radius",
-                          __FILE__, __LINE__, current->Nickname);
-                    radius = NEGATIVE_RADIUS_REPLACEMENT;
-                }
-                current->Radius = radius;
-            }
-            else if (reader->IsValue("visibility"))
-            {
-                char const* value = reader->GetValueString();
-                current->VisibilityOffscreen = _stricmp(value, "EXIST_OFFSCREEN") == 0;
-            }
-            else if (reader->IsValue("update"))
-            {
-                char const* value = reader->GetValueString();
-                current->UpdateOffscreen = _stricmp(value, "UPDATE_OFFSCREEN") == 0;
-            }
-            else if (reader->IsValue("run_time"))
-                current->RunTime = reader->GetValueFloat(0);
-            else if (reader->IsValue("fps"))
-            {
-            }
-            else if (reader->IsValue("pbubble"))
-            {
-                current->PbubbleNear = reader->GetValueFloat(0);
-                current->PbubbleFar = reader->GetValueFloat(1);
-                if (current->PbubbleFar < current->PbubbleNear)
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                          "pbubble ranges backwards");
-                }
-            }
+            ReadEffectTypeKey(*reader, *current);
         }
         else
         {
             // Keys before the nickname are skipped.
             reader->AcceptName();
         }
-        haveValue = reader->ReadValue();
     }
     return current != nullptr;
 }

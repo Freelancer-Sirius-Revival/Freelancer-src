@@ -15,6 +15,7 @@
 #include "Common/Fuse.h"
 
 #include <map>
+#include <memory>
 #include <vector>
 
 class CClientGameobj;
@@ -115,7 +116,7 @@ struct StartEffectHardpoint
 {
     CacheString Hardpoint;
     Matrix Orientation;    // ori_offset
-    Vector PosOffset;      // pos_offset
+    Vector PosOffset = {0.0f, 0.0f, 0.0f}; // pos_offset
 };
 
 // [start_effect]
@@ -203,7 +204,6 @@ private:
 class ClientFuseDB : public FuseDB
 {
 public:
-    static std::map<unsigned, CClientFuse*>& Get();
     static void Clear();
     static void LoadAll();
 
@@ -213,5 +213,5 @@ public:
 private:
     static void LoadFile(char const* path);
 
-    static std::map<unsigned, CClientFuse*> s_Fuses;
+    static std::map<unsigned, std::unique_ptr<CClientFuse>> s_Fuses;
 };

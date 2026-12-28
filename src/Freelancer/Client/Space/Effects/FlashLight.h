@@ -36,8 +36,8 @@ struct FlashLight
 private:
     Vector m_Color;
     Vector m_MinColor;
-    Vector m_BlendColor;         // of the bulb, between m_MinColor and m_Color
-    Vector m_GlowColor;          // of the glow, between black and m_Color
+    Vector m_BlendColor = {};    // of the bulb, between m_MinColor and m_Color
+    Vector m_GlowColor = {};     // of the glow, between black and m_Color
     float m_Rate;                // periods per second
     float m_Phase;               // 0 to 1
     float m_BulbSize;            // half the side of the square, metres

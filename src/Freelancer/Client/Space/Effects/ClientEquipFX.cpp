@@ -144,8 +144,8 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
         m_Companion.StopAndClear();
         Transform identity;
         TransformSetIdentity(identity);
-        Archetype::CCliRepairDroidArchetype const* const comp = static_cast<Archetype::CCliRepairDroidArchetype const*>(
-            m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
+        Archetype::CCliRepairDroidArchetype const* const comp =
+            ClientArch<Archetype::CCliRepairDroidArchetype>();
         CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&comp->GetActiveEffect(), m_Host,
                                                        (int)m_Host->GetIndex(), &identity, &m_Companion);
         if (HostIsPlayer())
@@ -176,21 +176,22 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
-    Archetype::ICliObj const* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-    Archetype::CCliEQAttachedFXArchetype const* const view =
-        static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp);
-    if (view->GetParticles().IsEmpty())
+    Archetype::CCliEQAttachedFXArchetype const* const comp =
+        ClientArch<Archetype::CCliEQAttachedFXArchetype>();
+    if (comp->GetParticles().IsEmpty())
         return;
 
+    // No effect when the object does not have the hardpoint.
     CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
     HardpointInfo hardpoint;
-    external->GetHardPointInfo(hardpoint);
+    if (!external->GetHardPointInfo(hardpoint))
+        return;
     Transform local;
     local.rotation = hardpoint.Orient;
     local.translation = hardpoint.Position;
 
     long const part = external->GetParentConnector(false);
-    CliCreateEffectOneShot(FindEffectArch(&view->GetParticles().ID), m_Host, (int)part,
+    CliCreateEffectOneShot(FindEffectArch(&comp->GetParticles().ID), m_Host, (int)part,
                            &local, &m_Companion);
 }
 
@@ -208,20 +209,18 @@ void CCliAttachedFXEquipFX::Notify(Event code, void* /*param*/)
 // Retail: 0x00532490
 bool CCliAttachedFXEquipFX::Update(float /*Dt*/)
 {
+    if (m_Equip == nullptr)
+        return false;
+
     // use_throttle: the effect follows the throttle of the ship.
-    if (m_Equip != nullptr && !m_Equip->IsDestroyed() && m_Companion.Effect != nullptr)
+    if (!m_Equip->IsDestroyed() && m_Companion.Effect != nullptr &&
+        ClientArch<Archetype::CCliEQAttachedFXArchetype>()->IsThrottleUsed())
     {
-        Archetype::ICliObj const* const comp = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-        if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->IsThrottleUsed() && m_Host != nullptr &&
-            m_Host->GetObject() != nullptr &&
-            IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))
-        {
-            CShip const* const ship = static_cast<CShip const*>(m_Host->GetObject());
-            CEffectBase* const effect = m_Companion.Effect;
-            effect->SetIntensity(ship->GetThrottle());
-        }
+        CShip const* const ship = ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP);
+        if (ship != nullptr)
+            m_Companion.Effect->SetIntensity(ship->GetThrottle());
     }
-    return m_Equip != nullptr;
+    return true;
 }
 
 // Retail: 0x00532530
@@ -229,9 +228,8 @@ CCliInternalFXEquipFX::CCliInternalFXEquipFX(CEquip* equip, CClientGameobj* host
     : CClientEquip(equip, host)
     , m_Voice(nullptr)
 {
-    Archetype::CCliInternalFXArchetype const* const comp = static_cast<Archetype::CCliInternalFXArchetype const*>(
-        m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
-    IDString const* const soundID = &comp->GetUseSound();
+    IDString const* const soundID =
+        &ClientArch<Archetype::CCliInternalFXArchetype>()->GetUseSound();
     if (soundID->IsEmpty())
         return;
     Archetype::ISound* const soundArch = LookupClientSoundArch(soundID);

@@ -160,9 +160,6 @@ DebrisArch* GetDefaultDebrisArch()
 CClientDebrisGameobj::CClientDebrisGameobj()
     : CClientGameobj(ClientGameobjKind::DEBRIS)
 {
-    m_Explosion = nullptr;
-    m_Remaining = 0.0f;
-    m_NeverCulled = true;
 }
 
 // Retail: 0x00530160
