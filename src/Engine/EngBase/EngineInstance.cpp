@@ -44,11 +44,6 @@ namespace
     }
 } // namespace
 
-void EngineInstance::InitInstanceMatrix()
-{
-    InitIdentity3X4(&LocalTransform);
-}
-
 // Retail: 0x0661eb80
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
@@ -58,7 +53,7 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     WorldDirty = true;
     JointState.Quat.w = 1.0f;
     Relative.Type = JOINT_TYPE_NONE;
-    InitInstanceMatrix();
+    TransformSetIdentity(LocalTransform);
     return this;
 }
 
@@ -261,10 +256,10 @@ namespace
 
 // The world transform must be complete before the descendants are marked.
 // Retail: 0x0661f250
-bool EngineInstance::ComposeWorld()
+void EngineInstance::ComposeWorld()
 {
     if (Parent == nullptr)
-        return false;
+        return;
     const bool applied = ApplyJointToLocal();
     const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
     Transform copy = MultiplyTransforms(parentWorld, LocalTransform);
@@ -275,15 +270,13 @@ bool EngineInstance::ComposeWorld()
         if (MarkInstanceWorldDirty(this))
             EngineWalkDirtyChildren(this);
     }
-    return false;
 }
 
 // Retail: 0x066215d0
-InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey const* nameKey,
+InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey const* name,
                                                               IFileSystem* fileSystem,
-                                                      IEngineInstance* transform)
+                                                              IEngineInstance* transform)
 {
-    NameKey const* name = nameKey;
     ArchetypeIndex handle = CreateArchetypeHandle(name, fileSystem);
     if (handle == INVALID_ARCHETYPE_INDEX)
         return INVALID_INSTANCE_INDEX;
@@ -677,33 +670,17 @@ void CEngineObject::EraseRootInstance(EngineInstance const* instance)
 // Helpers local to this file.
 namespace
 {
-    void CopyRelative3X3(Transform* dest, const EngineJointBlock* rel)
-    {
-        dest->rotation = rel->Orient;
-    }
-
-    void CopyRelativeTranslation(Transform* dest, const EngineJointBlock* rel)
-    {
-        dest->translation = rel->ChildPos;
-    }
-
     void ApplyFixJoint(Transform* dest, const EngineJointBlock* rel)
     {
-        CopyRelative3X3(dest, rel);
-        CopyRelativeTranslation(dest, rel);
-    }
-
-    void AddVec3(Vector* dest, const Vector& a, const Vector& b)
-    {
-        *dest = a + b;
+        dest->rotation = rel->Orient;
+        dest->translation = rel->ChildPos;
     }
 
     void ApplyTransJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        CopyRelative3X3(dest, rel);
-        AddVec3(&dest->translation, jointState.Pos, rel->ChildPos);
+        dest->rotation = rel->Orient;
+        dest->translation = jointState.Pos + rel->ChildPos;
     }
-
 
     const float JOINT_HALF_ANGLE = 0.5f;
 
@@ -723,15 +700,9 @@ namespace
         outQuat->z = (float)((double)k * z);
     }
 
-    void SubVec3(Vector* dest, const Vector* a, const Vector* b)
-    {
-        *dest = *a - *b;
-    }
-
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
     {
-        Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
-        SubVec3(&dest->translation, &rel->ParentPos, &rotated);
+        dest->translation = rel->ParentPos - RotateVector(dest->rotation, rel->ChildPos);
     }
 
     // The joint rotation is applied after the rest orientation.
@@ -760,7 +731,7 @@ namespace
     // The part keeps its rest orientation.
     void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        CopyRelative3X3(dest, rel);
+        dest->rotation = rel->Orient;
         Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
@@ -787,7 +758,7 @@ namespace
     {
         Matrix const rot = QuaternionToMatrix(jointState.Quat);
         dest->rotation = MultiplyMatrices(rot, rel->Orient);
-        AddVec3(&dest->translation, jointState.Pos, rel->ChildPos);
+        dest->translation = jointState.Pos + rel->ChildPos;
     }
 } // namespace
 
@@ -797,28 +768,33 @@ bool EngineInstance::ApplyJointToLocal()
     if (!WorldDirty)
         return false;
     WorldDirty = false;
-    const unsigned long type = Relative.Type;
-    if (type == JOINT_TYPE_NONE)
-        return false;
-
     Transform* dest = &LocalTransform;
     const EngineJointBlock* rel = &Relative;
     const PosQuatSample& state = JointState;
-    if (type == JOINT_TYPE_FIX)
+    switch (rel->Type)
+    {
+    case JOINT_TYPE_FIX:
         ApplyFixJoint(dest, rel);
-    else if (type == JOINT_TYPE_PRIS)
+        return true;
+    case JOINT_TYPE_PRIS:
         ApplyPrisJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_REV)
+        return true;
+    case JOINT_TYPE_REV:
         ApplyRevJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_CYL)
+        return true;
+    case JOINT_TYPE_CYL:
         ApplyCylJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_SPHERE)
+        return true;
+    case JOINT_TYPE_SPHERE:
         ApplySphereJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_TRANS)
+        return true;
+    case JOINT_TYPE_TRANS:
         ApplyTransJoint(dest, rel, state);
-    else if (type == JOINT_TYPE_LOOSE)
+        return true;
+    case JOINT_TYPE_LOOSE:
         ApplyLooseJoint(dest, rel, state);
-    else
+        return true;
+    default:
         return false;
-    return true;
+    }
 }

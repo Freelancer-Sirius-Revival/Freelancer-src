@@ -193,8 +193,6 @@ struct IEngine : IDAComponent
                                                      ArchetypeIndex childHandle) const = 0;
 };
 
-#ifndef FREELANCER_IENGINECOMPONENT
-#define FREELANCER_IENGINECOMPONENT
 // A component of the engine. It is told of every archetype and instance.
 struct IEngineComponent : IDAComponent
 {
@@ -211,7 +209,6 @@ struct IEngineComponent : IDAComponent
     virtual int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
     virtual int DACOM_API Notify(float deltaSeconds) = 0;
 };
-#endif
 
 // A float in an argument that is declared as a pointer.
 inline void* AsOpaqueDword(float value)
@@ -317,8 +314,6 @@ struct IAnimation2 : IDAComponent
     // The instance that CreatePlayback got, or INVALID_INSTANCE_INDEX for an unknown playback.
     virtual InstanceIndex DACOM_API GetPlaybackRoot(unsigned long playbackID) = 0;
 };
-
-using CIAnimation = IAnimation2;
 
 static const unsigned long TYPED_TYPE_SCALAR = 1;
 static const unsigned long TYPED_TYPE_VECTOR = 2;

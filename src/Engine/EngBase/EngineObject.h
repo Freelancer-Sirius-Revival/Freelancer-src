@@ -131,7 +131,6 @@ struct EngineInstance
 
 private:
     bool ApplyJointToLocal();
-    void InitInstanceMatrix();
 
 public:
 
@@ -142,7 +141,7 @@ public:
     void SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly);
     void UnlinkChild(EngineInstance* node);
     EngineInstance* Root();
-    bool ComposeWorld();
+    void ComposeWorld();
     void ComputeInstanceExtent(bool recursive, float* outExtent, Vector* outVec);
     // The subtree's bounding sphere in world space.
     void WorldSphere(float* radius, Vector& world);
@@ -190,11 +189,6 @@ inline bool IsValidInstance(EngineInstance const* instance)
 inline bool IsValidArchetype(ArchetypeHandle const* handle)
 {
     return handle != INVALID_ARCHETYPE && handle != nullptr;
-}
-
-inline void InitIdentity3X4(Transform* dest)
-{
-    *dest = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
 }
 
 // Engine component lists, archetype map and root-instance cache.

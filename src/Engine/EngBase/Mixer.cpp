@@ -24,12 +24,6 @@ constexpr int MIXER_EASE_LAST = MIXER_EASE_COUNT - 1;
 float s_MixerEaseTable[MIXER_EASE_COUNT];
 bool s_MixerEaseReady = false;
 
-long MixerFtol(double value)
-{
-    return (long)((long long)value);
-}
-
-
 // Built at the first call. The index must be below MIXER_EASE_COUNT.
 // Retail: 0x0661d050
 float MixerEase(long index)
@@ -37,12 +31,8 @@ float MixerEase(long index)
     if (s_MixerEaseReady)
         return s_MixerEaseTable[index];
 
-    long step = 0;
-    while (step < MIXER_EASE_COUNT)
-    {
+    for (int step = 0; step < MIXER_EASE_COUNT; ++step)
         s_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
-        step += 1;
-    }
     s_MixerEaseReady = true;
     return s_MixerEaseTable[index];
 }
@@ -188,7 +178,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     long weightIndex = MIXER_EASE_LAST;
     if (Duration > 0.0f)
     {
-        weightIndex = MixerFtol(std::floor((double)InvDuration * (double)Time * (double)MIXER_EASE_LAST));
+        weightIndex = (long)(std::floor((double)InvDuration * (double)Time * (double)MIXER_EASE_LAST));
     }
     const float weight = MixerEase(weightIndex);
 
@@ -268,14 +258,12 @@ void CMixerBlend::BlendOverlays(float* out, const CMixerOverlay* leftOverlay,
     case MIX_KIND_VEC3:
     {
         float lerped[3];
-        unsigned long index = 0;
-        while (index < 3)
+        for (int index = 0; index < 3; ++index)
         {
             lerped[index] = (float)(
                 ((double)(rightOverlay->GetValues()[index]) - leftOverlay->GetValues()[index]) *
                     w +
                 leftOverlay->GetValues()[index]);
-            index += 1;
         }
         out[0] = lerped[0];
         out[1] = lerped[1];
@@ -412,27 +400,19 @@ void MixerList::Remove(CMixerNode* node)
 // Retail: 0x066172c0
 void MixerList::FreeList()
 {
-    CMixerNode* node = Head;
-    while (Count != 0)
-    {
-        CMixerNode* next = node->Next;
-        Remove(node);
-        node = next;
-    }
+    while (Head != nullptr)
+        Remove(Head);
 }
 
-// Removes the blend, what it faded from and, with outerFlag, what it faded to. An earlier blend is
-// dissolved in the same way.
+// Removes the blend, what it faded from and what it faded to. An earlier blend is dissolved in the
+// same way.
 // Retail: 0x066156f0
-void MixerList::UnlinkParentBlend(CMixerNode* node, bool outerFlag)
+void MixerList::UnlinkParentBlend(CMixerNode* node)
 {
     CMixerNode* inner = node->Prev;
     DropOutgoing(inner->Prev);
-    if (outerFlag)
-    {
-        MixerMarkDropped(inner);
-        Remove(inner);
-    }
+    MixerMarkDropped(inner);
+    Remove(inner);
     Remove(node);
 }
 
@@ -450,7 +430,7 @@ void MixerList::DropOutgoing(CMixerNode* outer)
 {
     if (outer->Type == CMixerNode::BLEND_NODE)
     {
-        UnlinkParentBlend(outer, true);
+        UnlinkParentBlend(outer);
         return;
     }
     MixerMarkDropped(outer);
@@ -474,16 +454,10 @@ MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
 
 void CAnimationObject::MixerDestroyAll()
 {
-    MixerKeyMap::iterator outer = m_Mixers.begin();
-    while (outer != m_Mixers.end())
+    for (MixerKeyMap::value_type& mixer : m_Mixers)
     {
-        MixerDescMap::iterator entry = outer->second.begin();
-        while (entry != outer->second.end())
-        {
-            entry->second.FreeList();
-            ++entry;
-        }
-        ++outer;
+        for (MixerDescMap::value_type& entry : mixer.second)
+            entry.second.FreeList();
     }
 }
 
@@ -756,12 +730,8 @@ void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
 unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 {
     // Mixer leaves mark the channels they advance; the loop over the other channels skips those.
-    TypedChannelSet::iterator channel = m_Channels.begin();
-    while (channel != m_Channels.end())
-    {
-        (*channel)->PlayFlags &= ~CHANNEL_STATE_TICKED;
-        ++channel;
-    }
+    for (CTypedChannel* typed : m_Channels)
+        typed->PlayFlags &= ~CHANNEL_STATE_TICKED;
 
     // Removes empty lists, then roots without lists.
     MixerKeyMap::iterator outer = m_Mixers.begin();
@@ -775,19 +745,15 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     }
 
     // A channel outside the mixer that reaches its end stops and leaves its mixer.
-    channel = m_Channels.begin();
-    while (channel != m_Channels.end())
+    for (CTypedChannel* typed : m_Channels)
     {
-        CTypedChannel* typed = *channel;
-        if ((typed->PlayState & PLAY_STATE_PLAYING) != 0 && (typed->PlayFlags & CHANNEL_STATE_TICKED) == 0)
+        if ((typed->PlayState & PLAY_STATE_PLAYING) == 0 || (typed->PlayFlags & CHANNEL_STATE_TICKED) != 0)
+            continue;
+        if (typed->Tick(dt) == 1)
         {
-            if (typed->Tick(dt) == 1)
-            {
-                typed->StopPlaying();
-                MixerUnbindTyped(typed);
-            }
+            typed->StopPlaying();
+            MixerUnbindTyped(typed);
         }
-        ++channel;
     }
     return 0;
 }
@@ -796,13 +762,10 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 // Retail: 0x06612a70
 void AnimPlayback::SetPosition(const Vector* pos, MixerDescMap* inner)
 {
-    unsigned long index = 0;
-    while (index < this->Typed.size())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = this->Typed[index];
         typed->SetPosition(pos);
         ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetPosition(pos); });
-        index += 1;
     }
 }
 
@@ -810,25 +773,19 @@ void AnimPlayback::SetPosition(const Vector* pos, MixerDescMap* inner)
 void AnimPlayback::SetOrientation(const Matrix* mat, MixerDescMap* inner)
 {
     Quaternion const quat = MatrixToQuaternion(*mat);
-    unsigned long index = 0;
-    while (index < this->Typed.size())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = this->Typed[index];
         typed->SetOrientation(mat);
         ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetOrientation(quat); });
-        index += 1;
     }
 }
 
 // Retail: 0x06612c60
 void AnimPlayback::AddPosition(const Vector* delta, MixerDescMap* inner)
 {
-    unsigned long index = 0;
-    while (index < this->Typed.size())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = this->Typed[index];
         typed->AddPosition(delta);
         ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->AddPosition(delta); });
-        index += 1;
     }
 }

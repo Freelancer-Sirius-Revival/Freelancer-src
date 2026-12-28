@@ -106,7 +106,7 @@ struct MixerList
     // Unlinks and deletes the node.
     void Remove(CMixerNode* node);
     void FreeList();
-    void UnlinkParentBlend(CMixerNode* node, bool outer);
+    void UnlinkParentBlend(CMixerNode* node);
     // The leaf that plays typed, or null.
     CMixerLeaf* FindLeaf(const CTypedChannel* typed) const;
     // Removes what a finished blend faded from. A leaf there is marked CHANNEL_STATE_AT_END and

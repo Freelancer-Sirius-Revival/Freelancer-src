@@ -80,9 +80,8 @@ namespace
 
 // A zero CRC requests a generated name whose CRC is still available.
 // Retail: 0x066200c0
-ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey const* nameKey)
+ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey const* name)
 {
-    NameKey const* name = nameKey;
     NameKey local;
     char anonymous[0x100];
     if (name->CRC != 0)
@@ -479,12 +478,11 @@ void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle const* newHandle, A
 // Only an archetype without children can be duplicated, and the new name must be unused.
 // Retail: 0x066212c0
 ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archetypeIndex,
-                                                           NameKey const* nameKey)
+                                                           NameKey const* name)
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return INVALID_ARCHETYPE_INDEX;
     ArchetypeHandle const* archIn = ArchetypeFromIndex(archetypeIndex);
-    NameKey const* name = nameKey;
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -540,9 +538,8 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
 
 // Returns the archetype with a new reference.
 // Retail: 0x06621530
-ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey const* nameKey)
+ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey const* name)
 {
-    NameKey const* name = nameKey;
     ArchetypeHandle const* handle = LookupArchetype(name);
     if (handle != INVALID_ARCHETYPE)
         AddRefHandle(ToIndex(handle));

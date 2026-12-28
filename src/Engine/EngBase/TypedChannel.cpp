@@ -99,18 +99,8 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     else
     {
         Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
-        Matrix transposed;
-        transposed.e[0][0] = quatMatrix.e[0][0];
-        transposed.e[0][1] = quatMatrix.e[1][0];
-        transposed.e[0][2] = quatMatrix.e[2][0];
-        transposed.e[1][0] = quatMatrix.e[0][1];
-        transposed.e[1][1] = quatMatrix.e[1][1];
-        transposed.e[1][2] = quatMatrix.e[2][1];
-        transposed.e[2][0] = quatMatrix.e[0][2];
-        transposed.e[2][1] = quatMatrix.e[1][2];
-        transposed.e[2][2] = quatMatrix.e[2][2];
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation(instance);
-        m_Orientation = MultiplyMatrices(*orient, transposed);
+        m_Orientation = MultiplyMatrices(*orient, Transpose(quatMatrix));
         xformed = RotateVector(m_Orientation, pos);
         const Vector* position = g_AnimEngine->GetInstancePosition(instance);
         m_Delta = *position - xformed;
@@ -576,8 +566,8 @@ unsigned long CTypedChannel::Tick(float dt)
         unsigned long wraps = 0;
         if (duration != 0.0f)
         {
-            const long low = (long)((long long)(remaining / duration));
-            wraps = (unsigned long)((low ^ (low >> 31)) - (low >> 31));
+            const long passes = (long)((long long)(remaining / duration));
+            wraps = (unsigned long)std::labs(passes);
         }
         const float frac = (float)(std::fabs(remaining) -
                                               (double)wraps * duration);
