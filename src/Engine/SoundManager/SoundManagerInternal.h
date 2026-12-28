@@ -336,3 +336,6 @@ struct IFileSystem;
 // WavLib.cpp: map the file through the file system, walk RIFF/WAVE and hand the decoded sound
 // to the sink. Returns the sink's result, 0 on any failure.
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink);
+
+// The format of the probe buffers: 22050 Hz, 16-bit stereo PCM.
+void FillProbeFormat(WAVEFORMATEX* format);
