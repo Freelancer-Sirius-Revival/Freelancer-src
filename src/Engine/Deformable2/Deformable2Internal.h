@@ -494,7 +494,9 @@ private:
     void ReadStart(IkDlsFrame* frame);
     void FillRestPull(const IkDlsFrame* frame, float* pull);
     void StepJoints(IkDlsFrame* frame, const float* delta);
-    bool SolveRound(IkDlsFrame* frame);
+    void FillError(IkDlsFrame* frame);
+    void AddRestPull(IkDlsFrame* frame);
+    void SolveStep(IkDlsFrame* frame);
     void WriteQuats(const IkDlsFrame* frame);
 };
 

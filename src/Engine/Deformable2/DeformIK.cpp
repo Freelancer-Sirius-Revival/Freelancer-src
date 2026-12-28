@@ -29,9 +29,6 @@ namespace
     constexpr double SVD_MIN_SINGULAR_VALUE = 1.0e-6;
     constexpr double IK_ORIENTATION_TOLERANCE = 0.01;
     constexpr double IK_POSITION_TOLERANCE = 0.001;
-    constexpr double IK_RESIDUAL_SQUARED_TOLERANCE = 0.01;
-    constexpr double IK_MIN_ERROR_REDUCTION = 1.0e-5;
-    constexpr double IK_PROGRESS_TOLERANCE = 0.01;
     constexpr double IK_REST_PULL_GAIN_FACTOR = 0.25;
 } // namespace
 
@@ -106,7 +103,7 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
     }
 }
 
-// The data of one solve. TargetPos is only set with Pos and TargetMat only with Ori.
+// The data of one solve. TargetPos is only set with Pos and TargetQ only with Ori.
 struct IkDlsFrame
 {
     bool Pos;               // position target
@@ -116,26 +113,20 @@ struct IkDlsFrame
     int Dof;
     int JointIters;
     int EndIndex;
-    float Alpha;
-    float Accum;
     Vector TargetPos;
-    Matrix TargetMat;
     Quaternion TargetQ;
     Vector JointStep;
     // The first element is the joint above the chain.
     Matrix CurRot[IK_MAX_JOINTS + 1];
     Vector CurPos[IK_MAX_JOINTS + 1];
-    Vector NewPos[IK_MAX_JOINTS + 1];
     Matrix NewRot[IK_MAX_JOINTS + 1];
     SvdMatrix J;
     SvdMatrix JtJ;
     SvdMatrix Jt;
     SvdMatrix Pinv;
     IkVec Error;
-    IkVec Achieved;
     IkVec JtE;
     IkVec Delta;
-    IkVec Pull;
 };
 
 // Helpers local to this file.
@@ -144,8 +135,6 @@ namespace
     void IkDlsSetup(IkDlsFrame* frame)
     {
         frame->J.SetSize(frame->TaskDim, frame->Dof);
-        frame->Alpha = 1.0f;
-        frame->Accum = 0.0f;
         // Locked joints in front of the first other one must not move.
         frame->JointStep = {0.0f, 0.0f, 0.0f};
     }
@@ -1119,7 +1108,6 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
 void CIkEvent::ReadStart(IkDlsFrame* frame)
 {
     const Vector* startPos = g_Services.Engine->GetInstancePosition(m_StartJoint);
-    frame->NewPos[0] = *startPos;
     frame->CurPos[0] = *startPos;
     frame->NewRot[0] = *g_Services.Engine->GetInstanceOrientation(m_StartJoint);
     frame->CurRot[0] = frame->NewRot[0];
@@ -1229,7 +1217,6 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
     int joint = 0;
     while (joint < jointIters)
     {
-        const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(m_Joints[joint].Instance);
         if (!m_Joints[joint].Locked)
         {
             *jointStep = {cursor[-2], cursor[-1], cursor[0]};
@@ -1243,134 +1230,54 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
         IkQuatExp(&stepQ, &axis);
         Matrix const stepM = QuaternionToMatrix(stepQ);
         frame->NewRot[joint + 1] = MultiplyMatrices(stepM, frame->CurRot[joint + 1]);
-        Vector const arm = RotateVector(frame->NewRot[joint], bone->ParentPos);
-        frame->NewPos[joint + 1].x = (float)((double)arm.x + (double)frame->NewPos[joint].x);
-        frame->NewPos[joint + 1].y = (float)((double)arm.y + (double)frame->NewPos[joint].y);
-        frame->NewPos[joint + 1].z = (float)((double)arm.z + (double)frame->NewPos[joint].z);
         joint += 1;
-    }
-
-    // The end of the chain is needed also when the last joint does not turn.
-    if (jointIters < (int)m_Joints.size())
-    {
-        const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(m_Joints[jointIters].Instance);
-        Vector const arm = RotateVector(frame->NewRot[jointIters], bone->ParentPos);
-        frame->NewPos[jointIters + 1].x = (float)((double)arm.x + (double)frame->NewPos[jointIters].x);
-        frame->NewPos[jointIters + 1].y = (float)((double)arm.y + (double)frame->NewPos[jointIters].y);
-        frame->NewPos[jointIters + 1].z = (float)((double)arm.z + (double)frame->NewPos[jointIters].z);
     }
 }
 
-// Helpers local to this file.
-namespace
+// The vector and the rotation from the end of the chain to the target.
+void CIkEvent::FillError(IkDlsFrame* frame)
 {
-    double IkDlsResidual(const IkVec* error, const IkVec* achieved, int taskDim)
+    if (frame->Pos)
     {
-        double sum = 0.0;
-        int index = 0;
-        while (index < taskDim)
-        {
-            const double diff = (double)error->Cell[index] -
-                                (double)achieved->Cell[index];
-            sum = sum + diff * diff;
-            index += 1;
-        }
-        return sum;
+        const Vector* const end = &frame->CurPos[frame->EndIndex];
+        frame->Error.Cell[0] = (float)((double)frame->TargetPos.x - (double)end->x);
+        frame->Error.Cell[1] = (float)((double)frame->TargetPos.y - (double)end->y);
+        frame->Error.Cell[2] = (float)((double)frame->TargetPos.z - (double)end->z);
     }
-} // namespace
+    if (frame->Ori)
+    {
+        Quaternion curQ = MatrixToQuaternion(frame->CurRot[frame->EndIndex]);
+        Vector log3;
+        IkQuatLog(&log3, &curQ, &frame->TargetQ);
+        frame->Error.Cell[frame->PosDim] = log3.x;
+        frame->Error.Cell[frame->PosDim + 1] = log3.y;
+        frame->Error.Cell[frame->PosDim + 2] = log3.z;
+    }
+}
 
-// Computes a step. True when the target is not reached and another step makes sense.
-bool CIkEvent::SolveRound(IkDlsFrame* frame)
+void CIkEvent::AddRestPull(IkDlsFrame* frame)
+{
+    float pull[SVD_MAX_DIM];
+    FillRestPull(frame, pull);
+    const float gain = (float)((double)m_Damping * IK_REST_PULL_GAIN_FACTOR);
+    for (int index = 0; index < frame->JtE.Count; ++index)
+        frame->JtE.Cell[index] = (float)((double)gain * (double)pull[index] + (double)frame->JtE.Cell[index]);
+}
+
+// Turns the joints by one damped step towards the target.
+void CIkEvent::SolveStep(IkDlsFrame* frame)
 {
     frame->J.Transpose(&frame->Jt);
     frame->Jt.MulAB(&frame->J, &frame->JtJ);
     frame->JtJ.Damp(m_Damping);
     frame->JtJ.PseudoInverse(&frame->Pinv);
 
-    const bool pull = (m_AimFlags & IK_AIM_NO_CLAMP) == 0;
-    if (pull)
-        FillRestPull(frame, frame->Pull.Cell);
-
-    float step = 2.0f;
-    float prevErr = FLT_MAX;
-    float errDelta;
-    for (;;)
-    {
-        step = (float)((double)step * 0.5);
-        const Vector* const end = &frame->CurPos[frame->EndIndex];
-        Vector diff;
-        diff.x = (float)((double)frame->TargetPos.x - (double)end->x);
-        diff.y = (float)((double)frame->TargetPos.y - (double)end->y);
-        diff.z = (float)((double)frame->TargetPos.z - (double)end->z);
-        if (frame->Pos)
-        {
-            frame->Error.Cell[0] = diff.x;
-            frame->Error.Cell[1] = diff.y;
-            frame->Error.Cell[2] = diff.z;
-        }
-        if (frame->Ori)
-        {
-            Quaternion curQ = MatrixToQuaternion(frame->CurRot[frame->EndIndex]);
-            Vector log3;
-            IkQuatLog(&log3, &curQ, &frame->TargetQ);
-            frame->Error.Cell[frame->PosDim] = log3.x;
-            frame->Error.Cell[frame->PosDim + 1] = log3.y;
-            frame->Error.Cell[frame->PosDim + 2] = log3.z;
-        }
-
-        frame->Jt.MulVec(&frame->Error, &frame->JtE);
-        if (pull)
-        {
-            const float gain = (float)((double)m_Damping * IK_REST_PULL_GAIN_FACTOR);
-            int index = 0;
-            while (index < frame->JtE.Count)
-            {
-                frame->JtE.Cell[index] = (float)(
-                    (double)gain * (double)(frame->Pull.Cell[index]) +
-                    (double)(frame->JtE.Cell[index]));
-                index += 1;
-            }
-        }
-        frame->Pinv.MulVec(&frame->JtE, &frame->Delta);
-
-        const Vector oldEnd = *end;
-        StepJoints(frame, frame->Delta.Cell);
-        if (frame->Pos)
-        {
-            const Vector* const newEnd = &frame->NewPos[frame->EndIndex];
-            frame->Achieved.Cell[0] = (float)((double)newEnd->x - (double)oldEnd.x);
-            frame->Achieved.Cell[1] = (float)((double)newEnd->y - (double)oldEnd.y);
-            frame->Achieved.Cell[2] = (float)((double)newEnd->z - (double)oldEnd.z);
-        }
-        if (frame->Ori)
-        {
-            Quaternion newQ = MatrixToQuaternion(frame->NewRot[frame->EndIndex]);
-            Vector log3;
-            IkQuatLog(&log3, &newQ, &frame->TargetQ);
-            frame->Achieved.Cell[frame->PosDim] = log3.x;
-            frame->Achieved.Cell[frame->PosDim + 1] = log3.y;
-            frame->Achieved.Cell[frame->PosDim + 2] = log3.z;
-        }
-
-        const double sum = IkDlsResidual(&frame->Error, &frame->Achieved, frame->TaskDim);
-        errDelta = (float)(sum - (double)prevErr);
-        prevErr = (float)sum;
-        // Also true for NaN, which would never end the loop.
-        if (!(sum > IK_RESIDUAL_SQUARED_TOLERANCE))
-            break;
-        if ((double)errDelta >= -IK_MIN_ERROR_REDUCTION)
-            break;
-    }
-
-    frame->Accum = (float)((double)step * (double)frame->Alpha +
-                                      (double)frame->Accum);
-    const double remain = 1.0 - (double)frame->Accum;
-    const float remainF = (float)remain;
-    if (remain < (double)frame->Alpha)
-        frame->Alpha = remainF;
-    if (std::fabs((double)frame->Accum - 1.0) <= IK_PROGRESS_TOLERANCE)
-        return false;
-    return errDelta < 0.0f;
+    FillError(frame);
+    frame->Jt.MulVec(&frame->Error, &frame->JtE);
+    if ((m_AimFlags & IK_AIM_NO_CLAMP) == 0)
+        AddRestPull(frame);
+    frame->Pinv.MulVec(&frame->JtE, &frame->Delta);
+    StepJoints(frame, frame->Delta.Cell);
 }
 
 // Helpers local to this file.
@@ -1450,21 +1357,12 @@ void CIkEvent::SolveChain()
     if (frame.Pos)
         frame.TargetPos = *m_TargetPosition;
     if (frame.Ori)
-        frame.TargetMat = *m_TargetOrientation;
-    const bool positionOffTarget = frame.Pos && IkDlsPositionOff(&frame);
-    frame.TargetQ = MatrixToQuaternion(frame.TargetMat);
-    if (!positionOffTarget)
-    {
-        if (!frame.Ori)
-            return;
-        if (!IkDlsOriOff(&frame))
-            return;
-    }
+        frame.TargetQ = MatrixToQuaternion(*m_TargetOrientation);
+    if (!(frame.Pos && IkDlsPositionOff(&frame)) && !(frame.Ori && IkDlsOriOff(&frame)))
+        return;
 
     IkDlsSetup(&frame);
-    do
-    {
-        FillJacobian(&frame);
-    } while (SolveRound(&frame));
+    FillJacobian(&frame);
+    SolveStep(&frame);
     WriteQuats(&frame);
 }
