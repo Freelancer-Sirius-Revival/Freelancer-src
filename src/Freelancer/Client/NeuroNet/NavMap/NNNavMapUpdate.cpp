@@ -65,21 +65,21 @@ namespace
     float const NAV_MAP_FULL_TURN = 360.0f;
 
     // The cursor picks a marker within its size times this.
-    float const NAV_MAP_PICK_MARGIN = 1.0499999523162842f;
+    float const NAV_MAP_PICK_MARGIN = 1.05f;
     // Stars have a larger radius for the cursor.
     float const NAV_MAP_SYSTEM_PICK_SCALE = 1.5f;
-    float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f;
-    float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f;
+    float const NAV_MAP_RAY_OFFSET_X = 0.0025f;
+    float const NAV_MAP_RAY_OFFSET_Y = 0.001f;
     // The offset of the map in the window, added to its corners before they are projected.
     float const NAV_MAP_SCREEN_RECT_OFFSET_X = 0.005f;
     float const NAV_MAP_SCREEN_RECT_OFFSET_Y = 0.048f;
     // The object tools close when the cursor is farther away than this (squared).
-    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
+    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.005f;
     // How far a tool tip appears below the cursor.
-    float const NAV_MAP_HOVER_DROP = 0.029999999329447746f;
-    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2000000476837158f;
+    float const NAV_MAP_HOVER_DROP = 0.03f;
+    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2f;
     float const NAV_MAP_MESH_SCALE = 60.0f;
-    float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
+    float const NAV_MAP_ITEM_DEPTH = -0.54999995f;
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
     // The colour channels that NavMapStarTint names stay full, the others take level.

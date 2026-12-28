@@ -11,7 +11,6 @@
 #include "Common/FmtStr.h"
 
 #include <list>
-#include <stddef.h>
 
 class CNNTextControl;
 class CRichTextWin;

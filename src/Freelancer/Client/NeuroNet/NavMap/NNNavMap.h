@@ -20,7 +20,6 @@
 #include "Common/FixedString.h"
 
 #include <list>
-#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <vector>

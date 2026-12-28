@@ -9,7 +9,6 @@
 #include "Interface/WinControl.h"
 
 #include <memory>
-#include <stddef.h>
 #include <stdint.h>
 
 class CShip;

@@ -34,8 +34,8 @@ namespace
     float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
     // The offset of the grid from the pan.
-    float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
-    float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
+    float const NAV_MAP_GRID_OFFSET_X = 0.027f;
+    float const NAV_MAP_GRID_OFFSET_Y = 0.0115f;
 
     // Where the two side panels are while closed, as in NNNavMap.cpp.
     float const NAV_MAP_INFO_PANEL_X = -0.434f;
@@ -353,15 +353,15 @@ void CNNNavMap::SlideSidePanels(bool open)
          -0.659f, -0.209f},
         {m_InfoText, NAV_MAP_INFO_PANEL_X + 0.93f, 0.897f, -0.06f},
         {m_InfoTitle, NAV_MAP_INFO_PANEL_X + 0.36f,
-         0.3270000219345093f, 0.256f},
+         0.32700002f, 0.256f},
         {m_AbortMissionButton, NAV_MAP_INFO_PANEL_X + 0.53f,
-         0.49699997901916504f, -0.23f},
+         0.49699998f, -0.23f},
         {m_AbortMissionText, NAV_MAP_INFO_PANEL_X + 0.397f,
-         0.36400002241134644f, -0.206f},
+         0.36400002f, -0.206f},
         {m_AbortYesButton, NAV_MAP_INFO_PANEL_X + 0.447f, 0.414f,
          -0.23f},
         {m_AbortYesText, NAV_MAP_INFO_PANEL_X + 0.381f,
-         0.34800001978874207f, -0.206f},
+         0.34800002f, -0.206f},
         {m_AbortNoButton, NAV_MAP_INFO_PANEL_X + 0.617f, 0.584f,
          -0.23f},
         {m_AbortNoText, NAV_MAP_INFO_PANEL_X + 0.55f, 0.517f,
@@ -375,11 +375,11 @@ void CNNNavMap::SlideSidePanels(bool open)
         {m_ObjectiveScroll, NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, 0.3261f,
          -0.058f},
         {m_ObjectiveText[0], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
-         -0.656f, 0.2510000169277191f},
+         -0.656f, 0.25100002f},
         {m_ObjectiveText[1], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
          -0.656f, 0.116f},
         {m_ObjectiveText[2], NAV_MAP_OBJECTIVE_PANEL_X - 0.686f,
-         -0.656f, -0.01900000125169754f},
+         -0.656f, -0.019000001f},
     };
 
     for (int index = 0; index < (int)_countof(slides); ++index)

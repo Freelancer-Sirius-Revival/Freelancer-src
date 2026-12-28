@@ -9,7 +9,6 @@
 #include "Interface/WinControl.h"
 #include "NeuroNet/ListRow.h"
 
-#include <stddef.h>
 #include <stdint.h>
 #include <vector>
 

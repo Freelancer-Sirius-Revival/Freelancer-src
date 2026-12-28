@@ -70,13 +70,13 @@ namespace
     // The system view leaves out smaller items (Size * m_SystemScale).
     float const NAV_MAP_MIN_DRAW_SIZE = 550.0f;
     // The zoomed view leaves out items farther from the pan than this (squared).
-    float const NAV_MAP_ZOOM_DRAW_DIST2 = 0.30000001192092896f;
+    float const NAV_MAP_ZOOM_DRAW_DIST2 = 0.3f;
     // Half the distance between the digits of a number with two digits.
-    float const NAV_MAP_DIGIT_HALF_GAP = 0.00800000037997961f;
+    float const NAV_MAP_DIGIT_HALF_GAP = 0.008f;
     // The scale of a waypoint marker without a number.
-    float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4000000059604645f;
+    float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4f;
     // The depth of the background of the info card, legend and base list.
-    float const NAV_MAP_FLAT_DEPTH = -0.7099999785423279f;
+    float const NAV_MAP_FLAT_DEPTH = -0.71f;
     // A jump link at its centre line and at its edges ([NavMap] jump_link_colour,
     // jump_link_edge_colour).
     ColorRGBA8 s_JumpLinkColour = {0x00, 0x40, 0x80, 0xff};
@@ -99,25 +99,25 @@ namespace
 
     // Half the width of the links and routes. Jump links off the route use
     // NavMapSettings::JumpLinkWidth.
-    float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;
-    float const NAV_MAP_ROUTE_WIDTH = 0.003500000108033419f;
+    float const NAV_MAP_LINK_WIDTH = 0.005f;
+    float const NAV_MAP_ROUTE_WIDTH = 0.0035f;
     float const NAV_MAP_GROUP_MARKER_FACTOR = 60.0f;
     // The two factors turn the height of the font into the height of a label.
-    float const NAV_MAP_LABEL_HEIGHT_SCALE = 33.333335876464844f;
-    float const NAV_MAP_LABEL_HEIGHT_FACTOR = 0.017999999225139618f;
+    float const NAV_MAP_LABEL_HEIGHT_SCALE = 33.333336f;
+    float const NAV_MAP_LABEL_HEIGHT_FACTOR = 0.018f;
     // Half the size of the part of the window that takes labels.
-    float const NAV_MAP_LABEL_FRAME_X = 0.20000000298023224f;
-    float const NAV_MAP_LABEL_FRAME_Y = 0.18000000715255737f;
-    float const NAV_MAP_LABEL_LIFT = 0.05000000074505806f;
-    float const NAV_MAP_LABEL_BACK = 0.10000000149011612f;
-    float const NAV_MAP_LABEL_BOX_H = 0.029999999329447746f;
+    float const NAV_MAP_LABEL_FRAME_X = 0.2f;
+    float const NAV_MAP_LABEL_FRAME_Y = 0.18f;
+    float const NAV_MAP_LABEL_LIFT = 0.05f;
+    float const NAV_MAP_LABEL_BACK = 0.1f;
+    float const NAV_MAP_LABEL_BOX_H = 0.03f;
     // LabelRectFits moves a label towards the centre and widens it by these factors.
     double const NAV_MAP_LABEL_RECT_X = 0.9;
     double const NAV_MAP_LABEL_RECT_W = 1.2;
     // The space that a placed label keeps free, as a multiple of its size.
-    float const NAV_MAP_LABEL_RESERVE = 1.399999976158142f;
-    float const NAV_MAP_LABEL_MAX_RIGHT = 0.20999999344348907f;
-    float const NAV_MAP_LABEL_MIN_LEFT = -0.20999999344348907f;
+    float const NAV_MAP_LABEL_RESERVE = 1.4f;
+    float const NAV_MAP_LABEL_MAX_RIGHT = 0.21f;
+    float const NAV_MAP_LABEL_MIN_LEFT = -0.21f;
 
     void BandColor(ColorRGBA8 const& colour)
     {

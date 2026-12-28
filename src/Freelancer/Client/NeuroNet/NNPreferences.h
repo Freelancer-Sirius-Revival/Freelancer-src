@@ -9,7 +9,6 @@
 #include "Interface/KeyMap.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
 #include <vector>
 
 class CNNButtonControl;

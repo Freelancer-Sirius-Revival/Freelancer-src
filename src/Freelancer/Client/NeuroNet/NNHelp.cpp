@@ -455,7 +455,7 @@ namespace
         if (group == 0)
             return 0;
         wchar_t groupName[0x80];
-        IDsIntoOrEmpty(group, groupName, (int)(sizeof(groupName) / sizeof(groupName[0])));
+        IDsIntoOrEmpty(group, groupName, (int)_countof(groupName));
         text += GetIDsText(IDS_FACTION) + groupName + LINE_BREAK;
 
         int const vibe = (int)ship->GetVibe();
@@ -691,7 +691,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
 
     if ((visit & VISIT_SHOWN) == 0)
     {
-        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)(sizeof(name) / sizeof(name[0])));
+        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)_countof(name));
         CharUpperW(name);
         m_Title->SetText(name);
         AppendText(card, GetIDsText(IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE));
@@ -699,7 +699,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
     else
     {
         IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name,
-                       (int)(sizeof(name) / sizeof(name[0])));
+                       (int)_countof(name));
         CharUpperW(name);
         m_Title->SetText(name);
 

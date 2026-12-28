@@ -9,8 +9,6 @@
 #include "Interface/WinControl.h"
 #include "Common/FmtStr.h"
 
-#include <stddef.h>
-
 struct FmtStr;
 class CRichTextWin;
 

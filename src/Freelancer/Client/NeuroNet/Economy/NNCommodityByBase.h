@@ -9,7 +9,6 @@
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
 #include <string>
 #include <vector>
 

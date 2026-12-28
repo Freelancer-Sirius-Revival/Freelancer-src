@@ -10,7 +10,6 @@
 #include "Common/EquipDesc.h"
 
 #include <memory>
-#include <stddef.h>
 #include <string>
 #include <vector>
 
