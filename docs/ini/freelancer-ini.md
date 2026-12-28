@@ -33,10 +33,10 @@ Sections not listed here (for example the commented-out `[;Display]` block of th
 
 | Key | Read by | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `data path` | client, FLServer | path (directory) | client `..\Data`; FLServer none | Root folder of the game data, up to 259 characters on the client. A relative path starts at the working directory of the process. Without the key FLServer sets up no data file system. |
-| `local_server` | client | string (up to 31 characters) | `Server.dll` | DLL that implements the in-process (single-player) server; the file in `bin\` uses `rpclocal.dll`. A wrong name fails when the module is loaded. Multiplayer always loads `remoteserver.dll`. |
-| `initial_world` | server | path (relative to Data path, up to 259 characters) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). **The first occurrence wins.** Used at server startup in multiplayer and when the server creates the restart file. |
-| `AppGUID` | client, FLServer | `{GUID}` | client none; FLServer all zero | Application GUID of a DirectPlay connection, parsed with `ParseGUID`. FLServer names it in its connection to the list server, so it must match the GUID of the session that the list server hosts (stock `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). The client applies it, if present, to its game connection only and connects to the list server with the stock GUID. |
+| `data path` | client, FLServer | path (directory) | client `..\Data`; FLServer none | Root folder of game data, up to 259 characters on the client. A relative path starts at the working directory of the process. FLServer needs this key, because without it no data folder is opened. |
+| `local_server` | client | string (up to 31 characters) | `Server.dll` | DLL of the server that runs inside the client in single player. File in `bin\` uses `rpclocal.dll`. With a wrong name the DLL does not load. Multiplayer always uses `remoteserver.dll`. |
+| `initial_world` | server | path (relative to Data path, up to 259 characters) | empty | World description file (normally `InitialWorld.ini`, see [saves-and-initial-world.md](saves-and-initial-world.md)). It is used at server start in multiplayer and when the server creates the restart file. **Only the first line counts.** |
+| `AppGUID` | client, FLServer | `{GUID}` | client none; FLServer all zero | GUID that identifies the game in DirectPlay connections. FLServer sends it to the list server, so it must match the GUID of the list server session (stock `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Client uses it only for its game connection. To the list server the client always connects with the stock GUID. |
 
 ## `[Developer]`
 
@@ -46,14 +46,14 @@ Decomp-only section for tests and unused features. [Developer switches](../devel
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `movie_file` | path (repeated) | none | Intro movies, played in order at engine start when `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). Only the **first three** occurrences in the file count. The path is joined as `<data path>\<value>`. |
+| `movie_file` | path (repeated) | none | Intro movies, played in order at game start if `[Startup] play_movies` of [decomp_extended.ini](decomp_extended.md) is on (default off). Only the **first three** lines count. Path is relative to `Data path`. |
 
 ## `[ListServer]`
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Both programs pass it to the list server library [`gundll.dll`](../re/list_server_protocol.md#gundlldll-in-the-game), which does not authenticate the list server, so a replacement list server on the same port needs only this key changed. |
-| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). The fraction is dropped. Not range-checked; the library uses the low 16 bits. |
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP address of the list server ("GUN"). Multiplayer servers report to it, and clients ask it for servers. For another list server on the same port, only this key has to change, because [`gundll.dll`](../re/list_server_protocol.md#gundlldll-in-the-game) does not authenticate the list server. |
+| `port` | int | client `28810` (0x708a); server `39304` (0x9988) | Port of the list server (UDP, DirectPlay 8). A fraction is dropped. Range is not checked: only the low 16 bits count. |
 
 ## `[Login]`
 
@@ -61,16 +61,16 @@ Optional; absent from the shipped files.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `name` | wide string | `SinglePlayer` | Account name for the login manager. |
-| `pwd` | wide string | empty | Account password, stored as plain text in the file. |
-| `char` | wide string | empty | Character name to select. |
+| `name` | wide string | `SinglePlayer` | Account name that the client logs in with. |
+| `pwd` | wide string | empty | Account password. It is stored as plain text. |
+| `char` | wide string | empty | Character that the client selects automatically after login. |
 
 ## `[Server]`
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `death_penalty` | int | n/a | No effect, in the original too. The comment in the file describes it as a percentage of cargo lost on death in multiplayer. |
-| `name`, `description` | string | n/a | Commented out in the file in `bin\` and not read. Set them in the startup dialog of `FLServer.exe`. |
+| `death_penalty` | int | n/a | No effect, as in the original. A comment in the file describes it as a percentage of cargo lost on death in multiplayer. |
+| `name`, `description` | string | n/a | Not read, and commented out in the file in `bin\`. Set them in the startup dialog of `FLServer.exe`. |
 
 ## `[Initial SP DLLs]` and `[Initial MP DLLs]`
 
@@ -78,15 +78,15 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `path` | path (directory) | empty | Directory prepended to relative DLL names (`.` in the file in `bin\`). Kept for the rest of the session. |
-| `DLL` | `[dll file, instance name, priority]` (repeated) | none | One controller per line: the DLL to load, the name passed to its `CreateInstance`, and its priority. `Content.dll` recognises 23 instance names; the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop` are among them, while `AISandbox` and `TestAutomation` are not, so those two lines create nothing (the half-created controller is removed and no error is raised). |
-| priority (third value of `DLL`) | enum | the previous line's, at first `HIGHEST` | `HIGHEST`=0, `ABOVE_NORMAL`=1, `NORMAL`=2, `BELOW_NORMAL`=3, `LOWEST`=4, compared case-insensitively. An unknown or empty word keeps the priority of the **previous** `DLL` line. Controllers are kept sorted by this number, lowest first. |
+| `path` | path (directory) | empty | Folder of DLLs that are named without a full path (`.` in the file in `bin\`). It stays in effect until the server ends. |
+| `DLL` | `[dll file, instance name, priority]` (repeated) | none | Loads one controller: a module that receives server messages. Repeatable. Values: DLL, instance name, priority. `Content.dll` has 23 instance names, among them the shipped `StoryLauncher`, `GameSupport`, `SpaceSupport`, `BaseSupport`, `SpacePop` and `BasePop`. Shipped lines `AISandbox` and `TestAutomation` do nothing, because `Content.dll` has no such instances. No error is reported. |
+| priority (third value of `DLL`) | enum | the previous line's, at first `HIGHEST` | Order in which controllers receive server messages: `HIGHEST` (0) first, then `ABOVE_NORMAL` (1), `NORMAL` (2), `BELOW_NORMAL` (3) and `LOWEST` (4). Case does not matter. An unknown or empty word counts as the priority of the **previous** `DLL` line. |
 
 ## `[Resources]`
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. A DLL that does not load keeps its index; the client logs an error. A string ID is `index * 65536 + number`: index 0 is the resources of the EXE, 1 the first `DLL` line, and `number` the number of the string in the DLL. An infocard ID names an HTML resource (type 23) with RDL text, or a string if the DLL has no such resource. The guide [Adding a gun](../architecture/adding-a-gun.md#step-6-texts-in-your-own-dll) has an example. |
+| `DLL` | string (repeated) | none | DLL with string tables and infocards. Repeatable. A string ID is `index * 65536 + number`. Index 0 is the EXE, 1 the first `DLL` line. `number` is the number of the string in the DLL. Add new DLLs at the end, because another order changes which DLL a string ID belongs to. A DLL that does not load still counts, and the client logs an error. An infocard ID names an HTML resource (type 23) with RDL text, or a string if the DLL has no such resource. Guide [Adding a gun](../architecture/adding-a-gun.md#step-6-texts-in-your-own-dll) has an example. |
 
 ## `[Error]`
 
@@ -94,7 +94,7 @@ At startup the client reads the channels to which `g_Fdump` writes its messages.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `log` | `[where, kind, severity]` (repeated) | none | One output channel per line. |
+| `log` | `[where, kind, severity]` (repeated) | none | Destination for log messages: where they go, which kind and up to which severity. Repeatable, one destination per line. |
 
 * **where**: `$Text` for debugger output, `$Window` for a message box (both case-insensitive), or the name of a log file. The file is emptied at each start; if it cannot be opened the channel is dropped. At most 127 characters.
 * **kind**: only messages of this kind, a number or a character such as `'c'`. The default -1 takes all kinds. The kinds in the comment of the file in `bin\` (`R` render, `n` network, `w` warning, `i` instance creation, `r` reputation, `a` archetypes, `c` controllers, `m` missions, `s` second thread, `f` file I/O, `e` explosion/fuse, `d` damage, `A` reload console) are those of the calls that write the messages; the reader does not check them.
@@ -124,7 +124,7 @@ A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts`
 | Key | Count in `bin\freelancer.ini` | Side | Contents | Loader | Documented in |
 |---|---|---|---|---|---|
 | `solar` | 1 | both | Solar-object archetypes (planets, stations, gates, ...) | `Archetype::LoadSolar` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
-| `universe` | 1 | both | `universe.ini`: the list of star systems and bases and the files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
+| `universe` | 1 | both | `universe.ini`: list of star systems and bases, and files that describe them | `Universe::Startup` | [world-data.md](world-data.md) |
 | `constants` | 1 | both | Global gameplay constants | `ReadConstants` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `equipment` | 7 | both | Equipment archetypes (lights, engines, weapons, shields, tractors and so on); every file may contain any equipment section kind. | `Archetype::LoadEquipment` | [archetypes-and-equipment.md](archetypes-and-equipment.md) |
 | `ships` | 2 | both | Ship archetypes (`shiparch.ini`, `rtc_shiparch.ini`) | `Archetype::LoadShips` | [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md) |
@@ -133,25 +133,25 @@ A file of `equipment`, `solar`, `ships`, `asteroids`, `explosions` or `loadouts`
 | `loadouts` | 4 | both | Default ship and solar loadouts | `Loadout::Load` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `bodyparts` | 1 | both | Character body-part definitions | `LoadBodypartDescriptions` | [world-data.md](world-data.md) |
 | `costumes` | 1 | both | Character costume definitions | `LoadCostumeDescriptions` | [world-data.md](world-data.md) |
-| `bases` | 1, **no value** | both | Loads the base files listed in `universe.ini` at this point. | `BaseDataListLoad` | [world-data.md](world-data.md) |
+| `bases` | 1, **no value** | both | Loads base files listed in `universe.ini` at this point. | `BaseDataListLoad` | [world-data.md](world-data.md) |
 | `goods` | 5 | both | Trade goods and prices (commodities, equipment, ships) | `GoodListLoad` | [goods-loadouts-constants.md](goods-loadouts-constants.md) |
 | `markets` | 3 | both | What each base sells (misc, ships, commodities) | `BaseDataListLoadMarketData` | [world-data.md](world-data.md) |
-| `PetalDB` | 1 | both | Petal (interface) database | `PetalDBLoad` | [world-data.md](world-data.md) |
+| `PetalDB` | 1 | both | Models of base rooms, equipment carts and props (`room`, `cart`, `prop`) | `PetalDBLoad` | [world-data.md](world-data.md) |
 | `Groups` | 1 | both | Faction groups and their reputation matrix: `InitialWorld.ini` (the same file as `initial_world`) | `Reputation::Startup` | [saves-and-initial-world.md](saves-and-initial-world.md) |
-| `fuses` | 16 | both | Fuse definitions (scripted effect sequences); queued here, parsed later by the server and client fuse databases | `FuseDB::AddFuseINIFile` | [client-world-fx-effects.md](client-world-fx-effects.md#5-fuses-data-fuses) |
+| `fuses` | 16 | both | Fuse definitions (scripted effect sequences) | `FuseDB::AddFuseINIFile` | [client-world-fx-effects.md](client-world-fx-effects.md#5-fuses-data-fuses) |
 | `WeaponModDB` | 1 | both | Weapon-modifier table | `WeaponModDBLoad` | [world-data.md](world-data.md) |
 | `NewCharDB` | 1 | both | New-character table: factions, packages and pilots offered at character creation | `NewChar::CDatabase::Load` | [world-data.md](world-data.md) |
 | `RtcSlider` | 1 (spelled `rtcslider`) | both | Slider table for real-time-cutscene scripts | `RtcSlider::Load` | [world-data.md](world-data.md) |
-| `decomp_extended` | 0 (a commented-out line) | both | Decomp-only, optional: names the settings file to read in place of `decomp_extended.ini`; `none` or an empty value reads none. Read once at start, before every other `[Data]` entry; the last such line counts | `DecompExtended::LoadAtStart` | [decomp_extended.md](decomp_extended.md) |
+| `decomp_extended` | 0 (a commented-out line) | both | Decomp only, optional. Settings file that is read instead of `decomp_extended.ini`. `none` or an empty value: no file is read. It is read at start, before every other `[Data]` entry. Only the last such line counts | `DecompExtended::LoadAtStart` | [decomp_extended.md](decomp_extended.md) |
 | `fonts` | 1 | client | Font definitions | `LoadFonts` | [client-ui-config.md](client-ui-config.md) |
 | `rich_fonts` | 1 | client | Rich-text font definitions | `LoadRichFontsFromINI` | [client-ui-config.md](client-ui-config.md) |
 | `sounds` | 7 | client | Sound archetype tables (ambience, sfx, engines, interface, music, story, gameflow) | `LoadClientSoundArchINI` | [client-audio-misc.md](client-audio-misc.md) |
 | `voices` | 18 | client | Voice profiles and dialogue line tables | `LoadClientVoicesINI` | [client-audio-misc.md](client-audio-misc.md) |
 | `effects` | 12 | client | Visual-effect type tables and effect libraries; `effect_types.ini` and `beam_effects.ini` first | `EffectArchLoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
-| `effect_shapes` | 1 | client | Texture-shape table for effects; queued and parsed at the end of engine startup | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
+| `effect_shapes` | 1 | client | Texture-shape table for effects | `AddEffectShapesFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `debris` | 1 | client | Debris archetypes: normally the same file as `explosions` | `LoadDebrisArchFile` | [client-audio-misc.md](client-audio-misc.md) |
 | `intro` | 1 | client | Intro screen configuration (`[Images]` section) | `LoadIntroConfigFromINI` | [client-ui-config.md](client-ui-config.md) |
-| `HUD` | 1 | client | HUD element list; the path is stored and the elements are built later | `SetHUDINIPath` | [client-ui-config-windows.md](client-ui-config-windows.md) |
+| `HUD` | 1 | client | HUD element list | `SetHUDINIPath` | [client-ui-config-windows.md](client-ui-config-windows.md) |
 | `igraph` | 1 | client | Named keyframe curves (`[IGraph]` sections) that light sources refer to by nickname | `GraphLibraryLoad` | [client-audio-misc.md](client-audio-misc.md) |
 | `gate_tunnels` | 1 | client | Jump-gate tunnel effect parameters | `CGateTunnel::LoadINI` | [client-world-fx-effects.md](client-world-fx-effects.md) |
 | `jump_effect` | 1 | client | Jump effect parameters | `JumpEffectINILoad` | [client-world-fx-effects.md](client-world-fx-effects.md) |

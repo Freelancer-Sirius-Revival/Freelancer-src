@@ -26,7 +26,7 @@ The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers. 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `seconds_per_day` | float | 60 | Length of a game day in real seconds. Without effect: only `pub::GetTime` uses it, and no code calls that function. A value of 0 or less is left out with an error line. Only the first valid line of the block is used. |
+| `seconds_per_day` | float | 60 | No effect: length of a game day in real seconds, which nothing in the game uses. A value of 0 or less logs an error. |
 
 ### 2.2 `[System]` (one block per star system)
 
@@ -36,16 +36,16 @@ Read by `ReadSystemValues`; `CCommReferrable::ReadCommINIData` in [Watchable.cpp
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). |
-| `msg_id_prefix` | string | empty | Voice-line name of the system, such as `gcs_refer_system_Li01`. NPC voice lines that name the destination of a jump gate or jump hole play `<prefix>-` ([GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp)). Whole value, truncated to 63 characters. |
-| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped with an error line. |
-| `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. |
-| `ids_info` | int | 0 | `[0]`; infocard resource id. |
-| `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). |
-| `NavMapScale` | float | 1 | `[0]`; navigation-map scale. |
-| `links` | none | n/a | Recognised and ignored (the value is not read). |
-| `pos` | float x,y[,z] | previous block's position | `[0]`,`[1]` required, `[2]` optional (0.0 when empty). Map position of the system. |
-| `real_pos` | float x,y,z | see `pos` | `[0..2]`; writes the same position field as `pos`, so whichever of the two appears last in the block wins. |
+| `nickname` | id + string | none | Name of the system. It must come before `file`, because zones of the system file are assigned to the system named so far. |
+| `msg_id_prefix` | string | empty | Voice line with the name of the system, such as `gcs_refer_system_Li01`. NPCs say it when they name the destination of a jump gate or jump hole. It is played as `<prefix>-`. At most 63 characters. |
+| `file` | path | none | System file, relative to the folder of `universe.ini`, **not** to the data folder. Put it after `nickname`, because the file is read at this line. If it cannot be opened, an error is logged. |
+| `strid_name` | int | 0 | String ID of the name. Not validated. |
+| `ids_info` | int | 0 | String ID of the infocard. |
+| `visit` | int | 0 | What the player knows about the system from the start. Sum of: 1 (nav map shows the system), 128 (it is never discovered). |
+| `NavMapScale` | float | 1 | Scale of the system on nav map. With a larger value objects are farther apart and the map covers less space. Sector names such as D4 follow this scale. |
+| `links` | none | n/a | No effect. |
+| `pos` | float x,y[,z] | previous block's position | Position of the system on the map of all systems: `pos = x, y`. Without `pos` and `real_pos` the system gets the position of the system before it, and an error is logged. |
+| `real_pos` | float x,y,z | see `pos` | Same as `pos`. If both are present, the later one counts. |
 
 Specify `pos` or `real_pos` in every `[System]`. If both are missing, the loader logs an error and uses the previous system's position.
 
@@ -55,14 +55,14 @@ Read by `ReadBaseValues`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. |
-| `strid_name` | int | 0 | String ID of the name of the base. The `[Object]` of the base needs the same value as `ids_name` (section 2.5). |
-| `file` | path | none | Base file, **relative to the data path** (read later by `BaseData::ReadFromINI`, section 3). |
-| `system` | id | 0 | Whole value, hashed: system the base belongs to. |
-| `BGCS_base_run_by` | string | empty | Whole value: name of the voice line that bar characters speak for the faction that runs the base (stock `W02bF35`). |
-| `ship_sml_01..03`, `ship_mdm_01..03`, `ship_lrg_01..03` | id | 0 | Whole value: ship nickname that replaces the prop names `$ship_sml_01` to `$ship_lrg_03` in the room scripts of the base. |
-| `terrain_tiny`, `terrain_sml`, `terrain_mdm`, `terrain_lrg`, `terrain_dyna_01`, `terrain_dyna_02` | id | 0 | Whole value: nickname that replaces the prop names `$terrain_tiny` to `$terrain_dyna_02` in the room scripts of the base. |
-| `autosave_forbidden` | bool | false | `[0]`. True: no autosave at this base. |
+| `nickname` | id + string | none | Name of the base. If it is missing or used twice, an error is logged and the base does not exist. |
+| `strid_name` | int | 0 | String ID of the name of the base. `ids_name` of its `[Object]` must have the same value. |
+| `file` | path | none | Base file, relative to the data folder. |
+| `system` | id | 0 | System in which the base is. |
+| `BGCS_base_run_by` | string | empty | Voice line with which bar characters name the faction that runs the base. Stock: `W02bF35`. |
+| `ship_sml_01..03`, `ship_mdm_01..03`, `ship_lrg_01..03` | id | 0 | Ships in rooms of the base: nickname of the ship that replaces the prop names `$ship_sml_01` to `$ship_lrg_03` in its room scripts. |
+| `terrain_tiny`, `terrain_sml`, `terrain_mdm`, `terrain_lrg`, `terrain_dyna_01`, `terrain_dyna_02` | id | 0 | Terrain in rooms of the base: nickname that replaces the prop names `$terrain_tiny` to `$terrain_dyna_02` in its room scripts. |
+| `autosave_forbidden` | bool | false | `true`: no automatic save at this base. |
 
 ### 2.4 System file (`Systems\Xx01\Xx01.ini`, as read by Common)
 
@@ -77,25 +77,25 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname`, `name` | id | 0 | Either key; hashed (text is not kept). |
-| `pos` | float x,y,z | 0, 0, 0 | Centre in metres. |
-| `rotate` | float x,y,z | 0, 0, 0 | Euler angles in degrees. |
-| `shape` | enum | invalid | `[0]`, case-insensitive: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING`, `MESH`. Any other text logs "invalid ZoneShape" and stores the invalid shape. No point is inside a `MESH` zone. |
-| `size` | float x[,y[,z]] | 0, 0, 0 | In metres. `sphere`: radius. `ellipsoid`: radius along x, y and z. `BOX`: full length along x, y and z. `CYLINDER`: radius, height along y. `RING`: outer radius, inner radius, height along y. The hole of a `RING` is more than twice as wide as the inner radius: its radius is `y + sqrt(y² + z²/4)`, 1,407 m for `size = 3000, 700, 200`. |
-| `mesh` | string | none | `[0]`; archetype (mesh) name loaded with `Archetype::Load`, used by `MESH` shapes. |
-| `edge_fraction` | float | 0 | Share of the zone at its edge over which the effects of the zone (immersion) rise from 0 at the boundary to full strength. 0: full strength in the whole zone. Clamped to 0..1. |
-| `property_flags` | int | 0 | Sum of bits, repeated lines are combined. Kind of field on the nav map: 64 rock, 128 debris, 256 ice, 512 lava, 1024 Nomad asteroids, 2048 crystal, 4096 mines, 8192 badlands, 16384 volatile gases, 32768 nebula. 65536 and 131072 mark an exclusion zone. |
-| `property_fog_color` | float r,g,b | 255, 255, 255 | Colour of a nebula zone on the nav map, 0..255 per channel. |
-| `drag_modifier` | float | 1.0 | Factor on the linear drag of ships in the zone. Unless `[Zones] allow_drag_modifier_below_one = true` in [decomp_extended.md](decomp_extended.md#zones), a value below 1.0 logs an error naming the zone and file and is stored as 1.0. A value above 1.0 also sets property bit `0x80000`. |
-| `damage` | float | 0 | Hit points per second that ships in the zone lose, times the immersion. A value above 0 sets bit `0x40000`. |
-| `interference` | float | 0 | Share (0..1) by which the zone shortens scanner ranges, times the immersion. Any non-zero value sets bit `0x100000`. |
-| `music` | id | none | Whole value: music played in the zone. Sets bit `0x400000`. |
-| `spacedust` | string | none | Whole value; space-dust effect name; sets bit `0x200000`. `pacedust` is the same key. |
-| `spacedust_maxparticles` | int | 0 | Strength of the zone's `spacedust` effect: its intensity is this value × 0.002 × the immersion. The client uses 50 for a zone without the key. `spacedust _maxparticles` (with a space), `spacedusr_maxparticles`, `spacedust_masparticles` and `spacedust_maxdust` are the same key. |
-| `faction` | id + float | none | Repeatable. `[0]` faction nickname (`MakeID`), `[1]` weight. Each line appends one pair to the zone's population list. |
-| `path_label` | flag | false | Presence only. |
-| `visit` | int | 0 | What the nav map shows before the player discovers the zone, as a sum of bits: 1 the zone, 4 the zone in the filter for mining zones, 8 its infocard. 128: the zone is never discovered. Bit 32 is always added. |
-| `ids_name`, `ids_info` | int | 0 | String IDs of the name and the infocard. |
+| `nickname`, `name` | id | 0 | Name of the zone. Both spellings are accepted. |
+| `pos` | float x,y,z | 0, 0, 0 | Centre of the zone in metres. |
+| `rotate` | float x,y,z | 0, 0, 0 | Rotation of the zone about x, y and z in degrees. |
+| `shape` | enum | invalid | Shape of the zone, in any letter case: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING` or `MESH`. An unknown word logs "invalid ZoneShape" and the zone has no shape. No point is inside a `MESH` zone. |
+| `size` | float x[,y[,z]] | 0, 0, 0 | Size in metres. `sphere`: radius. `ellipsoid`: radius along x, y and z. `BOX`: full length along x, y and z. `CYLINDER`: radius, height along y. `RING`: outer radius, inner radius, height along y. A `RING` has a hole that is more than twice as wide as the inner radius, because the game uses the radius `y + sqrt(y² + z²/4)`: 1,407 m for `size = 3000, 700, 200`. |
+| `mesh` | string | none | Mesh of a `MESH` zone. It has no effect in the game, because no point is inside a `MESH` zone. |
+| `edge_fraction` | float | 0 | Share of the zone, from its edge inwards, in which its effects rise from 0 to full strength. `0`: full strength in the whole zone. Values are limited to 0 to 1. |
+| `property_flags` | int | 0 | Kind of field that nav map shows. Sum of: 64 rock, 128 debris, 256 ice, 512 lava, 1024 Nomad asteroids, 2048 crystal, 4096 mines, 8192 badlands, 16384 volatile gases, 32768 nebula. 65536 and 131072 mark an exclusion zone. Several lines are combined. |
+| `property_fog_color` | float r,g,b | 255, 255, 255 | Colour of a nebula zone on nav map: red, green and blue from 0 to 255. |
+| `drag_modifier` | float | 1.0 | Factor for the linear drag of ships in the zone. A value below 1.0 logs an error and counts as 1.0. With `[Zones] allow_drag_modifier_below_one = true` in [decomp_extended.md](decomp_extended.md#zones) it is accepted, and only 0 or less counts as 1.0. |
+| `damage` | float | 0 | Damage per second to ships in the zone, in hit points. Near the edge of the zone it is lower (`edge_fraction`). |
+| `interference` | float | 0 | Share by which the zone shortens scanner ranges, from 0 to 1. `0.3`: 30% shorter. Near the edge of the zone the effect is weaker (`edge_fraction`). |
+| `music` | id | none | Music that plays in the zone. |
+| `spacedust` | string | none | Space dust effect in the zone. `pacedust` is the same key. |
+| `spacedust_maxparticles` | int | 0 | Strength of the `spacedust` effect: a higher value gives a stronger effect. Without this key the client uses 50. `spacedust _maxparticles` (with a space), `spacedusr_maxparticles`, `spacedust_masparticles` and `spacedust_maxdust` are the same key. |
+| `faction` | id + float | none | Faction in the zone for nav map: `faction = faction, weight`. Repeatable. Political map and patrol paths show the zone by the player's reputation with these factions, averaged by weight. |
+| `path_label` | flag | false | Nav map shows the zone among patrol paths instead of on the political map. Its value has no effect here. |
+| `visit` | int | 0 | What nav map shows of this zone before the player discovers it. Sum of: 1 (the zone), 4 (the zone in the filter for mining zones), 8 (its infocard), 128 (the zone is never discovered). 32 is always added. |
+| `ids_name`, `ids_info` | int | 0 | String IDs of name and infocard. |
 
 **`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. The client reads the other keys. If `space` repeats, the last one wins.
 
@@ -135,35 +135,35 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 
 | Key | Type | Default | Read by | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | id | none | client, server, Content | Name and id of the object. Without it `CSolar::ReadObj` logs an error and does not create the object, and the object gets no reputation entry. For a solar NPC at most 47 characters. |
-| `archetype` | solar nickname | none | client, server, Content | `[Solar]` archetype. An unknown name logs a warning and the object is not created. Its `toughness` is the rank of the reputation entry; its object type decides whether a `goto` is a jump gate, a jump hole or an airlock. Content records the object as a lane ring, gate or hole only if the name is `Trade_Lane_Ring`, `jumpgate` or `jumphole`; it leaves out all others. |
-| `pos` | float x3 | 0, 0, 0 | client, server, Content | Position in metres. Content takes a ring without `prev_ring` or `next_ring` as an end of its lane (`BuildTradeLanes`), and measures the distances of random missions through the position of a gate or hole (`CollectZonesThroughJumps`). |
-| `rotate` | float x3, degrees | 0, 0, 0 | client, server, Content | Euler angles about x, y and z. |
-| `spin` | float x3 | 0, 0, 0 | client, server | Angular velocity. |
-| `ids_name` | int | 0 | client, server | String id of the display name. The object is the space object of its `base` only if this equals the `strid_name` of the base in `universe.ini`. |
-| `ids_info` or `infocard_ids` | int | 0 | client, server | String id of the infocard. The nav map also accepts `ids_info_card`. `info_ids`, `info_card_ids` and `info_card` are the same key. |
-| `visit` | int (low 8 bits) | 0 | client, server | Visit flags as a sum of bits: 1 the nav map shows the object from the start, 16 the object is discovered only within 7,000 m of its surface, 128 it is never discovered. With [`[NavMap] tradelane_rings_visited`](decomp_extended.md#navmap) a `next_ring` line sets it to 1. |
-| `parent` | id | 0 | client, server | Nickname of the parent object. |
-| `goto` | `[0]` system nickname, `[1]` object nickname | none | client, server, Content | Destination of a jump gate or jump hole. An unknown system logs "Jumpgate has invalid destination". Each object with a `goto` adds one connection to its system. Further values are not read. |
-| `base` | base nickname | none | client, server, Content | Base the object leads to; an unknown base logs an error. It makes the object a solar NPC; Content uses only the first `base` of a section. |
-| `dock_with` | base nickname | none | client, server | Base the object docks with; an unknown base logs an error. |
-| `reputation` | group nickname | none | client, Content | Faction of the object: the solar NPC (an object that Content controls like an NPC ship, with a faction, a pilot and hails) sets the affiliation of the object's reputation to this group (`CSolarNpcReputation`), and the dealers compare the player's standing with the group of the object whose `dock_with` names the base. It makes the object a solar NPC. |
-| `group` | string (up to 15 characters) | empty | client, server | Reputation group in the reputation entry, for example a group of [`InitialWorld.ini`](saves-and-initial-world.md). |
-| `loadout` | id | the archetype's | client, server | `[Loadout]` of the object. An unknown name logs "Unable to find [Loadout] %s"; the object is created without it. |
-| `atmosphere_range` | float | 0 | client, server | Radius of the atmosphere in metres. A value below the archetype's `solar_radius` logs an error. |
-| `anim` | string | none | client, server | Animation that plays all the time. Repeated keys append. |
-| `prev_ring`, `next_ring` | object nickname | 0 | client, server, Content | Neighbouring trade lane rings. `BuildTradeLanes` chains the rings to lanes from the `prev_ring` end to the `next_ring` end; a system with encounters replaces these lanes with lanes of the live rings (`RebuildTradeLanes`). |
-| `tradelane_space_name` | int | 0 | client, server | String id of the name of the trade lane. |
-| `destructible` | bool | the archetype's | client, server | Overrides the archetype's flag. |
-| `space_costume` | `[0]` head, `[1]` body, `[2..]` accessories | none | client, server | Body parts of the object's character, from `bodyparts.ini`. An unknown head or body and a missing body log an error. Unknown accessories and those after the eighth are ignored; the original faults on an unknown one. |
-| `comm_appr` | costume nickname | none | client, server | The same as a whole costume from `costumes.ini`. |
-| `voice` | id | 0 | client, server | Voice nickname. |
-| `pilot` | id | none | Content | [Pilot](ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini) of the solar NPC, applied if it exists. An unknown pilot gives an error line. It does not make the object an NPC by itself. |
-| `behavior` | string | none | Content | Leader state graph from `AI\state_graph.db` (case-insensitive) of the solar NPC. It makes the object a solar NPC, but is used only if the object also has a `reputation`. An unknown name counts as none. |
-| `msg_id_prefix` | string (up to 63 characters) | empty | Content | Makes the object a solar NPC. No code reads the value: voice lines about a jump gate use the `msg_id_prefix` of the target system in `universe.ini`, lines about a base that of the `[MBase]`. |
-| `ring` | `[0]` zone nickname, `[1]` ini file | none | client | Creates a [texture-panel ring](client-audio-misc.md) around the zone; the file is relative to the data folder. Repeated keys create several rings. A ring whose zone is not in the system is left out with an error in the log. |
-| `jump_effect` | id | `jump_effect_default` | client | [`[JumpGateEffect]`](client-world-fx-effects.md) of a jump. |
-| `star` | string | none | client | `[star]` of `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)) drawn at the object. An unknown star is invisible and gives an error line. The nav map shows the object as visited whatever `visit` says; with `[NavMap] star_forces_visit = false` a later `visit` line wins. |
+| `nickname` | id | none | client, server, Content | Name of the object. Without it an error is logged and the object does not exist. For a solar NPC at most 47 characters. |
+| `archetype` | solar nickname | none | client, server, Content | Type of the object: nickname of a `[Solar]`. An unknown name logs a warning and the object does not exist. With `goto`, the type of this archetype decides whether the object is a jump gate, a jump hole or an airlock. NPCs and random missions know trade lane rings, jump gates and jump holes only with the archetypes `Trade_Lane_Ring`, `jumpgate` and `jumphole`. |
+| `pos` | float x3 | 0, 0, 0 | client, server, Content | Position in metres. |
+| `rotate` | float x3, degrees | 0, 0, 0 | client, server, Content | Rotation about x, y and z in degrees. |
+| `spin` | float x3 | 0, 0, 0 | client, server | Rotation speed of the object in radians per second, about its own axes x, y and z. |
+| `ids_name` | int | 0 | client, server | String ID of the name. For the object of a base it must be the same as `strid_name` of the base in `universe.ini`. Otherwise the game does not find the object of this base. |
+| `ids_info` or `infocard_ids` | int | 0 | client, server | String ID of the infocard. `info_ids`, `info_card_ids` and `info_card` are the same key. Nav map also accepts `ids_info_card`. |
+| `visit` | int (low 8 bits) | 0 | client, server | What the player knows about the object from the start. Sum of: 1 (nav map shows it), 16 (it is discovered only within 7,000 m of its surface), 128 (it is never discovered). With [`[NavMap] tradelane_rings_visited`](decomp_extended.md#navmap) a `next_ring` line sets it to 1. |
+| `parent` | id | 0 | client, server | Object to which this one belongs. Contact list does not show an object with a parent. |
+| `goto` | `[0]` system nickname, `[1]` object nickname | none | client, server, Content | Destination of a jump gate or jump hole: `goto = system, object`. It counts as a connection between the two systems. An unknown system logs "Jumpgate has invalid destination". Further values have no effect. |
+| `base` | base nickname | none | client, server, Content | Base to which the object leads. It makes the object a solar NPC (see `reputation`). Of several `base` lines, NPCs and missions use only the first one. An unknown base logs an error. |
+| `dock_with` | base nickname | none | client, server | Base at which a player docks with this object. An unknown base logs an error. |
+| `reputation` | group nickname | none | client, Content | Faction of the object. Object becomes a solar NPC: like an NPC ship, it has a faction and a pilot and hails ships. If `dock_with` names a base, its dealers compare the reputation of the player with this faction. |
+| `group` | string (up to 15 characters) | empty | client, server | Reputation group of the object, such as a group of [`InitialWorld.ini`](saves-and-initial-world.md). |
+| `loadout` | id | the archetype's | client, server | Equipment of the object: nickname of a `[Loadout]`. With an unknown name the object has no equipment and an error is logged. |
+| `atmosphere_range` | float | 0 | client, server | Radius of the atmosphere in metres. NPCs fly around it. A value below `solar_radius` of the archetype logs an error. |
+| `anim` | string | none | client, server | Animation of the object that plays all the time. Repeatable. |
+| `prev_ring`, `next_ring` | object nickname | 0 | client, server, Content | Neighbouring rings of a trade lane. First ring has no `prev_ring`, the last one no `next_ring`. |
+| `tradelane_space_name` | int | 0 | client, server | String ID of the name of the trade lane. |
+| `destructible` | bool | the archetype's | client, server | `true`: object can be destroyed. `false`: it cannot. Without this key the archetype decides. |
+| `space_costume` | `[0]` head, `[1]` body, `[2..]` accessories | none | client, server | Appearance of the character in this object: `space_costume = head, body, accessory, ...`. Names are from `bodyparts.ini`. At most 8 accessories count. An unknown head or body, or a missing body, logs an error. An unknown accessory is ignored. Original: the game crashes on it. |
+| `comm_appr` | costume nickname | none | client, server | Appearance of the character in this object: nickname of a costume from `costumes.ini`, instead of the single parts of `space_costume`. |
+| `voice` | id | 0 | client, server | Voice of the character in this object. |
+| `pilot` | id | none | Content | [Pilot](ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini) of a solar NPC. An unknown pilot logs an error. This key alone does not make the object a solar NPC. |
+| `behavior` | string | none | Content | Behaviour of a solar NPC: name from `AI\state_graph.db`, in any letter case. This key also makes the object a solar NPC, but it has an effect only together with `reputation`. An unknown name has no effect. |
+| `msg_id_prefix` | string (up to 63 characters) | empty | Content | Its value has no effect, but the line makes the object a solar NPC. Voice lines use `msg_id_prefix` of the target system in `universe.ini` for a jump gate, and `msg_id_prefix` of the `[MBase]` for a base. |
+| `ring` | `[0]` zone nickname, `[1]` ini file | none | client | Ring around a zone: `ring = zone, file`. Repeatable. File describes a [texture-panel ring](client-audio-misc.md) and is relative to the data folder. A ring of an unknown zone is left out and an error is logged. |
+| `jump_effect` | id | `jump_effect_default` | client | [`[JumpGateEffect]`](client-world-fx-effects.md) of a jump at this object. |
+| `star` | string | none | client | Star at the place of the object: nickname of a `[star]` in `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)). An unknown star is not visible and an error is logged. Nav map always shows such an object, whatever `visit` says. With `[NavMap] star_forces_visit = false`, a `visit` line after this key decides. |
 
 An object becomes a solar NPC when it has a `nickname` and a `behavior`, a `base`, a `reputation`, a `msg_id_prefix` or a docking target of the object itself.
 
@@ -179,17 +179,17 @@ Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/Ba
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | ignored | n/a | Skipped without checking. |
-| `start_room` | id | 0 | Whole value. The stored start-room id is `CreateID("<BASEID in hex>_<value>")`, that is, the room nickname made unique per base. Missing (id stays 0) logs "No start room in base ini file". |
-| `price_variance` | float | 0.0 | The client multiplies the price of each good at the base by a random factor between 1 - value and 1 + value. With a value other than 0 the server cannot check purchase prices. Not validated. |
-| `ship_repair_cost` | float | 0.33 (`[Bases] default_ship_repair_cost`) | Credits per missing hit point of the hull or a ship part at the repair dealer. Not validated. |
+| `nickname` | ignored | n/a | No effect: the game does not read this line. |
+| `start_room` | id | 0 | Room in which a player arrives at the base: `nickname` of a `[Room]` in this file. Without this key the log has the line "No start room in base ini file". |
+| `price_variance` | float | 0.0 | Random spread of prices at this base: each good costs between `1 - value` and `1 + value` times its price. With a value other than 0 the server cannot check purchase prices, because the client draws the random factor. Not validated. |
+| `ship_repair_cost` | float | 0.33 (`[Bases] default_ship_repair_cost`) | Repair price at this base: credits per missing hit point of the hull or of a ship part. Not validated. |
 
 **`[Room]`** (`ReadRoomBlock`). Define one block per room.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | string | none | Whole value. Room id = `CreateID("<BASEID in hex>_<nickname>")`. |
-| `file` | path | none | Room file (section 5), relative to the data path. |
+| `file` | path | none | Room file, relative to the data folder. |
 
 A room block missing `nickname` or `file` is left out with an error line. Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
 
@@ -214,8 +214,8 @@ file = rooms\xx01_deck.ini
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `base` | nickname | none | Whole value. Selects the base the following `MarketGood` lines belong to. An unknown base nickname logs a warning and leaves the previously selected base unchanged (a block starts with no base selected, so lines before a valid `base` are dropped). |
-| `MarketGood` | positional list | n/a | Repeatable. `MarketGood = good, level, rep, min_stock, max_stock, type, price_mult[, ignored]`: see below. Lines for unknown goods, with no selected base, or with every value at its default are dropped. A later line for the same good replaces the earlier entry. |
+| `base` | nickname | none | Base to which the following `MarketGood` lines belong. An unknown base logs a warning, and the lines after it still belong to the base before. Lines before the first valid `base` are ignored. |
+| `MarketGood` | positional list | n/a | Good that the base trades: `MarketGood = good, level, rep, min_stock, max_stock, type, price_mult`. Repeatable. Of two lines for the same good the later one counts. A line is ignored if the good is unknown, no base is selected or all values are defaults. |
 
 `MarketGood` parameters (all after `[0]` optional; an empty parameter keeps the default):
 
@@ -258,15 +258,15 @@ Defaults come from `RoomData::Clear()`: both loop flags true, ambient colour (1,
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. |
-| `animation` | string | none | Repeatable. Appends a looping animation name. `animation` and `animation_oneshot` share 32 slots. The decomp logs an error for each further line and drops it, the original writes past the array. |
-| `animation_oneshot` | string | none | Repeatable. As `animation`, played once. |
-| `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` name of an `[RtcSlider]` setting (section 12). |
-| `cutoff_shadow_z` | float | - | Not used. |
-| `extra_shadow_height_offset` | float | - | Not used. |
-| `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). `traffic` is logged as obsolete but stored; any other word logs an error and the line is ignored. The third value is the name of an `[RtcSlider]` setting (section 12). A line with a value of more than 255 characters logs an error and is ignored. |
-| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. |
-| `news_material` | any | n/a | Obsolete: logged as an **error**. |
+| `set_script` | path | none | Scene of the room: a Thorn script (`.thn`). It contains its props, lights, cameras and places for characters (names with `zs` or `zg`). Without it the room is empty. |
+| `animation` | string | none | Animation of the room that plays all the time. Repeatable. A room can have at most 32 `animation` and `animation_oneshot` lines. Further lines are ignored and logged. In the original they overwrite other memory. |
+| `animation_oneshot` | string | none | Animation of the room that plays once. Repeatable. Limit as for `animation`. |
+| `goodscart_script` | path[, priority] | none | Script that plays when the player enters the room with the ship. Value 1 is an `[RtcSlider]` setting: script plays only if this setting is on. |
+| `cutoff_shadow_z` | float | - | No effect. |
+| `extra_shadow_height_offset` | float | - | No effect. |
+| `scene` | list | none | Background scene of the room: `scene = ambient, script.thn, setting`. Repeatable. `ambient` plays all the time, `once` plays once. `traffic` is obsolete, but still works and logs a warning. A word `all` before it has no effect. A third value is an `[RtcSlider]` setting: scene plays only if this setting is on. A line with another word, another number of values or a value of more than 255 characters is ignored and logged. |
+| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: no effect, logs a warning. |
+| `news_material` | any | n/a | Obsolete: no effect, logs an error. |
 
 ### 5.2 `[Camera]`
 
@@ -274,8 +274,8 @@ Read by `ReadCameraBlock`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. |
-| `index`, `near_plane`, `far_plane` | any | n/a | Obsolete: warning only. |
+| `name` | string | none | Camera that shows the room: name of a camera in the scene of `set_script`. If several cameras have this name, the first one is used. `debug_detailtest`, `debug_straight_up` and `debug_anim` are fixed test views. |
+| `index`, `near_plane`, `far_plane` | any | n/a | Obsolete: no effect, logs a warning. |
 
 ### 5.3 `[Room_Sound]` / `[Sound]`
 
@@ -283,8 +283,8 @@ Read by `ReadSoundBlock`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `music` | id[, word] | none | `[0]` music id (hashed). `[1]`, if present and equal to `oneshot` (case-insensitive), turns looping off; any other `[1]` leaves looping on. |
-| `ambient` | id[, word] | none | As `music`, for the ambient sound. |
+| `music` | id[, word] | none | Music of the room. It repeats. With `oneshot` as second value it plays once. |
+| `ambient` | id[, word] | none | Background sound of the room. It repeats. With `oneshot` as second value it plays once. |
 
 ### 5.4 `[CharacterPlacement]`
 
@@ -292,9 +292,9 @@ This section assigns a start script to an existing placement. Define its setpoin
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. |
-| `start_script` | string | none | Script name stored on the placement (replaces an earlier one). |
-| `zoom_in`, `zoom_out` | any | n/a | Obsolete: logged as errors. |
+| `name` | string | none | Place for a character: name of a setpoint in the scene, in any letter case. If several have this name, the last one is used. Without this key an error is logged. |
+| `start_script` | string | none | Script that plays when the player enters the room and a character is at this place. |
+| `zoom_in`, `zoom_out` | any | n/a | Obsolete: no effect, logs an error. |
 
 If `name` matches no setpoint an error "refers to setpoint ... which does not exist" is logged.
 
@@ -304,9 +304,9 @@ Every block appends one placement (even an empty one). Read by `ReadPlayerShipPl
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. |
-| `landing_script` | string | none | Player-ship only. |
-| `launching_script` | string | none | Player-ship only. |
+| `name` | string | none | Place of the ship in the room: name of a setpoint in the scene. An unknown name logs an error. |
+| `landing_script` | string | none | Script that plays when the player's ship lands. Only in `[PlayerShipPlacement]`. |
+| `launching_script` | string | none | Script that plays when the player's ship launches. Only in `[PlayerShipPlacement]`. |
 
 ### 5.6 `[Hotspot]`
 
@@ -314,15 +314,15 @@ Every block appends one hotspot (button), even an empty one. Read by `ReadHotspo
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `name` | string | none | Name of the button, also its label (stock `IDS_HOTSPOT_...`). |
-| `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. For an unknown word or without the key the button is missing, and the log has an error line. |
-| `room_switch` | string | none | Room to which the button leads. A hotspot without it is a tab of the current room. |
-| `virtual_room` | string | none | The button shows only in this virtual room. `Deck` and `Planetscape` also show outside of virtual rooms. |
-| `set_virtual_room` | string | none | Virtual room that the button of a `room_switch` enters. Empty: the virtual room has the name of the room. |
-| `state_send` | int | - | Not used. |
-| `state_read` | int | 0 | State number of the button. The camera starts at the button with state 1. A button with state 0 acts at once, without a camera script. |
-| `state_transition` | string | none | `state_transition = <state>, <script>`: script that moves the camera from this button to the button with that `state_read`. Repeatable, at most four; further lines are dropped. |
-| `zoom_in`, `zoom_out` | any | n/a | Obsolete: logged as errors. |
+| `name` | string | none | Name of the button and also its label (stock: `IDS_HOTSPOT_...`). |
+| `behavior` | enum | -1 | Function of the button: `ExitDoor`, `NewsVendor`, `MissionVendor`, `Launch`, `StartDealer`, `FrontDesk`, `StartShipDealer`, `StartEquipDealer`, `MoveRight`, `MoveLeft`, `VirtualRoom` or `Repair`, in any letter case. Without this key, or with another word, the button is missing and an error is logged. |
+| `room_switch` | string | none | Room to which the button leads. A hotspot without this key is a tab of the current room. |
+| `virtual_room` | string | none | Virtual room in which the button is visible. With `Deck` and `Planetscape` it is also visible outside of virtual rooms. |
+| `set_virtual_room` | string | none | Virtual room to which the button leads, together with `room_switch`. Empty: it has the name of the room. |
+| `state_send` | int | - | No effect. |
+| `state_read` | int | 0 | Number of the button for camera moves (`state_transition`). Camera starts at the button with number 1. `0`: button acts at once, without a camera move. |
+| `state_transition` | string | none | Script that moves the camera from this button to another one: `state_transition = number, script`. Number is `state_read` of the other button. Repeatable, at most 4. Further lines are ignored. |
+| `zoom_in`, `zoom_out` | any | n/a | Obsolete: no effect, logs an error. |
 
 ### 5.7 `[FlashlightSet]` / `[FlashlightLine]`
 
@@ -330,15 +330,15 @@ Each block defines a group of lights that blink one after the other. A `[Flashli
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | float r,g,b | 1, 1, 1 | `[0..2]` used as given. |
-| `icolor` | float r,g,b | 0 | `[0..2]`, each divided by 255; same destination as `color`, last one wins. |
-| `scale` | float | 2.0 | Size of a light. |
-| `gap` | float | 0.1 | Seconds between two lights. `:gap` is the same key, a typing error in a room of the original, which ignores it ([CB-293](../retail_bugs_fixed.md#cb-293)). |
-| `blink` | float | 0.2 | Seconds that one light is on. |
+| `color` | float r,g,b | 1, 1, 1 | Colour of the lights: red, green and blue from 0 to 1. |
+| `icolor` | float r,g,b | 0 | Colour of the lights: red, green and blue from 0 to 255. Of `color` and `icolor` the later line counts. |
+| `scale` | float | 2.0 | Size of one light. |
+| `gap` | float | 0.1 | Seconds between two lights of the row. `:gap` is the same key, because a room of the original contains this typing error. Original: it is ignored ([CB-293](../retail_bugs_fixed.md#cb-293)). |
+| `blink` | float | 0.2 | Seconds for which one light is on. |
 | `endpause` | float | 1.0 | Seconds between the last light and the next round. |
-| `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share 64 slots; further lines are left out with an error line. |
-| `setpoint` | string | none | Repeatable; appends a setpoint name (shares the counter with `hardpoint`). |
-| `numlights` | int | 0 | `[0]` truncated, at most 64. A single light is at the start of the line. Accepted in `[FlashlightLine]` only. |
+| `hardpoint` | string | none | Hardpoint at which a light is. Repeatable. One block can have at most 64 `hardpoint` and `setpoint` lines. Further lines are ignored and logged. |
+| `setpoint` | string | none | Setpoint at which a light is. Repeatable. Limit as for `hardpoint`. |
+| `numlights` | int | 0 | Number of lights between the two ends of the line, at most 64. A single light is at the start of the line. Only in `[FlashlightLine]`. |
 
 ---
 
@@ -361,10 +361,10 @@ Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent 
 
 | Section.Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `[Skeleton] sex` | enum | `none` | `none` (0), `male` (1), `female` (2), case-insensitive. An unknown word counts as `none`, or as the value of an earlier `sex` line of the section. |
-| `[Skeleton] nomotion` | any | n/a | Obsolete: warning only. |
-| `[Animations] anim` | string | none | Repeatable; adds an animation name to the global list unless already present (case-insensitive). |
-| `[Animations] preload` | string | none | Repeatable; adds to the preload list (same de-duplication). |
+| `[Skeleton] sex` | enum | `none` | Sex of the body parts that follow in the file: `none`, `male` or `female`, in any letter case. An unknown word has no effect: an earlier `sex` line of the section stays valid, without one the sex is `none`. |
+| `[Skeleton] nomotion` | any | n/a | Obsolete: no effect, logs a warning. |
+| `[Animations] anim` | string | none | Name of a character animation that the game can use. Repeatable. A name that is already in the list is ignored, in any letter case. |
+| `[Animations] preload` | string | none | Name of an animation script that the client loads in advance. Repeatable. A name that is already in the list is ignored, in any letter case. |
 | `[PetalAnimations] anim` | string | none | Repeatable, de-duplicated within the section. `preload` is not accepted here. |
 
 ### 6.2 `[DetailSwitchTable]`
@@ -373,9 +373,9 @@ Read by `DetailSwitchTable::ReadFromINI`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `switch` | float, float | none | Repeatable `switch = detail, distance`: up to `distance` metres the character shows the detail level of its mesh with `detail` percent (100 = full detail). Distances between two lines are interpolated. The lines must be in descending order of `detail`. A table without lines gives the distance 1 for every level. Not validated. |
-| `fovx` | float | 40 | Horizontal field of view in degrees for which the distances are given. |
-| `sizex` | float | n/a | Ignored (the value is not read). |
+| `switch` | float, float | none | Detail of a character by distance: `switch = detail, distance`. Up to `distance` metres the character shows the detail level with `detail` percent of its mesh (100: full detail). Repeatable, sorted by descending `detail`. Values between two lines are interpolated. A table without lines gives distance 1 for every level. Not validated. |
+| `fovx` | float | 40 | Horizontal field of view in degrees for which these distances are given. |
+| `sizex` | float | n/a | No effect: value is not read. |
 
 ### 6.3 `[Accessory]` (inside `bodyparts`)
 
@@ -383,11 +383,11 @@ Read by `LoadAccessory`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | string / number | empty | Whole value. ID = the text parsed as a number if it parses to non-zero, otherwise `CreateID(text)`. An accessory without a nickname is still stored under the id of the empty string. |
-| `mesh` | string | empty | Mesh name. |
-| `hardpoint` | string | empty | Hardpoint on the accessory. |
-| `body_hardpoint` | string | empty | Hardpoint on the character it attaches to. |
-| `material_library` | string | none | Repeatable; each line appends one material library. |
+| `nickname` | string / number | empty | Name of the accessory, used by `accessory` lines of costumes. A number other than 0 is used directly as ID. |
+| `mesh` | string | empty | Mesh of the accessory. |
+| `hardpoint` | string | empty | Hardpoint on the accessory that is joined to `body_hardpoint`. |
+| `body_hardpoint` | string | empty | Hardpoint on the character to which the accessory is attached. |
+| `material_library` | string | none | Material library with textures of the accessory. Repeatable. |
 
 For duplicate accessory IDs, the loader keeps the first definition.
 
@@ -397,9 +397,9 @@ Read by `LoadBodypart`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | string / number | none | ID as for accessories. |
-| `mesh` | string | none | Mesh name. A part with an empty `nickname` or empty `mesh` is dropped without a message. |
-| `multilevel` | any | n/a | Obsolete: warning only. |
+| `nickname` | string / number | none | Name of the body part, used by costumes. A number other than 0 is used directly as ID. |
+| `mesh` | string | none | Mesh of the body part. A part without `nickname` or without `mesh` is left out without a message. |
+| `multilevel` | any | n/a | Obsolete: no effect, logs a warning. |
 
 Within each body-part type, the first definition of an ID wins.
 
@@ -409,9 +409,9 @@ The loader logs an error if it cannot open the file. It reads only `[Costume]` s
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | string / number | 0 | ID as for accessories. A block without `nickname` is inserted with id 0. |
-| `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth, the original overruns the record). An unknown accessory logs a warning. |
-| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. |
+| `nickname` | string / number | 0 | Name of the costume. A number other than 0 is used directly as ID. Always set it, because a costume without `nickname` gets ID 0. |
+| `accessory` | nickname | none | Accessory that the character wears. Repeatable, at most 8. Further lines are ignored. In the original a ninth line overwrites other memory. An unknown accessory logs a warning. |
+| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | Nickname of a body part of this type in `bodyparts`. An unknown part logs a warning. First part with a sex other than `none` sets the sex of the costume. |
 
 A costume whose id already exists keeps the first definition.
 
@@ -425,22 +425,22 @@ A costume whose id already exists keeps the first definition.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id | 0 | Whole value. |
-| `rep_group` | string | empty | Reputation group the new player starts in. |
-| `base` | nickname | none | Repeatable; each value adds a selectable home base (the record `{CreateID(name), name}` goes into a global table used for `%%Home_Base%%`). |
-| `package` | id | none | Repeatable; adds a package nickname to the faction's set. |
-| `pilot` | id | none | Repeatable; adds a pilot nickname to the faction's set. |
+| `nickname` | id | 0 | Name of the faction entry. |
+| `rep_group` | string | empty | Reputation group to which a new character belongs. |
+| `base` | nickname | none | Home base on which a new character can start. Repeatable. Its name also replaces `%%Home_Base%%` in texts. |
+| `package` | id | none | Start package that this faction offers: nickname of a `[Package]`. Repeatable. |
+| `pilot` | id | none | Pilot that this faction offers: nickname of a `[Pilot]`. Repeatable. |
 
 **`[Package]`**
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id | 0 | Whole value. |
-| `strid_name` | int | previous package's value (0 for the first) | `[0]` converted from float by truncation. |
-| `strid_desc` | int | previous package's value | as above. |
-| `ship` | string | empty | Ship (hull) nickname. |
-| `loadout` | string | empty | Loadout nickname. |
-| `money` | int | previous package's value | `[0]` truncated; starting credits. |
+| `nickname` | id | 0 | Name of the package. `package` of a `[Faction]` refers to it. |
+| `strid_name` | int | previous package's value (0 for the first) | String ID of the name of the package. |
+| `strid_desc` | int | previous package's value | String ID of the description of the package. |
+| `ship` | string | empty | Ship of the package. |
+| `loadout` | string | empty | Loadout of the ship. |
+| `money` | int | previous package's value | Starting credits. |
 
 A `[Package]` that omits `strid_name`, `strid_desc` or `money` inherits the previous package's value, as in the original.
 
@@ -448,13 +448,13 @@ A `[Package]` that omits `strid_name`, `strid_desc` or `money` inherits the prev
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id | 0 | Whole value. |
-| `body` | string | empty | Body costume nickname. |
-| `body.anim` | list | empty | Comma list of animation names (every parameter up to the first empty one); a repeated key replaces the list. |
-| `comm` | string | empty | Comm (head) costume nickname. |
-| `comm.anim` | list | empty | As `body.anim`. |
-| `voice` | string | empty | Voice nickname. |
-| `thumb` | string | empty | Thumbnail image name. |
+| `nickname` | id | 0 | Name of the pilot. `pilot` of a `[Faction]` refers to it. |
+| `body` | string | empty | Costume of the character on a base. |
+| `body.anim` | list | empty | Animations of the character on a base, separated by commas. Of two lines the later one counts. |
+| `comm` | string | empty | Costume of the character in the comm window. |
+| `comm.anim` | list | empty | Animations of the character in the comm window, separated by commas. Of two lines the later one counts. |
+| `voice` | string | empty | Voice of the character. |
+| `thumb` | string | empty | Small picture of the character. |
 
 Any other header or key is ignored.
 
@@ -466,7 +466,7 @@ Any other header or key is ignored.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `room`, `cart`, `prop` | list | none | Repeatable `key = nickname, mesh [, extra ...]`. `[0]` nickname (hashed), `[1]` mesh name, `[2..]` up to 16 extra names (the decomp drops further extras, the original overruns). A line missing nickname or mesh logs "Invalid PetalDB entry" but is still stored. The first record per nickname within a category stays. |
+| `room`, `cart`, `prop` | list | none | Model for objects in rooms: `room`, `cart` or `prop` = nickname, mesh, extra names. Repeatable. Scenes of rooms refer to the nickname. At most 16 extra names count. In the original further ones overwrite other memory. Of two lines with the same nickname the first one counts. A line without nickname or mesh logs an error. |
 
 ---
 
@@ -488,8 +488,8 @@ Any other header or key is ignored.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id | none | Whole value; creates (or reuses) the weapon-type entry and makes it current. |
-| `shield_mod` | id, float | n/a | Repeatable `shield_mod = shield_type, multiplier`. Ignored while no `nickname` has been seen in the block. The first value per shield type wins. A pair that is absent at query time yields a multiplier of 1.0. |
+| `nickname` | id | none | Weapon type to which the following `shield_mod` lines belong. |
+| `shield_mod` | id, float | n/a | Factor for the damage of this weapon type to one shield type: `shield_mod = shield type, factor`. Repeatable. Of two lines for the same shield type the first one counts. Without a line the factor is 1.0. Lines before the first `nickname` are ignored. |
 
 Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
@@ -501,8 +501,8 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. |
-| `set_less` | name, float | none | As `set`, but the feature is enabled when the slider value is strictly below the threshold. |
+| `set` | name, float | none | Switches a cutscene feature on from this position of the performance slider: `set = feature, threshold`. Repeatable. A line with only one value is ignored and logs a warning. Of two lines for one feature the first one counts. |
+| `set_less` | name, float | none | Same as `set`, but the feature is on only below this position of the slider. |
 
 Room files can use slider setting names as priorities (section 5). The loader accepts any name. Looking up an undefined feature later logs a warning and treats it as enabled.
 

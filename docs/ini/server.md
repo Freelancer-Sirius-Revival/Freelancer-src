@@ -65,7 +65,7 @@ A missing initial-world file is not reported at the open call.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. |
-| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. |
+| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone that the field fills. |
 
 The server skips sections missing either value without a message. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field. If `file` cannot be opened, the server logs an error and the field has no asteroids.
 
@@ -74,7 +74,7 @@ The server skips sections missing either value without a message. If `zone` name
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. |
-| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. |
+| `fill_dist` | int | 0 | Distance around a player within which cubes are filled with asteroids. |
 | `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. |
 
 `AsteroidField::Load` reads the file again for `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-asteroidfieldload)).

@@ -12,12 +12,12 @@ All three sections are `Launcher` records: `Root` + `Equipment` + `CAttachedEqui
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `damage_per_fire` | float | 0.0 | Damage value of one shot. Stored, but no code in `src/` reads it. |
-| `power_usage` | float | 0.0 | Energy per barrel taken from the ship's power for each shot. The launcher fires only while the ship has at least barrels * `power_usage` (`CELauncher::PowerNeedsMet`, `DrawPower`). |
+| `damage_per_fire` | float | 0.0 | No effect. `hull_damage` and `energy_damage` of the munition set the damage. |
+| `power_usage` | float | 0.0 | Energy that each barrel uses for a shot, from the ship's power. The launcher fires only if the power is enough for all barrels. |
 | `refire_delay` | float | 0.0 | Seconds between shots. A `[Gun]` without a value above 0 fires in each frame and gives an error line. |
-| `muzzle_velocity` | float | 0.0 | Projectile speed in m/s along the aim direction, added to the ship's velocity (`CELauncher::ComputeLaunchInfoOneBarrel`). The gun's lead calculation for unguided munitions and the range `lifetime * muzzle_velocity` of a munition without `motor` use it too. |
+| `muzzle_velocity` | float | 0.0 | Speed of the projectile in m/s, added to the speed of the ship. It also sets how far an unguided gun aims ahead of a moving target. A munition without `motor` has a range of `lifetime * muzzle_velocity`. |
 | `projectile_archetype` | id (whole value) | 0 | Nickname of the projectile: a `Munition` for a `Gun`, a `Mine` for a `MineDropper`, a `CounterMeasure` for a `CounterMeasureDropper`. A launcher that names equipment of another class logs an error and has no projectile. |
-| `use_animation` | cstr (whole value) | empty | Animation of the launcher's model, played when it fires. In the decomp, an underscore before the name plays the animation of the ship or station that carries the launcher. |
+| `use_animation` | cstr (whole value) | empty | Animation of the launcher's model, played when it fires. With an underscore before the name, an animation of the ship or station that carries the launcher is played (decomp only). |
 
 `MineDropper` has no other keys.
 
@@ -29,12 +29,12 @@ Launcher keys plus:
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `dispersion_angle` | float, degrees | 0.0 | Largest random deviation of each shot from the aim direction: `CEGun` tilts the projectile velocity by a random angle between 0 and this value. |
-| `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). |
-| `turn_rate` | float, degrees/s | 15 | Turn speed of the gun's yaw and pitch joints: `CEGun::CJointChannel::Tick` moves each joint towards the aim angle by at most this rate. |
-| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | Read and stored; no code uses the limits. |
-| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped with an error line. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). |
+| `dispersion_angle` | float, degrees | 0.0 | Largest random deviation of a shot from the aim direction. |
+| `auto_turret` | bool | false | `true`: gun is a turret, and its hardpoint type is `hp_turret`. |
+| `turn_rate` | float, degrees/s | 15 | Speed at which the gun turns and tilts towards its target. |
+| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
+| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 | No effect. The joints of the gun's model limit its movement. |
+| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types that the gun fits, separated by commas. An unknown name is skipped and logged. Repeated keys **add** types. Without this key the gun fits 23 types: `hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10` and `hp_torpedo_special_1..2`. |
 
 `CGunArchetype::GetHPType` returns `hp_turret` when `auto_turret = true`, none when `projectile_archetype` is empty or names no record (logged once per gun), and otherwise the `hp_type` of the referenced `Munition`.
 
@@ -44,7 +44,7 @@ Launcher keys plus:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `ai_range` | float | 0.0 | Distance in metres at which the dropper reports an incoming missile: a guided munition in the owner's scanner list that targets the owner and is closer than this raises `INCOMING_MISSILE_DETECTED` for the AI; 0 disables the check. |
+| `ai_range` | float | 0.0 | Distance in metres at which the AI of the ship notices an incoming missile. Only guided munitions that target this ship and are on its scanner count. `0`: this dropper does not warn the AI. |
 
 ## Projectile keys (`Munition`, `Mine`, `CounterMeasure`)
 
@@ -52,11 +52,11 @@ Launcher keys plus:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `lifetime` | float | 0.0 | Seconds the projectile lives. |
-| `owner_safe_time` | float | -1.0 | Seconds after launch during which a guided munition or mine does not detonate on its owner. When the time ends, mines and countermeasures leave the owner's collision group. A negative value (the default) keeps the protection for the projectile's whole life, 0 gives none (`CProjectile::IsOwnerSafe`). |
-| `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | When true, the launcher fires only while the ship carries this projectile as cargo, at least one unit per barrel, and each shot removes one unit per barrel (`CELauncher::AmmoNeedsMet`, `DrawAmmoFromCargo`). |
-| `force_gun_ori` | bool | false | When true, the launcher fires straight along its barrel (`FireForward`) instead of at the aim point, on server and client. |
-| `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown as loot (resolved at read time). |
+| `lifetime` | float | 0.0 | Seconds until the projectile disappears. |
+| `owner_safe_time` | float | -1.0 | Seconds after launch in which a guided munition or mine does not detonate on its owner. Afterwards mines and countermeasures can also collide with the owner. `0`: no protection. Negative value: protection never ends. |
+| `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | `true`: each shot uses one unit of this projectile per barrel from the ship's cargo. Without enough units the launcher does not fire. `false`: no ammunition needed. |
+| `force_gun_ori` | bool | false | `true`: launcher fires straight along its barrel. `false`: it fires at the aim point. |
+| `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown when this projectile is loot. Define it before this section, because the name is looked up at once. |
 
 ## `[Munition]`
 
@@ -64,18 +64,18 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `damage` or `hull_damage` | float | 0.0 | Hit points removed from the hull, collision group or equipment the munition hits (`CSrvEqObj::MunitionHit`). A shield takes this value * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, multiplied by the `weapon_type` modifier. Both spellings set the same field. |
+| `damage` or `hull_damage` | float | 0.0 | Hit points that the hull, a collision group or a piece of equipment loses when it is hit. A shield loses this value * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, multiplied by the shield factor of `weapon_type`. Both spellings set the same value. |
 | `energy_damage` | float | 0.0 | Energy drained from the target's power on a hit that is not on a shield. On a shield it adds to the shield damage (see `damage`). |
-| `weapon_type` | id (whole value) | 0 | `[WeaponType]` nickname in `WeaponModDB.ini`: on a shield hit the server multiplies the damage by that type's `shield_mod` for each generator's `shield_type`, averaged over the generators. A missing entry gives 1.0 (`CEShield::GetWeaponModifier`). |
-| `motor` | id (whole value) | 0 | `[Motor]` nickname; empty means no motor (range = `lifetime * muzzle_velocity`). |
-| `seeker` | `dumb` \| `lock` | none (0) | `dumb` = 1, `lock` = 2 (case-insensitive), any other value = 0 (not seeking). A non-zero seeker changes the object type to `GUIDED`, otherwise `BULLET`. |
-| `time_to_lock` | float | 0.0 | With `seeker = lock`: seconds the gun has to hold the target before a launched munition receives it as its target (`CEGun` lock timer). |
-| `seeker_range` | float | 0.0 | Distance in metres within which the guided munition's seeker sees its target (`CGuided::SeekerCanSee`). For a `lock` seeker with `seeker_fov_deg` above 0, `CEGun::GetMunitionRange` reports it as the weapon range. |
-| `seeker_fov_deg` | float, degrees | 0 | The seeker sees a target only when the angle between the munition's nose and the target direction is at most this value (`CGuided::SeekerCanSee`). |
-| `max_angular_velocity` | float | 100.0 | Highest turn rate in radians per second that the server's homing steering of a guided munition requests (`CSrvGuided`). |
-| `detonation_dist` | float | 0.0 | Proximity fuse radius in metres: above 0, the server gives the guided munition a sphere of this radius that detonates it when an object enters, except the owner while `owner_safe_time` runs. |
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4, with an error line. |
-| `cruise_disruptor` | bool | false | When true, the guided munition's explosion has the cause `CRUISE_DISRUPTER`, which takes every ship it damages out of cruise (the server for NPC ships, the client for the player's ship) and starts `[EngineEquipConsts] CRUISE_DISRUPT_TIME`. |
+| `weapon_type` | id (whole value) | 0 | Makes the munition stronger or weaker against types of shield: nickname of a `[WeaponType]` in `WeaponModDB.ini`. Its `shield_mod` for the `shield_type` of the target multiplies the shield damage. For several shield generators, the average counts. Without an entry the factor is 1.0. |
+| `motor` | id (whole value) | 0 | `[Motor]` nickname. Without a motor, the range is `lifetime * muzzle_velocity`. |
+| `seeker` | `dumb` \| `lock` | none (0) | Makes the munition guided. `lock`: it homes in on the target that the gun has locked. `dumb`: it does not home in, but counts as a guided munition. Any other value: unguided. Upper and lower case do not matter. |
+| `time_to_lock` | float | 0.0 | `seeker = lock`: seconds that the gun must aim at a target before it is locked. A munition fired earlier does not home in. |
+| `seeker_range` | float | 0.0 | Distance in metres at which a guided munition can follow its target. With `seeker = lock` and `seeker_fov_deg` above 0, it is also shown as the range of the weapon. |
+| `seeker_fov_deg` | float, degrees | 0 | A guided munition follows its target only while the angle between its nose and the target is at most this value. |
+| `max_angular_velocity` | float | 100.0 | Highest turn rate of a guided munition in radians per second. |
+| `detonation_dist` | float | 0.0 | Distance in metres at which the guided munition detonates near an object. Its owner does not count during `owner_safe_time`. `0`: no proximity fuse. |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type of a gun that fires this munition, unless the gun has `auto_turret`. An unknown name counts as `hp_gun` and is logged. |
+| `cruise_disruptor` | bool | false | `true`: every ship that the explosion of this guided munition damages drops out of cruise. `[EngineEquipConsts] CRUISE_DISRUPT_TIME` then starts for that ship. |
 
 Example (synthetic):
 
@@ -98,11 +98,11 @@ Mines accept the shared projectile keys. Their default object type is `MINE`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `linear_drag` | float | 0.0 | Linear drag of the mine: its physics body gets the damping `linear_drag / mass`, which the seeking push compensates. |
-| `detonation_dist` | float | 0.0 | Distance in metres between the mine and the closest intruder inside its `seek_dist` sphere at which the server detonates the mine. With `seek_dist = 0` the mine has no such sphere (`CSrvMine::Arm`). |
+| `linear_drag` | float | 0.0 | Drag that slows the mine down. A heavier mine slows down less. A mine that homes in is not slowed. |
+| `detonation_dist` | float | 0.0 | Distance in metres at which the mine detonates near an object. It notices only objects within `seek_dist`. With `seek_dist = 0` it notices none and does not detonate by distance. |
 | `seek_dist` | float | 0.0 | Distance in metres at which the mine starts to home in. |
-| `acceleration` | float | -1.0 | Largest speed gain in m/s^2 while the mine moves towards its target. Exactly -1 means no limit (`CSrvMine::do_simulation_controller`). |
-| `top_speed` | float | 40.0 | Speed in m/s towards the target up to which the seeking mine accelerates. |
+| `acceleration` | float | -1.0 | Largest speed gain in m/s^2 while the mine moves towards its target. `-1`: no limit. |
+| `top_speed` | float | 40.0 | Speed in m/s up to which the mine accelerates towards its target. |
 
 ## `[CounterMeasure]`
 
@@ -110,8 +110,8 @@ Countermeasures accept the shared projectile keys and three additional settings.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `linear_drag` | float | 0.0 | Linear drag of the countermeasure: its physics body gets the damping `linear_drag / mass`. |
-| `range` | float | 0.0 | Radius in metres of the sphere around the countermeasure, checked once when it enters the system, in which guided munitions of other owners may be diverted to it (`CSrvCounterMeasure::DivertMissiles`). |
+| `linear_drag` | float | 0.0 | Drag that slows the countermeasure down. A heavier one slows down less. |
+| `range` | float | 0.0 | Radius in metres in which the countermeasure can divert guided munitions. They are checked once, at launch. Munitions of its owner are not diverted. |
 | `diversion_pctg` | int (float truncated) | 0 | Chance (percent) that a missile is diverted. |
 
 ## Hardpoint-type names

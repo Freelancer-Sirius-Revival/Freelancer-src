@@ -52,14 +52,14 @@ Only the classes in section 2 read additional keys. Other classes build their co
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `mesh` | string | none | 3D model (`.3db`/`.cmp`) of the window frame. |
-| `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. |
+| `mesh` | string | none | 3D model of the window frame (`.3db` or `.cmp`). |
+| `offset` | vector | `0, 0, 0` | Window position relative to its parent. |
+| `mouse_size` | vector | `0, 0, 0` | Half size of the area that reacts to the mouse. |
 | `no_z_enable` | flag | off | Not used in `[BaseFrame]`. |
 | `mouse_offset` | vector | - | Set in the original's file, not read. |
-| `z_order` | number -> unsigned | Win3D default (unchanged) | Draw layer. Not validated. |
-| `tooltip` | number -> int | `0` | String-resource id of the hover tooltip; `0` = none. |
-| `behavior`, `subcontrol`, `class_name` | - | - | No effect in `[BaseFrame]`: `behavior` and `subcontrol` are recognised and skipped, `class_name` is not tested there. |
+| `z_order` | number -> unsigned | Win3D default (unchanged) | Drawing layer. Value is not checked. |
+| `tooltip` | number -> int | `0` | String-resource id of the tooltip. `0`: no tooltip. |
+| `behavior`, `subcontrol`, `class_name` | - | - | No effect in `[BaseFrame]`. |
 
 ---
 
@@ -73,19 +73,19 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `mesh` | string | none | Button model. The same string (case-insensitive) is the key into `ButtonMontage.ini` (section 5.4): if a tile of that name exists the button is drawn from the icon montage. |
-| `mesh2` | string | empty | Second model (used by `ToggleButtonControl`). |
-| `button_sound` | string | none | Name of a UI sound slot played by the button; an empty value is ignored; not validated. |
-| `event` | string | none | Game command of the button. Recognised values (case-insensitive): `tractor`, `next`, `prev`, `next_subtarget`, `prev_subtarget`. Other values give the button no command and no tooltip. A recognised value also sets the tooltip. |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent (or hardpoint). |
-| `hardpoint` | string | none | See above. |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the click box. |
-| `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). |
-| `action_button` | flag | off | A selected button (or one lit while pressed) draws its body in `[Interface] action_button_selected_colour` of [decomp_extended.ini](decomp_extended.md) instead of `button_selected_colour`. |
-| `no_color_change` | flag | off | Draws the button body white in every state; the glow keeps its state colours. |
+| `mesh` | string | none | Button model. If `ButtonMontage.ini` (section 5.4) has an icon with this name (case-insensitive), the button shows that icon. |
+| `mesh2` | string | empty | Model of the button in its second state. Only `ToggleButtonControl` uses it. |
+| `button_sound` | string | none | Name of the UI sound that the button plays. An empty value is ignored. Value is not checked. |
+| `event` | string | none | Game command of the button: `tractor`, `next`, `prev`, `next_subtarget` or `prev_subtarget` (case-insensitive). It also sets the tooltip. With any other value the button has neither command nor tooltip. |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent window or hardpoint. |
+| `hardpoint` | string | none | Hardpoint of the parent's model to which the button is attached. Button moves with it. |
+| `mouse_size` | vector | `0, 0, 0` | Half size of the area that reacts to clicks. |
+| `no_mesh_render` | flag | off | On: button model is not drawn. Icon, or code of the game, draws the button instead. |
+| `action_button` | flag | off | On: selected or pressed button has the colour `[Interface] action_button_selected_colour` of [decomp_extended.ini](decomp_extended.md) instead of `button_selected_colour`. |
+| `no_color_change` | flag | off | On: button is white in every state. Its glow still changes colour. |
 | `no_z_enable` | flag | off | Not used. |
 | `tooltip` | number -> int | `0` | String-resource id of the tooltip. |
-| `tooltip2` | number -> int | `0` | Second tooltip id (alternate state). |
+| `tooltip2` | number -> int | `0` | String-resource id of the tooltip in the second state. |
 
 ### 2.2 `StaticControl`
 
@@ -94,20 +94,20 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `mesh` | string | none | Model. |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hit box. |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. |
-| `hardpoint` | string | none | See above. |
-| `no_z_enable` | flag | off | Despite the name, draws the model with the depth test on (off when not set) and tints the wireframe instead of outlining it. |
-| `zclear` | flag | off | Together with `no_z_enable`, draws the model with depth function "always" and depth writes on; without `no_z_enable` no effect. |
-| `no_mesh_render` | flag | off | Do not draw the solid model. |
-| `no_wire_render` | flag | off | Do not draw the wireframe. |
-| `no_coloring` | flag | off | Do not apply the HUD colour tint. |
-| `render_to_window` | flag | off | Render the model into the window's own viewport. |
+| `mouse_size` | vector | `0, 0, 0` | Half size of the area that reacts to the mouse. |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent window. |
+| `hardpoint` | string | none | Hardpoint of the parent's model to which this model is attached. It moves with the hardpoint. |
+| `no_z_enable` | flag | off | On: nearer objects can cover the model, and its wireframe is tinted. Off: model is drawn over everything that was drawn before it, and its wireframe is an outline. Name of the key says the opposite. |
+| `zclear` | flag | off | On, together with `no_z_enable`: model is drawn over everything that is already on screen, and can still cover what is drawn later. Without `no_z_enable` it has no effect. |
+| `no_mesh_render` | flag | off | On: solid model is not drawn. |
+| `no_wire_render` | flag | off | On: wireframe is not drawn. |
+| `no_coloring` | flag | off | On: model has its own colours, not the HUD colour. |
+| `render_to_window` | flag | off | On: model is drawn with its own camera inside the rectangle that `mouse_size` sets. |
 | `no_clear_render` | flag | on | Not used. |
-| `force_radius` | number | `0` | When non-zero, the model is drawn scaled by `force_radius / model radius`. |
-| `rotation_speed` | number | `0` | Yaw change in **radians** per second while `enable_rotation` is set; `0` turns the rotation update off. |
-| `enable_rotation` | flag | off | When set (and `rotation_speed` is non-zero), the yaw advances by `rotation_speed` times the frame time; when not set, the model returns to `starting_yaw_pitch_roll`. |
-| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Initial orientation: yaw, pitch, roll in **radians**. |
+| `force_radius` | number | `0` | Model is scaled to this radius. `0`: it has its own size. |
+| `rotation_speed` | number | `0` | Model rotates about its vertical axis at this speed, in **radians** per second, while `enable_rotation` is on. `0`: it does not rotate. |
+| `enable_rotation` | flag | off | On: model rotates at `rotation_speed`. Off: it returns to `starting_yaw_pitch_roll`. |
+| `starting_yaw_pitch_roll` | number ×3 | `0, 0, 0` | Rotation at start: yaw, pitch and roll in **radians**. |
 
 ### 2.3 `TextControl` and `EditControl`
 
@@ -115,15 +115,15 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)); an unknown nickname leaves the current font. |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. |
-| `hardpoint` | string | none | See above. |
+| `font` | string | system default | Font nickname from the `fonts` file ([client-ui-config.md](client-ui-config.md#51-fonts-file-truetype)). Unknown nickname does not change the font. |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent window. |
+| `hardpoint` | string | none | Hardpoint of the parent's model to which the text is attached. Text moves with it. |
 | `width` | number | `0` | Text box width. |
 | `height` | number | `0` | Text box height. |
 | `font_scale` | - | - | Not used. |
-| `stringID` | number -> int | none | String-resource id of the displayed text. Write it after `font`, `offset` and `width`, which set its layout. |
+| `stringID` | number -> int | none | String-resource id of the text. Write it after `font`, `offset` and `width`, because they set its layout. |
 | `justification` | number -> int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. |
-| `tooltip` | number -> int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. |
+| `tooltip` | number -> int | `0` | String-resource id of the tooltip. `0`: text does not react to the mouse. |
 
 ### 2.4 `ScrollControl`
 
@@ -131,16 +131,16 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `back_mesh`, `nextb_mesh`, `prevb_mesh`, `thumb_mesh` | string | none | Model of the part. |
-| `back_offset`, `nextb_offset`, `prevb_offset` | vector | `0, 0, 0` | Part position relative to its hardpoint. |
-| `thumb_offset0`, `thumb_offset1` | vector | `0, 0, 0` | Thumb position at the start and end of the track. |
-| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Parent hardpoint where this part attaches. |
-| `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half-extents of the part's click box. |
-| `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | Do not draw the part's model. |
+| `back_mesh`, `nextb_mesh`, `prevb_mesh`, `thumb_mesh` | string | none | Model of this part. |
+| `back_offset`, `nextb_offset`, `prevb_offset` | vector | `0, 0, 0` | Position of the part relative to its hardpoint. |
+| `thumb_offset0`, `thumb_offset1` | vector | `0, 0, 0` | Thumb position at start and end of the track. |
+| `back_hp`, `nextb_hp`, `prevb_hp`, `thumb_hp0`, `thumb_hp1` | string | identity | Hardpoint of the parent's model to which this part is attached. |
+| `back_mouse`, `nextb_mouse`, `prevb_mouse`, `thumb_mouse` | vector | `0, 0, 0` | Half size of the area of this part that reacts to clicks. |
+| `back_no_mesh_render`, `nextb_no_mesh_render`, `prevb_no_mesh_render`, `thumb_no_mesh_render` | flag | off | On: model of this part is not drawn. |
 | `min_range` | number -> int | `0` | Lowest value. |
 | `max_range` | number -> int | `0` | Highest value. |
-| `page_size` | number -> int | `1` | Value step for a page click. |
-| `slider_behavior` | flag | off | A click on the back plate starts a thumb drag at the cursor instead of paging, and the mouse wheel does not scroll. |
+| `page_size` | number -> int | `1` | Value change for one click beside the thumb. |
+| `slider_behavior` | flag | off | On: thumb jumps to a click beside it and follows the mouse. Mouse wheel does not scroll. Off: such a click scrolls by `page_size`. |
 | `no_z_enable` | flag | off | Not used. |
 
 ### 2.5 `CargoBarControl`
@@ -150,14 +150,14 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `mesh` | string | none | Model. |
-| `offset` | vector | `0, 0, 0` | Position relative to the parent. |
-| `hardpoint` | string | none | See above. |
-| `mouse_size` | vector | `0, 0, 0` | Half-extents of the hover box. |
-| `horizontal` | flag | off | Bar fills horizontally instead of vertically. |
-| `tooltip` | flag | off | Enable the hover tooltip. |
-| `tooltip2` | number -> int | `0` | Tooltip string-resource id; also turns the tooltip on. |
-| `color` | number ×4 | `0, 0, 0, 0` | R, G, B, A of the bar, each **`0 ... 255`** (truncated to a byte; not scaled). |
-| `color_highlight` | number ×4 | `255, 255, 0, 255` | R, G, B, A of the highlighted (used) part, each `0 ... 255`. |
+| `offset` | vector | `0, 0, 0` | Position relative to the parent window. |
+| `hardpoint` | string | none | Hardpoint of the parent's model to which the bar is attached. Bar moves with it. |
+| `mouse_size` | vector | `0, 0, 0` | Half size of the area that shows the tooltip. |
+| `horizontal` | flag | off | On: bar fills horizontally. Off: vertically. |
+| `tooltip` | flag | off | On: bar has a tooltip. |
+| `tooltip2` | number -> int | `0` | String-resource id of the tooltip. It also switches the tooltip on. |
+| `color` | number ×4 | `0, 0, 0, 0` | Colour of the bar: R, G, B, A, each **`0 ... 255`**. Values are not scaled, a fraction is cut off. |
+| `color_highlight` | number ×4 | `255, 255, 0, 255` | Colour of the used part of the bar: R, G, B, A, each `0 ... 255`. |
 
 ### 2.6 `ShipViewControl`
 
@@ -166,10 +166,10 @@ All three use the same parser ([NNButtonControl.cpp](../../src/Freelancer/Client
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `rot_speed` | vector | `0, 0, 0` | Rotation speed in degrees per second: yaw, pitch, roll. |
-| `offset` | vector | `0, 0, 0` | View offset. |
-| `object_ypr` | vector | `0, 0, 0` | Initial yaw, pitch, roll of the ship in degrees. |
+| `offset` | vector | `0, 0, 0` | Position of the preview relative to its hardpoint. |
+| `object_ypr` | vector | `0, 0, 0` | Rotation of the ship at start: yaw, pitch and roll in degrees. |
 | `viewSize` | vector | `0, 0, 0` | Size of the preview area. |
-| `hardpoint` | string | none | See above. |
+| `hardpoint` | string | none | Hardpoint of the parent's model to which the preview is attached. It moves with the hardpoint. |
 | `show_rect`, `show_wireframe` | flag | - | Not used. |
 | `rect_color`, `wire_color` | number ×4 | - | Not used. |
 
@@ -193,9 +193,9 @@ Read by `ReadHUDSection` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `shapes` | string | none | Shape database (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)) holding the HUD textures, relative to Data. |
-| `static_txm` | string | none | Texture used for the HUD static/noise overlay. |
-| `static_blend` | number -> int | `2` | Blend mode of the static overlay (source factor / destination factor): `1` = source alpha / inverse source alpha, `2` = source alpha / one, `3` = source colour / inverse source alpha, `4` = source colour / one, `5` = one / inverse source alpha, `6` = one / one at half brightness, `7` = no blending. |
+| `shapes` | string | none | Shape database with HUD textures (`[Texture]`/`[Shape]` file, see [client-audio-misc.md](client-audio-misc.md#5-shape-databases-texture-and-shape)), relative to Data. |
+| `static_txm` | string | none | Texture of the static (noise) over the HUD. |
+| `static_blend` | number -> int | `2` | Blend mode of static (source factor / destination factor): `1` = source alpha / inverse source alpha, `2` = source alpha / one, `3` = source colour / inverse source alpha, `4` = source colour / one, `5` = one / inverse source alpha, `6` = one / one at half brightness, `7` = no blending. |
 
 ### 4.2 Element sections
 
@@ -215,7 +215,7 @@ If several sections of the same name exist, one element is created for each. An 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `action` | string | empty | Command triggered by the button. Exact words (case-sensitive): `radio`, `status`, `zoom`, `navmap`, `toggle_manuevers` (sic, spelled as in the code). Any other value logs `unknown HUD_Button action` and the button has no command. |
+| `action` | string | empty | Command of this button. Exact words (case-sensitive): `radio`, `status`, `zoom`, `navmap`, `toggle_manuevers` (spelled like this). Any other value logs `unknown HUD_Button action`, and the button has no command. |
 | `object` | string | none | Button model. |
 | `object_pos` | vector | `0, 0, -5` | Button position. |
 | `tool_tip_id` | number -> int | `0` | Tooltip string-resource id. |
@@ -226,18 +226,18 @@ If several sections of the same name exist, one element is created for each. An 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. |
+| `corner` | string | none | Model of the comm window's corner frame. It has the HUD colour. |
 | `btn_pos` | vector | `0, 0, -2` | Position of the comm button. |
-| `win_pos` | vector | - | No effect. The window position is fixed. |
+| `win_pos` | vector | - | No effect, because the window position is fixed. |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. |
-| `fly_time` | number | none | No effect. The window opens and closes at once. |
-| `static` | flag | on | Show the static/noise overlay on the portrait. |
-| `speaker_offset` | - | - | Obsolete: logs a warning that names the two keys below; the value is not read. |
+| `fly_time` | number | none | No effect, because the window opens and closes at once. |
+| `static` | flag | on | Comm window shows static over the portrait. `0`: no static. |
+| `speaker_offset` | - | - | Obsolete and not read. It logs a warning that names the two keys below. |
 | `male_speaker_offset` | vector | `0, 0, 0` | Position of a male speaker's head model. |
 | `female_speaker_offset` | vector | `0, 0, 0` | Position of a female speaker's head model. |
-| `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model in degrees, about the x, y and z axis. |
-| `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (`fovx` in `cameras.ini` is the *full* angle). |
-| `backdrop` | string | none | Texture drawn behind the speaker. |
+| `speaker_rotate` | number ×3 | zero rotation | Rotation of the speaker model in degrees about the x, y and z axis (Euler angles). |
+| `video_fovx` | number | camera default | **Half** horizontal field of view of the portrait camera, in degrees (`fovx` in `cameras.ini` is the *full* angle). |
+| `backdrop` | string | none | Texture behind the speaker. |
 | `object`, `action`, `shut`, `open`, `delay`, `tool_tip_id` | - | - | Set in the original's file, not read. |
 
 ### 4.5 `[Maneuvers]`
@@ -246,7 +246,7 @@ If several sections of the same name exist, one element is created for each. An 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `maneuver` | **repeated**; 5 positional parameters | none | `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>`: `name`: behaviour name (resolved to a behaviour id by `BehaviorTypes::GetBehaviorID`; names `Dock`, `Goto`, `Formation`, `FreeFlight` (case-insensitive) additionally bind the button to a fixed command, others have no command); `tooltip ids`: string-resource id (number); `ids2`: not used; `mesh`: model of the enabled button; `gray mesh`: model of the disabled button. Both mesh strings are also looked up (case-insensitive) in `ButtonMontage.ini` (section 5.4). Not validated. |
+| `maneuver` | **repeated**; 5 positional parameters | none | Adds one maneuver button: `maneuver = <name>, <tooltip ids>, <ids2>, <mesh>, <gray mesh>`. `name`: `Dock`, `Goto`, `Formation` or `FreeFlight` (case-insensitive). With another behaviour name the button has no command. `tooltip ids`: string-resource id of the tooltip. `ids2`: not used. `mesh`: model of the enabled button. `gray mesh`: model of the disabled button. If `ButtonMontage.ini` (section 5.4) has an icon for one of these models, the icon is used. Values are not checked. |
 
 ### 4.6 `[Steer]`
 
@@ -254,8 +254,8 @@ If several sections of the same name exist, one element is created for each. An 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `radius` | number | `40` | Dead zone of the steering arrow: the arrow length is `0` while the cursor is within `radius` (same units as `range`) of the screen centre. |
-| `range` | number | `200` | Steering-arrow scale: the arrow length is the cursor distance from the screen centre divided by `range * width / 800` pixels (`width`: the 4:3-equivalent surface width). Mouse steering does not read it. |
+| `radius` | number | `40` | Dead zone: no steering arrows while the cursor is within this distance of the screen centre. Unit is that of `range`. |
+| `range` | number | `200` | Scale of the row of steering arrows between the screen centre and the cursor. A higher value makes the row shorter. Unit is one pixel on a 4:3 screen that is 800 pixels wide. It does not affect mouse steering. |
 | `color`, `size` | - | - | Set in the original's file, not read. |
 
 ---
@@ -270,7 +270,7 @@ Maps a hover tooltip's string id to the id of the longer "rollover" help text ([
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `map` | **repeated**; `a, b` | none | `a` = string id of the tooltip being shown (the hovered control's `tooltip` value), `b` = string id of the rollover text shown instead. Both are converted to integers. A repeated `a` keeps its **first** line. |
+| `map` | **repeated**; `a, b` | none | Longer help text for a tooltip: `a` = string id of the tooltip, `b` = string id of the rollover text shown instead. Both are converted to integers. If an `a` occurs twice, the **first** line counts. |
 
 ### 5.2 `interface\InfocardMap.ini`: `[InfocardMapTable]`
 
@@ -278,7 +278,7 @@ Extends object infocards ([InfocardMap.cpp](../../src/Freelancer/Client/NeuroNet
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `map` | **repeated**; `key, extra [, a, b, c]` | none | `key` = the object's `ids_info`; `extra` = a second string id appended to that object's infocard; `a`, `b`, `c` = switches (default `1`) for the equipment list, the commodity lists and the ships-for-sale list shown in the card. All values are converted to integers. A repeated `key` keeps its **first** line. Not validated. |
+| `map` | **repeated**; `key, extra [, a, b, c]` | none | Adds a second text to the infocard of an object and selects its lists. `key`: `ids_info` of the object. `extra`: string id of the second text. `a`, `b`, `c`: `0` hides the equipment list, the commodity lists or the list of ships for sale (default `1`). All values are converted to integers and not checked. If a `key` occurs twice, the **first** line counts. |
 
 ### 5.3 `interface\KnowledgeMap.ini`: `[KnowledgeMapTable]`
 
@@ -286,7 +286,7 @@ When the player reads the text identified by `key`, [the client](../../src/Freel
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `map` | **repeated**; `key, nickname, flags` | none | `key` = string id of the text (integer); `nickname` = object nickname (hashed with `CreateID`); `flags` = visit flags byte (low 8 bits of the integer). If `flags & 0x40` the nickname is interpreted as a **faction** nickname and resolved with `Reputation::GetID`. Several lines with the same `key` are all kept (newest first). |
+| `map` | **repeated**; `key, nickname, flags` | none | Object that the player discovers by reading a text. `key`: string id of the text. `nickname`: object. `flags`: visit flags (0 to 255) that the object gets. If `flags` contains `0x40`, `nickname` is a **faction** instead. Several lines with the same `key` all count. |
 
 ### 5.4 `interface\ButtonMontage.ini`: `[Montage]`
 
@@ -296,7 +296,7 @@ Within each `[Montage]` section the keys are processed in order:
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `size` | int | `0` | Tile edge in pixels of the 256-pixel atlas page; tiles per row = `256 / size` (4 if `size <= 0`). Resets the tile cursor to the page origin. Selects the shape: `32` -> `Montage32`, `64` -> `Montage64`. With another size the icons are not drawn, unless `texture` is `2` or `3`. |
-| `texture` | int | `0` | Atlas selector: `2` -> `HUD_targetingelement`, `3` -> `HUD_talkelement` (tile step fixed at `0.5`); any other value picks the shape by `size`. |
+| `size` | int | `0` | Size of one icon in pixels. `32` selects shape `Montage32`, `64` selects `Montage64`. With another size the icons are not drawn, unless `texture` is `2` or `3`. Atlas page is 256 pixels wide, so a row has `256 / size` icons (4 if `size` is 0 or less). After this key the next icon is again the first one of the page. |
+| `texture` | int | `0` | Atlas that contains the icons: `2` = `HUD_targetingelement`, `3` = `HUD_talkelement`. Both have two icons in a row. With any other value `size` selects the atlas. |
 | `num_pages` | int | - | Not used. |
-| *any other key* | `<anything> [, scale]` | - | The **key name is a tile name**: it is matched (case-insensitively) against the button's `mesh` string (or a maneuver's mesh strings). Tiles are assigned to atlas cells in file order, left to right then top to bottom (a page wraps back to the start after the last row). The first tile of a name counts. The first parameter is not used; the optional second parameter is the icon scale. With `0`, the default, the icon takes the size of the button's model. |
+| *any other key* | `<anything> [, scale]` | - | Adds one icon. The **key name** is the `mesh` of the button or maneuver that gets this icon (case-insensitive). Icons are assigned in file order, from left to right and then top to bottom. After the last row they start again at the top of the page. If a name occurs twice, the first line counts. The first parameter is not used. The second parameter is the icon scale. `0`, the default: icon has the size of the button's model. |

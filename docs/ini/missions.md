@@ -53,10 +53,10 @@ Read by `LoadMissionHeaderValues` ([MissionObjectLoad.cpp](../../src/Game/Conten
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `mission_title` | 0: string-table id | int | none (text unset) | Title of the mission. An unknown ID is not reported. |
+| `mission_title` | 0: string-table id | int | none (text unset) | Title of the mission. Unknown id is not reported. |
 | `mission_offer` | 0: string-table id | int | none | Text of the mission offer. |
-| `reward` | 0: money | int | 0 | Cash reward stored in the mission; split over the group when the mission succeeds. |
-| `npc_ship_file` | 0: path relative to Data | str | none | Opens that file with `OpenContentDataINI` and loads `[NPCShipArch]` records into the mission-local NPC ship table (same format as `missions\npcships.ini`, see [ai-and-encounters.md](ai-and-encounters.md)). If the file cannot be opened, no records are loaded and no message is written. |
+| `reward` | 0: money | int | 0 | Reward in credits. Group shares it when the mission succeeds. |
+| `npc_ship_file` | 0: path relative to Data | str | none | File with additional `[NPCShipArch]` records for this mission, in the format of `missions\npcships.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). If the file cannot be opened, no records are loaded and nothing is logged. |
 
 ## `[NPC]`
 
@@ -64,12 +64,12 @@ Mission character record (name, appearance, voice, ship archetype). Read by `Loa
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | id | 0 | Key of the record; also the name `[MsnShip] npc =` refers to. |
-| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume shown in space comms. Names are resolved by `pub::GF::GetBodyPart` (head with type 1, body with type 0) and `pub::GF::GetAccessory`; up to 8 accessories (`COSTUME_ACCESSORY_CAPACITY`) are stored. |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`; names longer than 79 characters are truncated. |
-| `npc_ship_arch` | 0: `[NPCShipArch]` nickname | id | cleared | Ship/pilot template from `npcships.ini` (or the mission's `npc_ship_file`). |
-| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. |
-| `individual_name` | 0: string-table id | int | 0 | Display name id of the character. |
+| `nickname` | 0: name | id | 0 | Name of the character. `[MsnShip] npc =` refers to it. |
+| `space_costume` | 0: head part, 1: body part, 2...: accessories | str | zeros | Costume of the character in comm window: head, body and up to 8 accessories. |
+| `voice` | 0: voice nickname | str | 0 | Voice of the character. Names can have up to 79 characters. |
+| `npc_ship_arch` | 0: `[NPCShipArch]` nickname | id | cleared | Ship and pilot of the character: record of `npcships.ini` or of the mission's `npc_ship_file`. |
+| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Faction of the character. Without a faction that has `[FactionProps]`, ships of this character are not created. |
+| `individual_name` | 0: string-table id | int | 0 | String id of the character's name. |
 
 ## `[MsnLoot]`
 
@@ -77,19 +77,19 @@ One loot crate definition. Each header adds a record; keys are applied to the ne
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | str (47 chars) | empty | Record name; its `CreateID` is also added to the record's label list. |
-| `archetype` | 0: equipment nickname | str | 0 | `pub::GetEquipmentID`. |
-| `string_id` | 0: id | int | 0 | Name string id of the crate. |
+| `nickname` | 0: name | str (47 chars) | empty | Name of the loot. It also counts as a label. |
+| `archetype` | 0: equipment nickname | str | 0 | Equipment or commodity inside the crate. |
+| `string_id` | 0: id | int | 0 | String id of the crate's name. |
 | `position` | 0,1,2: x,y,z | float | 0,0,0 | World position. |
-| `rel_pos_obj` | 0: object name | str (47) | empty | Position is relative to this object; setting the key also sets the relative-position flag (even for an empty value). |
-| `rel_pos_offset` | 0,1,2: x,y,z | float | 0,0,0 | Offset from `rel_pos_obj`. |
-| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Normalised before use. `0, 0, 0, 0` logs an error and gives the identity. |
-| `velocity` | 0,1,2 | float | 0 | Initial linear velocity. |
-| `angular_velocity` | 0,1,2 | float | 0 | Initial angular velocity. |
-| `equip_amount` | 0: count | int | 0 | Units in the crate. |
-| `health` | 0: scale | float | 0 | Hit-point scale. |
-| `label` | 0: label | id | none | Adds a label (may repeat). |
-| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (that is, can be jettisoned) | `false` marks the crate as not jettisonable. |
+| `rel_pos_obj` | 0: object name | str (47) | empty | Object from which the crate has the distance `rel_pos_offset`. `position` is then not used, even if this key has an empty value. |
+| `rel_pos_offset` | 0,1,2: x,y,z | float | 0,0,0 | Distance (x, y, z) from `rel_pos_obj`. |
+| `orientation` | 0..3: W,X,Y,Z quaternion | float | identity | Rotation of the crate as a quaternion. `0, 0, 0, 0` logs an error and gives no rotation. |
+| `velocity` | 0,1,2 | float | 0 | Speed of the crate when it is created. |
+| `angular_velocity` | 0,1,2 | float | 0 | Rotation speed of the crate when it is created. |
+| `equip_amount` | 0: count | int | 0 | Number of units in the crate. |
+| `health` | 0: scale | float | 0 | Hit points of the crate as a share of the maximum: `1` = undamaged. |
+| `label` | 0: label | id | none | Additional name for conditions and actions that accept labels. Repeatable. |
+| `can_jettison` | 0 | bool | record flag "cannot jettison" = 0 (that is, can be jettisoned) | `false`: player cannot jettison this loot. |
 
 ## `[MsnSolar]`
 
@@ -97,21 +97,21 @@ A solar object the mission places in space. Parsed by `LoadMissionSolarValues` (
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | str (47) | empty | Name; its hash is also added as a label. |
-| `position` | 0,1,2 | float | 0,0,0 | Position. |
-| `orientation` | 0..3: W,X,Y,Z | float | identity | Quaternion, normalised. |
-| `faction` | 0: faction nickname | str | `0xFFFFFFFF` | `pub::Reputation::GetReputationGroup`. |
-| `string_id` | 0: id | int | none | Display name string id. |
-| `pilot` | 0: pilot personality nickname | id | not set | Looked up in the [pilot personality table](ai-and-encounters.md) (`pilots_population.ini`, `pilots_story.ini`). An unknown name leaves the solar without a pilot. |
-| `archetype` | 0: solar archetype nickname | nick | 0 | `pub::GetNicknameID`. |
-| `loadout` | 0: loadout nickname | str | 0 | `pub::GetLoadoutID`. |
-| `system` | 0: system nickname | str | 0 | `pub::GetSystemID`. |
-| `base` | 0: base nickname | str | 0 | `pub::GetBaseID`. |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. |
-| `radius` | 0 | float | 150.0 | Clearance radius at spawn: when it is positive and `pub::SpaceObj::IsPosEmpty` reports the position occupied within this radius, the solar spawns at the position `pub::SpaceObj::GetEmptyPos` returns. |
-| `label` | 0: label | id | none | Extra label (may repeat). |
-| `costume` | 0: head, 1: body, 2...: accessories | str | zeros | Same grammar as `[NPC] space_costume`. |
-| `visit` | 0 | str | 0 | Only the exact word `unknowable` (case-insensitive) has an effect: it sets the solar's visit flag to `0x80`. Anything else is ignored. |
+| `nickname` | 0: name | str (47) | empty | Name of the solar. It also counts as a label. |
+| `position` | 0,1,2 | float | 0,0,0 | Position of the solar in the system. |
+| `orientation` | 0..3: W,X,Y,Z | float | identity | Rotation of the solar as a quaternion. |
+| `faction` | 0: faction nickname | str | `0xFFFFFFFF` | Faction of the solar. |
+| `string_id` | 0: id | int | none | String id of the solar's name. |
+| `pilot` | 0: pilot personality nickname | id | not set | Pilot of the solar: nickname from `pilots_population.ini` or `pilots_story.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). With an unknown name the solar has no pilot. |
+| `archetype` | 0: solar archetype nickname | nick | 0 | Solar archetype. |
+| `loadout` | 0: loadout nickname | str | 0 | Loadout of the solar. |
+| `system` | 0: system nickname | str | 0 | System in which the solar is created. |
+| `base` | 0: base nickname | str | 0 | Base that ships enter when they dock at this solar. |
+| `voice` | 0: voice nickname | str | 0 | Voice of the solar in comm messages. |
+| `radius` | 0 | float | 150.0 | Free space that the solar needs when it is created, as a radius in metres. If another object is inside this radius, the solar is created at the nearest free place that the game finds. `0`: this is not checked. |
+| `label` | 0: label | id | none | Additional name for conditions and actions that accept labels. Repeatable. |
+| `costume` | 0: head, 1: body, 2...: accessories | str | zeros | Costume of the solar's character in comm window, written like `[NPC] space_costume`. |
+| `visit` | 0 | str | 0 | `unknowable`: player never discovers this solar (visit flag `0x80`). Case-insensitive. Any other word is ignored. |
 
 ## `[MsnShip]` / `[MsnFormation]`
 
@@ -121,23 +121,23 @@ Both headers use the same parser (`LoadMissionShipValues`, [MissionObjectLoad.cp
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | str (47) | empty | Name of the group and of the template ship; its hash is added to the ship's labels. |
-| `npc` | 0: `[NPC]` nickname | id | cleared | Character record of the pilot. |
-| `random_name` | 0 | bool | false | Randomise the pilot name. |
-| `label` | 0: label | id | none | Adds a label (may repeat). |
-| `init_objectives` | 0: `[ObjList]` nickname | id | none | Initial directive list. Ignored if `init_metabehavior` was already set on this ship. |
-| `init_metabehavior` | 0: `[MetaBehavior]` nickname | id | none | Initial guide. Ignored if `init_objectives` was already set. |
-| `jumper` | 0 | bool | false | Ship arrives through a jump gate (also copied to the "original jump flag"). |
-| `cargo` | 0: good nickname, 1: count | str, float | none | `pub::GetGoodID`; an unknown good skips the whole line. Count is `ftol(float)`. May repeat (appends). |
-| `hit_points` | 0 | int | -1 (use archetype) | Sets both the start and the respawn hit points. |
-| `radius` | 0 | float | 7.0 | Clearance radius at spawn, as `[MsnSolar] radius`. |
-| `system` | 0: system nickname | str | not set | Only stored if the system exists in the content system table. |
-| `position` | 0,1,2 | float | 0,0,0 | Spawn position of the group. |
-| `rel_pos` | 0: heading (degrees), 1: `Player`, ship or formation name, 2: range (optional) | float, str (47), float | heading 0, range 2500.0 | Spawn at this heading and range from the player or an NPC ship of the mission; `position` is then ignored. If value 1 is no spawned ship, the origin of the system is used. |
-| `orientation` | 0..3: W,X,Y,Z | float | identity | Orientation at spawn. |
-| `arrival_obj` | 0: solar object nickname, 1: dock port index (optional) | str (47), int | empty / -1 | The ships launch from this object. Also sets the radius of the ships already in the group to 0. |
-| `formation` | 0: formation nickname | id | `CreateID("transport_liberty")` | Formation from `formations.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). Removes the template ship slot. |
-| `ship` | 0: nickname of an earlier `[MsnShip]` group | str (47) | none | Pulls the first ship of the named earlier group into this group and **deletes that earlier group**. A name that matches no group is ignored. Removes the template slot. |
+| `nickname` | 0: name | str (47) | empty | Name of the group and of its ship. It also counts as a label. |
+| `npc` | 0: `[NPC]` nickname | id | cleared | `[NPC]` record of the pilot. It sets name, faction, voice, costume and ship. |
+| `random_name` | 0 | bool | false | `true`: pilot has a random name. |
+| `label` | 0: label | id | none | Additional name for conditions and actions that accept labels. Repeatable. |
+| `init_objectives` | 0: `[ObjList]` nickname | id | none | [`[ObjList]`](missions-objlist.md) that the ship follows after it is created. It is ignored if `init_metabehavior` comes before it. |
+| `init_metabehavior` | 0: `[MetaBehavior]` nickname | id | none | `[MetaBehavior]` that the ship follows after it is created. It is ignored if `init_objectives` comes before it. |
+| `jumper` | 0 | bool | false | `true`: ship follows the player through jump gates and jump holes. |
+| `cargo` | 0: good nickname, 1: count | str, float | none | Cargo of the ship: `[0]` good, `[1]` number of units (a fraction is cut off). Repeatable. A line with an unknown good is ignored. |
+| `hit_points` | 0 | int | -1 (use archetype) | Hit points of the ship when it is created and when it is created again after a load or respawn. |
+| `radius` | 0 | float | 7.0 | Free space that the ship needs when it is created, as a radius in metres. It works like `[MsnSolar] radius`. |
+| `system` | 0: system nickname | str | not set | System in which the ships are created. Unknown system is ignored. |
+| `position` | 0,1,2 | float | 0,0,0 | Position at which the group is created. |
+| `rel_pos` | 0: heading (degrees), 1: `Player`, ship or formation name, 2: range (optional) | float, str (47), float | heading 0, range 2500.0 | Creates the group near another ship instead of at `position`: `[0]` direction in degrees, `[1]` `Player` or a ship of the mission, `[2]` distance in metres. If this ship does not exist, the origin of the system is used instead. |
+| `orientation` | 0..3: W,X,Y,Z | float | identity | Rotation of the group when it is created, as a quaternion. |
+| `arrival_obj` | 0: solar object nickname, 1: dock port index (optional) | str (47), int | empty / -1 | Ships launch from this object: `[0]` solar, `[1]` its dock port. Ships named before this line then need no free space (`radius` is 0). |
+| `formation` | 0: formation nickname | id | `CreateID("transport_liberty")` | Formation from `formations.ini` (see [ai-and-encounters.md](ai-and-encounters.md)). After this key the group has only ships from `ship` lines. Keys of a single ship, such as `npc` or `cargo`, have no effect in this section. |
+| `ship` | 0: nickname of an earlier `[MsnShip]` group | str (47) | none | Adds the ship of an earlier `[MsnShip]` to this formation. This `[MsnShip]` **no longer exists as a group of its own**. An unknown name is ignored. After this key, keys of a single ship have no effect in this section. |
 
 ## `[MsnRandEnc]`
 
@@ -145,8 +145,8 @@ A random trade lane/space attack encounter owned by the mission. Keys read by `C
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | str (31), id | empty | Name used by `Act_EnableEnc` / `Act_DisableEnc` and by the save game. |
-| `encounter_type` | 0: type | str | none | `TL_Attack` (case-insensitive; creates the `TLParams`/`TLPzr` objects) or `SP_Attack` (`SPParams`/`SPPzr`). Any other value keeps the previous objects. A section without a valid `encounter_type` is left out with an error line. **Put `nickname` before `encounter_type`.** The populator reads every subsequent key as an [encounter parameter](ai-and-encounters.md). |
+| `nickname` | 0: name | str (31), id | empty | Name for `Act_EnableEnc` and `Act_DisableEnc`. Saves use it too. |
+| `encounter_type` | 0: type | str | none | Kind of encounter: `TL_Attack` (attack on a trade lane) or `SP_Attack` (attack in space), case-insensitive. All following keys are [encounter parameters](ai-and-encounters.md). **Write `nickname` before `encounter_type`.** A section without a valid `encounter_type` is ignored and logged. |
 
 ## `[NNObjective]`
 
@@ -154,10 +154,10 @@ One entry of the "navigation network" objective list shown in the mission journa
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name or number | id | cleared | If value 0 parses (MSVCRT `atoi`) to a non-zero number it is used directly as the objective id (this is how saved games reload); otherwise `CreateID(name)`. Referenced by `Act_SetNNObj`, `Act_SetNNState`, `Act_SetNNHidden`. |
-| `type` | 0: type; 1...: type-specific | see below | none | Creates the objective and parses the remaining values. Value 0 is either a number (first char digit or `-`; `0` skips the line) or a word: `navmarker` = 2, `base` = 1, `ids` = 3, `rep_inst` = 4 (case-insensitive). Anything else skips the line. Types 5–8 exist only as numbers (written by save games; 7 and 8 parse nothing). A number outside 1–8 skips the line. |
-| `state` | 0 | int or word | 0 (see note) | A number is the state/type code that is sent to the client; the words `ACTIVE` or `HIDDEN` set the state code to 10 and the hidden flag to false / true. Other words give 10 with the hidden flag unchanged. If `state` is missing the code stays 0. |
-| `hidden` | 0 | bool | false | Hidden flag of the objective. |
+| `nickname` | 0: name or number | id | cleared | Name of the objective for `Act_SetNNObj`, `Act_SetNNState` and `Act_SetNNHidden`. Names must not start with a number, because the game then uses this number as id. Saves do this. |
+| `type` | 0: type; 1...: type-specific | see below | none | Kind of objective: `navmarker` (2), `base` (1), `ids` (3) or `rep_inst` (4), case-insensitive. Values after it depend on the kind. Numbers work too. 5 to 8 exist only as numbers and are written by saves. Line with any other word or number is ignored. |
+| `state` | 0 | int or word | 0 (see note) | `ACTIVE`: objective is shown. `HIDDEN`: objective is hidden. Numbers are sent to the client as state, as in saves. Any other word counts as state 10 (the state of `ACTIVE` and `HIDDEN`) and does not change `hidden`. Without this key the state is 0. |
+| `hidden` | 0 | bool | false | `true`: objective is hidden. |
 
 Type-specific values (value 0 is the type itself):
 
@@ -178,9 +178,9 @@ Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Dialog id (`CreateID`), referenced by `Act_StartDialog`. Must be the first line. |
-| `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system or `system` is missing, the dialog does not start. |
-| `line` | 0: speaker, 1: target, 2: comm text nickname | str, str, nick | n/a | One line of dialogue. Speaker and target are `Player` (exact case), the nickname of an NPC ship in the specified system or the nickname of a space object. Labels are not searched. If the speaker or the target of the first line does not exist, the dialog does not start. |
+| `nickname` | 0: name | id | n/a | Name of the dialog for `Act_StartDialog`. It must be the first line. |
+| `system` | 0: system nickname | str | none | Dialog starts only while the player is in this system. Without this key it never starts. |
+| `line` | 0: speaker, 1: target, 2: comm text nickname | str, str, nick | n/a | One spoken line: speaker, target and text. Speaker and target are `Player` (exact case), an NPC ship in this system or a space object, given by nickname. Labels do not work. If the speaker or the target of the first line does not exist, the dialog does not start. |
 
 The first line plays when the dialog starts. Each other line plays after the line before it in the file, with a pause of 0.5 seconds (1 second after the first line if its target is a player).
 
@@ -192,10 +192,10 @@ A named list of guide behaviours. A section without `MB_GotoGuide` or `MB_DockGu
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | id | `CreateID("")` | ID of the list; a duplicate id keeps the first list. |
-| `system` | - | - | - | Recognised and ignored. |
-| `MB_GotoGuide` | see below | | | Creates a goto guide. |
-| `MB_DockGuide` | see below | | | Creates a dock guide. |
+| `nickname` | 0: name | id | `CreateID("")` | Name of the list. If a name occurs twice, the first list counts. |
+| `system` | - | - | - | No effect. |
+| `MB_GotoGuide` | see below | | | Ship flies to a position or an object (goto guide). |
+| `MB_DockGuide` | see below | | | Ship docks (dock guide). |
 
 `MB_GotoGuide`:
 
@@ -223,12 +223,12 @@ Use a separate `[Trigger]` section for each trigger and put `nickname` first. Th
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. |
-| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. |
-| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. |
+| `nickname` | 0: name | id | n/a | Name of the trigger for `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger` and `Act_Save`. |
+| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`: trigger waits for its condition from mission start. `INACTIVE`: another trigger must activate it first. `COMPLETE`: trigger counts as already finished. Case-insensitive. Any other word counts as `INACTIVE`. |
+| `repeatable` | 0 | bool | false | `true`: trigger can fire again after it has fired. |
 | `system` | - | - | - | Has no effect. |
-| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first with a warning in the log. With no condition, the loader logs an error and skips the trigger. The error names a misspelt condition with its line. |
-| `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. |
+| `Cnd_*` | per condition | | | Condition that must be true before the actions run. **Use exactly one.** A second `Cnd_*` replaces the first and logs a warning. Without a condition the trigger is ignored, and an error is logged. This error names a misspelt condition with its line. |
+| `Act_*` | per action | | | **Actions that run when the condition is true**, in file order. Any number of lines, one action per line. |
 
 The loader uses `stricmp` and takes the first match in the condition and action tables. It skips unknown keys with a [warning in the log](parsers.md#iteration-model). Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 

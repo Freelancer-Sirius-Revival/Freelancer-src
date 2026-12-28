@@ -69,8 +69,8 @@ Read by `CFCOManager::LoadConfiguration` ([DACOM.cpp](../../src/Engine/DACOM/DAC
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A lone `.` gives the exe directory. Any other value that starts with `.`, such as `.x`, is a folder name. |
-| `IgnoreDACOMEnv` | bool | false | When enabled, the `DACOM` environment variable does not replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Folder that is searched for the DLLs named in `[Libraries]`. A path that starts with `\`, `/` or a drive letter is used as it is. Any other path is relative to the **folder of the EXE**: `.\` or `.` is that folder, and each leading `..\` goes up one folder. `/` works like `\`. A name that only starts with a dot, such as `.x`, is a folder name. |
+| `IgnoreDACOMEnv` | bool | false | `true`: environment variable `DACOM` does not replace `DllPath`. `false`: it replaces `DllPath` if it is set. Write `true` or `1` to ignore the variable, because `yes` and an empty value count as `false`. |
 
 The [`DACOM` environment variable](../../src/Engine/DACOM/DACOM.cpp) replaces `DllPath` unless `IgnoreDACOMEnv` is enabled.
 
@@ -82,7 +82,7 @@ Loaded by `CFCOManager::LoadLibraries` ([DACOM.cpp](../../src/Engine/DACOM/DACOM
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. A name with spaces must be in double quotes. The name must include its extension (`ReadFile.dll`) because no default extension is added. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. |
+| one DLL per line | bare word | none | DLL that is loaded at start. Repeatable, one DLL per line. DLLs are loaded in file order, and the order matters because later sections create components from DLLs that are already loaded. Write the name with its extension (`ReadFile.dll`), because none is added. A name with spaces needs double quotes. Text after the name is ignored. Bare name is searched in `DllPath`, an absolute path is used as it is. File in `bin\` sets `DllPath = .\`, so the DLLs of the decomp beside the EXE are loaded. Missing DLL logs "unable to find dll", a DLL that fails to load logs "unable to load dll". Both are skipped. Line can have up to 259 characters. |
 
 If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else.
 
@@ -94,7 +94,7 @@ Read by `CSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. |
+| `Name` or `Name = extra` | component name + optional text | none | System component that is created at start, one per line in file order. Its name must be registered by a loaded DLL. Optional text after `=` is passed to the component. `OK` or `FAILED` is logged for each line. A component that cannot be created or initialised is left out, and the next line is processed. Empty lines and lines that start with `;` are skipped. Line can have up to 255 characters. Without this section there are no components. |
 
 The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/Engine/RP9/RP9.cpp)).
 
@@ -108,7 +108,7 @@ Read by `CEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/Engi
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value passed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). |
+| `Name` or `Name = value` | component name + optional token | none | Engine component that is created at start, one per line in file order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the files of the game). `= <word>` after the name passes one word without spaces to the component. `;` starts a comment. A component that cannot be created or initialised is left out and logged. |
 
 If `[Engine]` is missing the engine loads no sub-components and logs nothing. If the profile parser cannot be acquired, loading fails.
 
@@ -122,7 +122,7 @@ Read by `CRenderManager::LoadPlugins` ([RenderManager.cpp](../../src/Engine/Rend
 
 | Entry | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `PluginName` | bare word | none | One render plug-in per line, created in the listed order (`VMesh`, `TriMesh`, `SphereMesh`). Lines beginning with `;` are skipped; the name is cut at the first blank, tab or `;`. The order is significant: the shipped file notes that `TriMesh` must come before `SphereMesh` because "subsystems attempt to create objects in order listed". A plug-in that cannot be created is skipped without a message. |
+| `PluginName` | bare word | none | Render plug-in that is created at start, one per line in file order (`VMesh`, `TriMesh`, `SphereMesh`). `TriMesh` must come before `SphereMesh`, because objects are created by the first plug-in that can do it. `;` starts a comment. Plug-in that cannot be created is skipped without a message. |
 
 A missing section logs "[RenderManager] section not found!" and the manager fails to initialise.
 
@@ -132,7 +132,7 @@ Read by `CTriMeshPlugin::Initialize` ([TriMesh.cpp](../../src/Engine/RendComp/Tr
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Tristrips` | bool / INI integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). |
+| `Tristrips` | bool / INI integer | 1 | Models are drawn with the triangle strips of their files. `0`: strips are converted to triangle lists when a model is loaded. Upper and lower case do not matter in the key name. Section 1.1 describes the number format. |
 
 ---
 
@@ -144,31 +144,38 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | **Not read.** The original reads the key and does not use the value. |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | **Not read.** The original reads this key and does not use its value. |
 | `DeviceType` | string | `Hardware` | **Not read**, like `DeviceId`. |
 | `DeviceTypeFallback` | int | 0 | **Not read**, like `DeviceId`. |
-| `MGSDB` | path | empty | Hardware-quirk database (for example `FLConfigDatabase.txt`), used as written. An empty value skips the database. The file uses its own syntax, not INI. |
-| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). |
-| `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). |
-| `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). |
-| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). |
-| `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). |
-| `HARDWARE_VERTEXPROCESSING` | bool | 0 | Not read: **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero.** The vertex-processing keys are mutually exclusive in this priority order. |
-| `LOCKABLE_BACKBUFFER` | bool | 0 | Non-zero creates the back buffer with `D3DPRESENTFLAG_LOCKABLE_BACKBUFFER` and without multisampling; `LockBuffer` fails without it. (The comment in the original `DACOM.INI` misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) |
-| `USE_SYSLOCK` | bool | 0 | 0 adds `D3DLOCK_NOSYSLOCK` to texture and buffer locks. |
-| `HANDLE_SWAPLOSS` | bool | **1** | Non-zero: when `Present` and then `TestCooperativeLevel` return `D3DERR_DEVICELOST`, the pipeline re-creates its buffers. |
+| `MGSDB` | path | empty | Path of a file with workarounds for certain graphics cards (for example `FLConfigDatabase.txt`). Without a value no workarounds are used. This file has its own syntax, not INI. |
+| `FPU_PRESERVE` | bool | 0 | Not 0: Direct3D does not change the precision of the floating-point unit (`D3DCREATE_FPU_PRESERVE`). |
+| `MULTITHREADED` | bool | 0 | Not 0: several threads can call Direct3D (`D3DCREATE_MULTITHREADED`). |
+| `PUREDEVICE` | bool | 0 | Not 0: Direct3D creates a pure device (`D3DCREATE_PUREDEVICE`), which cannot return most of its states. |
+| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Not 0: vertices are calculated by the processor, not by the graphics card. This key has priority over the two keys below. |
+| `MIXED_VERTEXPROCESSING` | bool | 0 | Not 0: vertices can be calculated by the processor and by the graphics card. It counts only if `SOFTWARE_VERTEXPROCESSING` is 0. |
+| `HARDWARE_VERTEXPROCESSING` | bool | 0 | Not read. **Graphics card calculates vertices if `SOFTWARE_VERTEXPROCESSING` and `MIXED_VERTEXPROCESSING` are 0.** |
+| `LOCKABLE_BACKBUFFER` | bool | 0 | Not 0: game can read the back buffer directly, and multisampling is off. `0`: `LockBuffer` fails. Comment in the original `DACOM.INI` has the misspelt name `LOCAKABLE_BACKBUFFER`, which is not read. |
+| `USE_SYSLOCK` | bool | 0 | `0`: textures and buffers are locked with `D3DLOCK_NOSYSLOCK`, so that a lock does not block the rest of Windows. |
+| `HANDLE_SWAPLOSS` | bool | **1** | Not 0: renderer creates its buffers again after Direct3D has lost the device. |
 
 ### 8.2 Pipeline properties (read for every entry, default applies when absent)
 
-| Key (pipeline-state id) | Default | Key (pipeline-state id) | Default |
+| Key | ID | Default | Meaning |
 |---|---|---|---|
-| `TEXTURE` (0) | 0x1 | `CLEAR_COLOR` (8) | 0x0 |
-| `LIGHTING` (1) | 0x1 | `CLEAR_ZDEPTH` (9) | 0x3F800000 (1.0f bits) |
-| `TEXTURE_LOD` (2) | 0x1 | `CLEAR_STENCIL` (10) | 0xFFFFFFFF |
-| `TEXTURE_ALLOW_8BIT` (3) | 0x0 | `STATE_CACHE` (11) | 0x1 |
-| `TEXTURE_ALLOW_32BIT` (4) | 0x1 | `BROKEN_MOD2X` (12) | 0x0 |
-| `TEXTURE_ALLOW_DXT` (5) | 0x1 | `BROKEN_FLIP` (13) | 0x0 |
-| `BROKEN_MULTITEXTURE` (6) | 0x1 | `VIEWSPACE_LIGHTS` (7) | 0x1 |
+| `TEXTURE` | 0 | 0x1 | `0`: models are drawn without textures. |
+| `LIGHTING` | 1 | 0x1 | No code uses this property. The same line also sets the render state `LIGHTING`. |
+| `TEXTURE_LOD` | 2 | 0x1 | `0`: only the largest mip level of a texture is loaded. |
+| `TEXTURE_ALLOW_8BIT` | 3 | 0x0 | `0`: textures with 8 bits and a palette are not used. |
+| `TEXTURE_ALLOW_32BIT` | 4 | 0x1 | `0`: textures with 32 bits per pixel are not used. |
+| `TEXTURE_ALLOW_DXT` | 5 | 0x1 | `0`: DXT textures are not used. |
+| `BROKEN_MULTITEXTURE` | 6 | 0x1 | No effect, because the number of texture stages of the graphics card replaces this value. |
+| `VIEWSPACE_LIGHTS` | 7 | 0x1 | Not 0: lights are passed to Direct3D relative to the camera. `0`: in world coordinates. |
+| `CLEAR_COLOR` | 8 | 0x0 | Colour that clears the screen at start. Client replaces it with its own colour. |
+| `CLEAR_ZDEPTH` | 9 | 0x3F800000 (1.0f bits) | Depth that clears the depth buffer, as the bits of a float in hexadecimal. `0x3F800000` is 1.0. |
+| `CLEAR_STENCIL` | 10 | 0xFFFFFFFF | Value that clears the stencil buffer. |
+| `STATE_CACHE` | 11 | 0x1 | No code uses this value. |
+| `BROKEN_MOD2X` | 12 | 0x0 | Not 0: blend operation `MODULATE2X` counts as not supported by the graphics card. |
+| `BROKEN_FLIP` | 13 | 0x0 | Not 0: finished picture is always copied to the screen, never flipped. |
 
 Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
 
@@ -176,7 +183,23 @@ Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_
 
 These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is an INI integer. Table and ability index: [RP9.cpp](../../src/Engine/RP9/RP9.cpp).
 
-`DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
+| Key | ID | Meaning |
+|---|---|---|
+| `DEVICE_GEOMETRY` | 4 | `1`: graphics card counts as able to transform and light vertices. Default graphics settings and default resolution use this value. |
+| `TEXTURE_SQUARE_ONLY` | 5 | Not 0: all textures are made square. |
+| `TEXTURE_MAX_WIDTH` | 6 | Maximum texture width in pixels for large pictures. Wider pictures are split. |
+| `TEXTURE_MAX_HEIGHT` | 7 | Maximum texture height in pixels for large pictures. Higher pictures are split. |
+| `TEXTURE_CUBEMAPS` | 8 | `0`: environment maps are off, and their option cannot be used. |
+| `DEPTH_BIAS` | 9 | `0`: flat shadows are not drawn. |
+| `FOG_VERTEX` | 10 | No code uses this value. |
+| `FOG_PIXEL` | 11 | No code uses this value. |
+| `FOG_RANGE` | 12 | No code uses this value. |
+| `FOG_W` | 13 | Not 0: graphics card counts as able to draw fog by W depth. Cutscenes and nebulae use this value. |
+| `RASTER_ANTIALIASEDGES` | 14 | No code uses this value. |
+| `DEVICE_SUPPORT_LEVEL` | 15 | `1` (unknown hardware), `2` (driver not supported) or `3` (hardware not supported): game shows a warning at start. With any other value there is no warning. |
+| `TEXTURE_TRILINEAR` | 16 | No code uses this value. |
+| `DEVICE_BAD_MODE` | 17 | Screen modes of this width or wider are not used. `0`: no limit. |
+| `DEVICE_BAD_4444` | 18 | No code uses this value. |
 
 ### 8.4 Direct3D render states (default applies when absent)
 
@@ -196,8 +219,8 @@ Read by `CDirectX9::LoadFormatClasses`; the section is optional and not present 
 
 | Line | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. |
-| `clear` | bare line | n/a | A line starting with `cle` (the code compares only the first three characters, case-insensitive) empties the whole catalogue, including the built-in classes. |
+| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | Pixel formats that the game tries for one texture class, in this order. `CLASS` is the four-character name of the class. Shorter name gives a wrong class. Each format is `bits:red:green:blue:alpha` (five integers), separated by commas. Unknown formats are left out. Line for an existing class **replaces** its list. `;` starts a comment. |
+| `clear` | bare line | n/a | Removes all texture classes, including the built-in ones. Every line that starts with `cle` counts as `clear`. |
 
 ---
 
@@ -209,21 +232,21 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A text that ends too early logs a warning and selects the default device. The digits are not checked. |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). With `NONE`, a sound that asks for neither a position in space nor a pan gets a buffer with a pan control instead of a 3D one. The other values change only a line in FLSpew.txt: DirectSound chooses the algorithm. |
-| `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). |
-| `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. |
-| `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. |
-| `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The comment in the original file lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. |
-| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. The file of the decomp has 128, the original file 24. |
-| `use2DHW` | bool | 1 | Use hardware 2D buffers. |
-| `use3DHW` | bool | 1 | Use hardware 3D buffers. |
-| `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. |
-| `ALLOW_SW_TO_HW` | bool | 0 | The reverse; same condition. |
-| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Force frequency-controlled sounds into software buffers. |
-| `NEVER_SET_START_POS` | bool | 0 | Never set the start position of a buffer. |
-| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | Extra sound debug notices. |
-| `max3DPan` | int | 100 (0x64) | Stored as the float `value * 100` (3D pan range). Not validated. |
+| `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Sound device: DirectSound GUID in braces (at most 39 characters). GUID of zeros selects the default device. A text that ends too early logs a warning and selects the default device. Digits are not checked. |
+| `3D_SW_Algorithm` | enum | `LIGHT` | Requested algorithm for 3D sound in software: `FULL`, `LIGHT`, `BASIC`, `USER` or `NONE` (case-insensitive). The first four only change a line in FLSpew.txt, because DirectSound chooses the algorithm. With `NONE`, a sound that has neither a position nor a pan gets a buffer with pan control instead of a 3D buffer. |
+| `useNoHW` | bool | 0 | `1`: hardware sound buffers are off by default. `use2DHW` and `use3DHW` then have the default 0. If one of them is set to 1 in the file, it still counts. |
+| `rightHandedCoordinates` | bool | 1 | `1`: sound positions use a right-handed coordinate system. `0`: left-handed. |
+| `createAll2DInSoftware` | bool | 0 | `1`: every 2D sound uses a software buffer. |
+| `speakerConfiguration` | int | not applied | Speaker layout that the game sets in DirectSound: `1` = headphones, `2` = stereo, `7` = quad, `8` = surround (from the comment in the original file). Without this key or its value the game sets no layout. Value is not checked. |
+| `maxSoundChannels` | int | 0 (automatic) | Maximum number of simultaneous sounds. `0`: number of free hardware buffers of the sound card, but at least 8. If the card reports none, the value stays 0. File of the decomp has 128. Original: 24. |
+| `use2DHW` | bool | 1 | `1`: sounds without a 3D position can use hardware buffers. |
+| `use3DHW` | bool | 1 | `1`: sounds with a 3D position can use hardware buffers. |
+| `ALLOW_HW_TO_SW` | bool | 0 | `1`: playing sound can move from a hardware to a software buffer. It works only if `use2DHW` or `use3DHW` is on. |
+| `ALLOW_SW_TO_HW` | bool | 0 | `1`: playing sound can move from a software to a hardware buffer. It works only if `use2DHW` or `use3DHW` is on. |
+| `FORCE_FREQ_CONTROL_TO_SW` | bool | 1 | Sounds with variable pitch always use software buffers. `0`: they can use hardware buffers. |
+| `NEVER_SET_START_POS` | bool | 0 | `1`: sound that starts late plays from its beginning. `0`: it starts at the position it would have reached by then. |
+| `DISPLAY_EXTRA_DEBUG_INFO` | bool | 0 | `1`: extra messages about sounds are logged. |
+| `max3DPan` | int | 100 (0x64) | How far a sound without a 3D buffer is panned to its direction, in percent. `100`: full pan when the sound is directly at the side. Value is not checked. |
 
 ### 9.2 `[AudioProperties]` (EAX reverb)
 
@@ -231,12 +254,12 @@ Float keys use a separate parser: the longest prefix of `0123456789eE.+-` is tak
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `useEAX` | bool | 0 | Enable the EAX reverb flag. |
+| `useEAX` | bool | 0 | `1`: EAX reverb is on. |
 | `reverbBaseEnvironment` | int | 0 | EAX base environment preset. |
 | `reverbMasterVolume` | float | 0.0 | Reverb master volume. |
 | `reverbDecayTime` | float | 0.1 | Reverb decay time. |
 | `reverbDamping` | float | 1.0 | Reverb damping. |
-| `reverbMix` | float, stored as int | 0 | **Not read.** The original reads the key and does not use the value. |
+| `reverbMix` | float, stored as int | 0 | **Not read.** The original reads this key and does not use its value. |
 
 None of the numeric ranges are validated.
 
@@ -248,15 +271,15 @@ Read by `CreateParticlePools` ([AppearancePool.cpp](../../src/Engine/Alchemy/App
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `FxBasicAppearance.poolSize` | int | 1000 | Maximum live basic particles (each uses 4 vertices and 6 indices). Not validated; 0 allocates an empty pool. |
-| `FxParticleAppearance.poolSize` | int | 1000 | Maximum live particle-effect objects ("generates effects, not particles"). |
-| `FxRectAppearance.poolSize` | int | 1000 | Rectangle particles. |
-| `FxPerpAppearance.poolSize` | int | 1000 | Perpendicular-quad particles. |
-| `FxMeshAppearance.poolSize` | int | 1000 | Mesh appearances (the original comment: enough for all trade lane rings of a system). |
-| `FxOrientedAppearance.poolSize` | int | 1000 | Oriented particles. |
-| `FLDustAppearance.poolSize` | int | 1000 | Dust particles (custom appearance). |
-| `FLBeamAppearance.poolSize` | int | 1000 | Beam segments (5 vertices and 24 indices each). |
-| `Alchemy.useMaterialBatcher` | bool | 1 (not read) | The key is not read. The original reads it and discards the value. |
+| `FxBasicAppearance.poolSize` | int | 1000 | Maximum number of basic particles at the same time. `0`: none. Value is not checked. |
+| `FxParticleAppearance.poolSize` | int | 1000 | Maximum number of particle effects at the same time. It counts effects, not their particles. |
+| `FxRectAppearance.poolSize` | int | 1000 | Maximum number of rectangle particles at the same time. |
+| `FxPerpAppearance.poolSize` | int | 1000 | Maximum number of perpendicular-quad particles at the same time. |
+| `FxMeshAppearance.poolSize` | int | 1000 | Maximum number of mesh appearances at the same time. According to the original comment, 1000 is enough for all trade lane rings of a system. |
+| `FxOrientedAppearance.poolSize` | int | 1000 | Maximum number of oriented particles at the same time. |
+| `FLDustAppearance.poolSize` | int | 1000 | Maximum number of dust particles at the same time. |
+| `FLBeamAppearance.poolSize` | int | 1000 | Maximum number of beam segments at the same time. |
+| `Alchemy.useMaterialBatcher` | bool | 1 (not read) | **Not read.** The original reads this key and does not use its value. |
 
 Comments in the original file mention `Alchemy.maxVertices` / `Alchemy.maxIndices`; the code does not read these keys.
 
@@ -268,7 +291,7 @@ Read by `CDeformable::InitializeFromDescriptor` ([Deformable.cpp](../../src/Engi
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DeformRate` | int | 0 | `N` gives a per-instance deformation rate of `1/N` as a float; 0 (or the key absent) gives rate 0. Each new instance then gets a random phase scaled by that rate. Not validated. |
+| `DeformRate` | int | 0 | How often the skin of a character model is updated, in times per second. `0`: in every frame. Characters start at different times, so that they are not all updated in the same frame. Value is not checked. |
 
 ---
 
@@ -280,8 +303,8 @@ Read by `CMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/En
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the batcher's scratch buffer. Not validated. |
-| `Bin1SortOrder` | int | 2 | Sort mode of the second bin. Values 2 to 5 are processed; 6 and 7 print "sort order unimplemented" and draw nothing; 1 prints a warning ("sort state not well implemented"); any other value does nothing. |
+| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the memory for batched draw calls. If it is too small, the game allocates more and logs one warning. Value is not checked. |
+| `Bin1SortOrder` | int | 2 | Drawing order of transparent materials, sorted by depth: `2` = ascending, `3` = descending, `4` and `5` = the same two with the triangles of each draw sorted too. Any other value draws no transparent batched materials. `1`, `6` and `7` also log a warning. |
 
 ### 12.2 `[BatchedMaterials]`
 
@@ -289,8 +312,8 @@ Read by `CMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../s
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `Type` | regular expression | none | Repeatable. A material whose (remapped) type string matches the expression is created as a batched material. Key compared with `_stricmp`. |
-| `Name` | regular expression | none | Repeatable. Same, matched against the lower-cased material name. |
+| `Type` | regular expression | none | Materials that are drawn in batches, selected by type. Value is a regular expression for the type name (after remapping). Repeatable. |
+| `Name` | regular expression | none | Materials that are drawn in batches, selected by name. Value is a regular expression. Write it in lower case, because material names are converted to lower case first. Repeatable. |
 
 Any other key is ignored. A line must contain `=`. The expression language is the small Henry-Spencer-style engine in `Shading/MaterialRegex.cpp` (see the shipped example `Type = .*OcOt`). The first rule that matches wins.
 
@@ -311,8 +334,8 @@ Read in the `CTextureLibrary` startup ([TextureLibrary.cpp](../../src/Engine/Sha
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode. |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load, for example 128. |
+| `TEXTURE_LOD_LOAD` | int | 1 | Not 0: all mip levels of a texture are loaded, up to the size in `TEXTURE_LOD_LOAD_MIN`. `0`: only the largest level is loaded. |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Largest width and height in pixels of a loaded texture, for example 128. Larger mip levels are skipped. `0`: no limit. |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 
@@ -320,7 +343,7 @@ Read by `FormatMapLoadFromParser`; not present in the file in `bin\`. The librar
 
 | Line | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Left of `=`: six fields separated by blanks or `:`; each is a non-negative integer or `*` (match anything). Fields 0 to 3 are compared with the source format's bits per pixel, red bits, green bits and blue bits; fields 4 and 5 are both compared with its alpha bits. Right of `=`: the first four characters are the FourCC of the target format class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`); it must be a known format FourCC, otherwise the row maps to "no format". `;` starts a comment. Rows are tried in order, the first match wins; DXT source formats map to themselves. A line with an empty right-hand side is ignored. |
+| `f0:f1:f2:f3:f4:f5 = FOUR` | text line, repeatable | built-in rows | Selects the texture class in which textures of a format are stored. Left of `=`: six fields separated by blanks or `:`. They are bits per pixel, then red, green and blue bits, then alpha bits twice. Each field is a number or `*` for any number. Right of `=`: four characters of the texture class (for example `DAOP`, `DAA1`, `DAA4`, `DAA8`, `DAOT`). Unknown class gives no format. The first line that matches counts. DXT textures keep their format. A line without a class is ignored. `;` starts a comment. |
 
 ---
 
