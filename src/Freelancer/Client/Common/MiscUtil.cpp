@@ -471,6 +471,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         AppendPlaceholder(&cursor, end, code, *val, variant);
     }
+
     if (cursor >= end)
         cursor = end - 1;
     *cursor = L'\0';

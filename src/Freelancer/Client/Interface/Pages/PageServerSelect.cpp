@@ -319,6 +319,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RefreshListStatus();
 
     ShowLegend();
+
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
     m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;

@@ -44,8 +44,8 @@ namespace Archetype
     bool GetArchLODGlobals(float* outScale);
 
     // Give the ranges to the renderer. The list has at least one set. blendSource replaces the
-    // ranges of every set when it is not
-    // null. Returns the farthest range, or NO_LOD_PICK without a model.
+    // ranges of every set when it is not null. Returns the farthest range, or NO_LOD_PICK without
+    // a model.
     float ComputeLODPick(long engineIndex, LODRangeList& list, float const* blendSource,
                          bool solarOrShip);
 }
