@@ -79,7 +79,8 @@ namespace
     float const SCROLL_THUMB_CAP = 0.002f;
     // Seconds before a held arrow repeats.
     float const SCROLL_REPEAT_DELAY = 0.3f;
-    // Seconds.
+    // Seconds between two steps of a held arrow.
+    float const SCROLL_REPEAT_INTERVAL = 1.0f / 60.0f;
     float const CYCLE_REPEAT_INTERVAL = 0.1f;
     // In step mode a click on the track moves by this part of the range.
     float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
@@ -625,20 +626,21 @@ void CUIScroll::RepeatHeldArrow()
 {
     if (m_DragPart == SCROLL_PART_NONE)
         return;
-    if (m_RepeatTimer < 0.0f)
-    {
-        if (m_DragPart == SCROLL_PART_UP)
-        {
-            SetValue(m_Value - m_Step);
-            NotifyParent();
-        }
-        else if (m_DragPart == SCROLL_PART_DOWN)
-        {
-            SetValue(m_Value + m_Step);
-            NotifyParent();
-        }
-    }
+
+    // A long frame has several steps.
     m_RepeatTimer = (float)(m_RepeatTimer - GetClientFrameTimeCapped());
+    int steps = 0;
+    while (m_RepeatTimer < 0.0f)
+    {
+        m_RepeatTimer += SCROLL_REPEAT_INTERVAL;
+        ++steps;
+    }
+    if (steps == 0)
+        return;
+
+    float const change = steps * m_Step;
+    SetValue(m_DragPart == SCROLL_PART_UP ? m_Value - change : m_Value + change);
+    NotifyParent();
 }
 
 // Retail: 0x00596b90

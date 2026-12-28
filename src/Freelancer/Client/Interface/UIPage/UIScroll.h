@@ -92,7 +92,7 @@ protected:
     void DrawArrowVertical(ScrollHitRect const* rect, bool up);
     void DrawArrowHorizontal(ScrollHitRect const* rect, bool left);
     void BeginDraw();
-    // One step per frame when m_RepeatTimer has run out.
+    // Steps at a fixed rate, whatever the frame rate is, once m_RepeatTimer has run out.
     void RepeatHeldArrow();
     void PressArrowOrTrack(Vector const& local);
     void NotifyParent();
