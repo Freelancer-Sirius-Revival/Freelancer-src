@@ -23,47 +23,18 @@
 
 static const char COMPONENT_NAME[] = "SoundManager";
 
-// The IIDs end in E5 60 where the DirectSound SDK has A7 70.
-static const GUID CLSID_DIRECT_SOUND = {
-    0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
-static const GUID IID_DIRECT_SOUND_RETAIL = {
-    0x279AFA83, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
-static const GUID IID_DIRECT_SOUND3D_LISTENER_RETAIL = {
-    0x279AFA84, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
-static const GUID IID_DIRECT_SOUND3D_BUFFER_RETAIL = {
-    0x279AFA86, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
-// IID_IDirectSoundNotify (SetupInstanceNotify).
-static const GUID IID_DIRECT_SOUND_NOTIFY = {
-    0xB0210783, 0x89CD, 0x11D0, {0xAF, 0x08, 0x00, 0xA0, 0xC9, 0x25, 0xCD, 0x16}};
-
-// Failure to query IKsPropertySet only disables EAX.
-static const GUID IID_KS_PROPERTY_SET = {
-    0x31EFAC30, 0x515C, 0x11D0, {0xA9, 0xAA, 0x00, 0xAA, 0x00, 0x61, 0xBE, 0x93}};
+// The property sets of EAX 2.0.
 static const GUID DS_PROP_SET_EAX20_LISTENER = {
     0x4A4E6FC0, 0xC341, 0x11D1, {0xB7, 0x3A, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 static const GUID DS_PROP_SET_EAX20_BUFFER = {
     0x4A4E6FC1, 0xC341, 0x11D1, {0xB7, 0x3A, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
-// The four words of a PCM format as the archetypes, WavLib and ISoundManager's format calls
-// pass it (fmt8).
-enum Fmt8Word
-{
-    FMT8_CHANNELS = 0,
-    FMT8_BYTES_PER_SAMPLE = 1,
-    FMT8_SAMPLES_PER_SEC = 2,
-    FMT8_BLOCK_ALIGN = 3,
-    FMT8_WORDS = 4,
-};
-
-// The PCM descriptor ISoundManager::CreateArchetypeFromSource reads and hands to
-// CSoundArchetype::FillFromPcm.
+// The source of ISoundManager::CreateArchetypeFromSource.
 struct SoundPcmSource
 {
-    // FillFromPcm's fmt8: channels, bytes per sample, rate, block align.
-    unsigned short Format[FMT8_WORDS];
+    SoundFormat Format;
     unsigned long LoopStart;
     unsigned long LoopEnd;
-    unsigned long Unused;       // not read
     unsigned long ByteCount;
     void* Samples;
 };
@@ -76,7 +47,7 @@ public:
 
     IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API GetFormat(void* out) override;
+    Genresult DACOM_API GetFormat(SoundFormat* out) override;
     Genresult DACOM_API GetSamples(void* out) const override;
     unsigned long DACOM_API GetNumFrames() const override;
     float DACOM_API GetGain() const override;
@@ -87,7 +58,7 @@ public:
     bool DACOM_API IsReady() const override;
     Genresult DACOM_API GetLoopRange(unsigned long* start, unsigned long* end) override;
 
-    Genresult FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
+    Genresult FillFromPcm(const SoundFormat& format, unsigned long byteCount,
                           unsigned long loopStart, unsigned long loopEnd, const void* samples,
                           IDirectSound* directSound, unsigned long flags);
     // The caller opens the file as an IFileSystem and this reads the RIFF straight out of its
@@ -95,18 +66,15 @@ public:
     Genresult FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
                           unsigned long flags);
 
-    unsigned short GetSamplesPerSec() const { return m_SamplesPerSec; }
-    unsigned short GetBlockAlign() const { return m_BlockAlign; }
+    unsigned long GetSamplesPerSec() const { return m_Format.SamplesPerSec; }
+    unsigned short GetBlockAlign() const { return m_Format.BlockAlign; }
     unsigned long GetLoopStart() const { return m_LoopStart; }
     unsigned long GetLoopEnd() const { return m_LoopEnd; }
     unsigned long GetFlags() const { return m_Flags; }
     IDirectSoundBuffer* GetBuffer() const { return m_Buffer; }
 
 private:
-    unsigned short m_ChannelCount;
-    unsigned short m_BytesPerSample;
-    unsigned short m_SamplesPerSec;
-    unsigned short m_BlockAlign;
+    SoundFormat m_Format = {};
     unsigned long m_LoopStart;
     unsigned long m_LoopEnd;
     unsigned long m_NumFrames;
@@ -114,7 +82,6 @@ private:
     unsigned long m_DurationMs;
     unsigned long m_Flags;
     IDirectSoundBuffer* m_Buffer;
-    bool m_SamplesReady;
 };
 
 struct ArchMapEntry
@@ -174,6 +141,15 @@ struct SoundInstance
 
 using SoundInstanceList = std::list<SoundInstance>;
 
+// The value of the EAX property that takes the whole reverb. Decay is in seconds.
+struct EaxReverb
+{
+    unsigned long Environment;
+    float Volume;
+    float Decay;
+    float Damping;
+};
+
 class CSoundManager final : public CAggregatedComponent<CSoundManager, ISoundManager, ISoundManagerStatus>
 {
 public:
@@ -182,8 +158,8 @@ public:
 
     IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API SetPcmFormat(unsigned short const* fmt) override;
-    Genresult DACOM_API GetPcmFormat(unsigned short* fmt) override;
+    Genresult DACOM_API SetPcmFormat(SoundFormat const& format) override;
+    Genresult DACOM_API GetPcmFormat(SoundFormat* out) override;
     Genresult DACOM_API SetMasterGain(float gain) override;
     Genresult DACOM_API SetMaxChannels(unsigned long count) override;
     Genresult DACOM_API SetSpeakerConfig(unsigned long index) override;
@@ -214,7 +190,7 @@ public:
                                       unsigned long* pcb) override;
     Genresult DACOM_API EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
                                       unsigned long cb) override;
-    int DACOM_API CreateArchetypePcm(void* fmt, unsigned long byteCount, unsigned long loopStart,
+    int DACOM_API CreateArchetypePcm(SoundFormat const& format, unsigned long byteCount, unsigned long loopStart,
                                      unsigned long loopEnd, void const* samples,
                                      unsigned long archFlags) override;
     int DACOM_API CreateArchetypeFromSource(void const* source, unsigned long archFlags) override;
@@ -234,7 +210,7 @@ public:
     Genresult DACOM_API MixerTick(ISoundListenerPose* listenerPose) override;
     Genresult DACOM_API StopInstanceBuffer(ISoundSource const* playKey) override;
     Genresult DACOM_API PlayInstanceBuffer(ISoundSource const* playKey) override;
-    Genresult DACOM_API GetArchetypeFormat(int id, void* out) override;
+    Genresult DACOM_API GetArchetypeFormat(int id, SoundFormat* out) override;
     Genresult DACOM_API GetArchetypeSamples(int id, void* out) override;
     unsigned long DACOM_API GetArchetypeFrames(int id) override;
     float DACOM_API GetArchetypeGain(int id) override;
@@ -251,6 +227,10 @@ public:
     void DumpDeviceNotices();
     void ApplyListener();
     CSoundArchetype* LookupArchetype(int id) const;
+    template <class Access>
+    Genresult AccessPrimaryProperty(GUID const* set, unsigned long prop, unsigned long support, Access access);
+    template <class Fill>
+    int CreateArchetype(Fill fill);
     int InsertArchetype(CSoundArchetype* archetype);
     void DestroyAllArchetypes();
     void StopInstancesForArch(int archID);
@@ -289,10 +269,8 @@ private:
     float m_EaxVol;
     float m_EaxDecay;
     float m_EaxDamp;
-    unsigned long m_SavedEaxEnv;   // cached EAX preset for restore
-    float m_SavedEaxVol;           // cached EAX volume for restore
-    float m_SavedEaxDecay;         // cached EAX decay for restore
-    float m_SavedEaxDamp;          // cached EAX damping for restore
+    EaxReverb m_SavedEax = {};     // the reverb before the first change
+    bool m_EaxSaved = false;
     unsigned long m_Flags;
     unsigned long m_CapsFlags;
     unsigned long m_FreeHw3DBuffers; // DSCAPS::dwFreeHw3DAllBuffers
@@ -327,7 +305,7 @@ private:
 class CWavSink
 {
 public:
-    virtual unsigned char Consume(const unsigned short* fmt8, const void* samples,
+    virtual unsigned char Consume(const SoundFormat& format, const void* samples,
                                   unsigned long byteCount) = 0;
 };
 

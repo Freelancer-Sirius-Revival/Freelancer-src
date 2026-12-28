@@ -21,6 +21,7 @@
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "dsound.lib")
+#pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "msacm32.lib")
 
@@ -228,7 +229,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
     }
 
     const HRESULT createHr =
-        CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
+        CoCreateInstance(CLSID_DirectSound, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectSound,
                          reinterpret_cast<void**>(&m_DirectSound));
     if (FAILED(createHr))
     {

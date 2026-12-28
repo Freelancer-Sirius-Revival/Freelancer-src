@@ -25,11 +25,6 @@
 
 static const char COMPONENT_NAME[] = "SoundStreamer";
 
-static const GUID CLSID_DIRECT_SOUND = {
-    0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
-static const GUID IID_DIRECT_SOUND_RETAIL = {
-    0x279AFA83, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
-
 // Defined in SoundStreamer.cpp, used by both files.
 extern HACMDRIVER g_FraunhoferDriver;
 void Fdump(unsigned int flags, const char* file, int line, const char* message);

@@ -860,7 +860,7 @@ bool StreamingSound::FindWavChunks(WavChunks& out)
         }
         else if (id == mmioFOURCC('f', 'a', 'c', 't'))
             out.Fact = dwordChunk;
-        m_ReadCursor += size;
+        m_ReadCursor = NextRiffChunk(m_MappedView, m_ReadCursor + size, size, m_MappedSize);
         if (out.Format != nullptr && out.Fact != nullptr && out.Data != nullptr)
             break;
     }

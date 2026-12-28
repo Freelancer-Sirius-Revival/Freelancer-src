@@ -33,6 +33,14 @@ inline unsigned long RiffChunkBytesInFile(const RIFFCHUNK* chunk, unsigned long 
     return chunk->cb < available ? chunk->cb : available;
 }
 
+// The offset of the chunk after one of the given length that ends at end. A chunk with an odd length
+// has a 0 after it, which some programs leave out.
+inline unsigned long NextRiffChunk(const unsigned char* view, unsigned long end, unsigned long length,
+                                   unsigned long fileSize)
+{
+    return (length & 1) != 0 && end < fileSize && view[end] == 0 ? end + 1 : end;
+}
+
 // False when the extra bytes of a compressed format are not all in the file.
 inline bool IsWaveFormatInFile(const WAVEFORMATEX* format, unsigned long bytesToFileEnd)
 {

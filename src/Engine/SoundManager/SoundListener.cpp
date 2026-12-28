@@ -300,7 +300,7 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     }
 
     IKsPropertySet* propertySet = nullptr;
-    if (wrapper.Buffer->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) !=
+    if (wrapper.Buffer->QueryInterface(IID_IKsPropertySet, reinterpret_cast<void**>(&propertySet)) !=
         0)
     {
         wrapper.ReleaseBuffer();
@@ -317,32 +317,13 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
 
     if ((m_CapsFlags & SOUND_FLAG_EAX) == 0)
     {
-        // The buffer is not pre-zeroed and the Get result is ignored; whatever is there lands
-        // in the m_SavedEax* fields.
-        unsigned long cached[4];
-        propertySet->Get(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0, cached,
-                         sizeof(cached), nullptr);
-        m_SavedEaxEnv = cached[0];
-        BitCopy(m_SavedEaxVol, cached[1]);
-        BitCopy(m_SavedEaxDecay, cached[2]);
-        BitCopy(m_SavedEaxDamp, cached[3]);
+        m_EaxSaved = propertySet->Get(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0,
+                                      &m_SavedEax, sizeof(m_SavedEax), nullptr) == DS_OK;
         m_CapsFlags |= SOUND_FLAG_EAX;
     }
 
-    struct EaxBlob
-    {
-        unsigned long Env;
-        float Vol;
-        float Decay;
-        float Damp;
-    };
-    EaxBlob blob;
-    blob.Env = (unsigned long)m_EaxEnv;
-    blob.Vol = m_EaxVol;
-    blob.Decay = m_EaxDecay;
-    blob.Damp = m_EaxDamp;
-    propertySet->Set(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0, &blob, sizeof(blob));
-    // The property set is released as on the failure paths.
+    EaxReverb reverb = {(unsigned long)m_EaxEnv, m_EaxVol, m_EaxDecay, m_EaxDamp};
+    propertySet->Set(DS_PROP_SET_EAX20_BUFFER, EAX_REVERB_ALL_PROPERTIES, nullptr, 0, &reverb, sizeof(reverb));
     propertySet->Release();
     wrapper.ReleaseBuffer();
     return GR_OK;
@@ -353,75 +334,62 @@ Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned int* env, float* vol, 
                                                 float* damp)
 {
     *env = (unsigned int)m_EaxEnv;
-    BitCopy(*vol, m_EaxVol);
-    BitCopy(*decay, m_EaxDecay);
-    BitCopy(*damp, m_EaxDamp);
-    return BitCast<Genresult>(*damp);
+    *vol = m_EaxVol;
+    *decay = m_EaxDecay;
+    *damp = m_EaxDamp;
+    return GR_OK;
 }
 
+// Calls access with the property set of the primary buffer when the sound card supports the property
+// in the given way. The property set exists only while there is a buffer with 3D control.
+template <class Access>
+Genresult CSoundManager::AccessPrimaryProperty(GUID const* set, unsigned long prop, unsigned long support,
+                                               Access access)
+{
+    if (m_DirectSound == nullptr)
+        return GR_GENERIC;
+
+    WAVEFORMATEX format;
+    FillProbeFormat(&format);
+    DsBufferDescWrapper wrapper(&format);
+    m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr);
+    if (wrapper.Buffer == nullptr)
+        return GR_GENERIC;
+
+    Genresult result = GR_GENERIC;
+    IKsPropertySet* propertySet = nullptr;
+    if (m_Primary->QueryInterface(IID_IKsPropertySet, reinterpret_cast<void**>(&propertySet)) == 0)
+    {
+        ULONG supported = 0;
+        propertySet->QuerySupport(*set, prop, &supported);
+        if ((supported & support) != 0)
+        {
+            access(propertySet);
+            result = GR_OK;
+        }
+        propertySet->Release();
+    }
+    wrapper.ReleaseBuffer();
+    return result;
+}
+
+// Also GR_OK when the card supports the property and does not answer.
 // Retail: 0x06ee2940
 Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long prop, void* buf,
                                                 unsigned long cb, unsigned long* pcb)
 {
-    // A 22050/16/2 probe buffer is created, but the property set is queried on the primary
-    // buffer (m_Primary). The Get result is ignored.
-    Genresult result = GR_GENERIC;
-    if (m_DirectSound == nullptr)
-        return result;
-
-    WAVEFORMATEX format;
-    FillProbeFormat(&format);
-
-    DsBufferDescWrapper wrapper(&format);
-    m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr);
-    if (wrapper.Buffer != nullptr)
+    return AccessPrimaryProperty(set, prop, KS_PROPERTY_SUPPORT_GET, [&](IKsPropertySet* propertySet)
     {
-        IKsPropertySet* propertySet = nullptr;
-        if (m_Primary->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) == 0)
-        {
-            ULONG support = 0;
-            propertySet->QuerySupport(*set, prop, &support);
-            if ((support & KS_PROPERTY_SUPPORT_GET) != 0)
-            {
-                propertySet->Get(*set, prop, nullptr, 0, buf, cb, pcb);
-                result = GR_OK;
-            }
-            propertySet->Release();
-        }
-    }
-    wrapper.ReleaseBuffer();
-    return result;
+        propertySet->Get(*set, prop, nullptr, 0, buf, cb, pcb);
+    });
 }
 
 // Retail: 0x06ee2af0
 Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
                                                 unsigned long cb)
 {
-    // As EaxGetPrimary.
-    Genresult result = GR_GENERIC;
-    if (m_DirectSound == nullptr)
-        return result;
-
-    WAVEFORMATEX format;
-    FillProbeFormat(&format);
-
-    DsBufferDescWrapper wrapper(&format);
-    m_DirectSound->CreateSoundBuffer(&wrapper.Desc, &wrapper.Buffer, nullptr);
-    if (wrapper.Buffer != nullptr)
+    return AccessPrimaryProperty(set, prop, KS_PROPERTY_SUPPORT_SET, [&](IKsPropertySet* propertySet)
     {
-        IKsPropertySet* propertySet = nullptr;
-        if (m_Primary->QueryInterface(IID_KS_PROPERTY_SET, reinterpret_cast<void**>(&propertySet)) == 0)
-        {
-            ULONG support = 0;
-            propertySet->QuerySupport(*set, prop, &support);
-            if ((support & KS_PROPERTY_SUPPORT_SET) != 0)
-            {
-                propertySet->Set(*set, prop, nullptr, 0, data, cb);
-                result = GR_OK;
-            }
-            propertySet->Release();
-        }
-    }
-    wrapper.ReleaseBuffer();
-    return result;
+        propertySet->Set(*set, prop, nullptr, 0, data, cb);
+    });
 }
