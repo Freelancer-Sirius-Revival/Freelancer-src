@@ -19,7 +19,6 @@ Original clients or servers would read a corrected packet wrongly.
 | ID | Bug | When it shows |
 |---|---|---|
 | <span id="ga-217">GA-217</span> | REQUESTSPACESCRIPT has no fields for position and camera mode. | Multiplayer: `Act_CallThorn` with a position plays the scene at the target object. Stock multiplayer missions do not use `Act_CallThorn`, and single player passes all fields. |
-| <span id="ga-043">GA-043</span> | POP_UP_DIALOG sends the text with the length of the title. | Multiplayer: a pop-up dialog whose title and text differ in length. |
 | <span id="ga-045">GA-045</span> | SETGROUPFEELINGS has no count of its relations. | No server sends it. |
 | <span id="ga-042">GA-042</span> | TRADERESPONSE sends a pointer instead of its data. | No client sends it. |
 

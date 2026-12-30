@@ -150,20 +150,14 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06bfdde0
+// Retail: 0x06bfdde0, which sends only as many bytes of the text as the title has (GA-043).
 unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     RPCWirePutText(stream, Title);
-    stream.Put(Text.Size);
-    // The size of the text goes out, but then only Title.Size bytes. A text shorter than the title
-    // is filled up with zeros.
-    const unsigned int textBytes = Text.Size < Title.Size ? Text.Size : Title.Size;
-    stream.PutBytes(Text.Data.get(), textBytes);
-    for (unsigned int index = textBytes; index < Title.Size && !stream.Failed(); ++index)
-        stream.Put((unsigned char)0);
+    RPCWirePutText(stream, Text);
     stream.Put(Buttons);
     return stream.FinishEncode(outLength);
 }
@@ -316,8 +310,6 @@ unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Reads the title and the text by their own lengths, although Encode sends the text with the
-// length of the title.
 unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {

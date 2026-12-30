@@ -138,7 +138,7 @@ public:
             GetUncounted(data, size);
     }
 
-    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the
+    // PLAYER_TRADE and SETDIRECTIVE count bytes apart from the copy: Reserve counts, the
     // Uncounted functions and Skip move in the buffer. Reserve returns false after an error, also
     // an earlier one. The count moves even then, and one that wraps past 2^32 is an error.
     bool Reserve(unsigned int size, unsigned int error)

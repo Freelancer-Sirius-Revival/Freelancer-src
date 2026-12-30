@@ -69,11 +69,12 @@ The decomp sends 0, except where the table says otherwise.
 - The decoder skips the player ID of `PLAYER_TRADE_ACCEPT_TRADE` and gives 0.
 - An action with several bits has only the header and the action byte.
 
-### `0x1b` POP_UP_DIALOG (GA-043)
+### `0x1b` POP_UP_DIALOG
 
-The packet has the correct length of the text, but as many bytes of the text as the title has. The
-receiver reads the text by its own length, so title and text must have the same length. The decomp
-fills a shorter text up with zeros.
+Freelancer 1.1 sends the correct length of the text, but as many bytes of the text as the title has.
+Its receiver reads the text by its own length, so only a title and a text of the same length arrive
+intact. The decomp sends the whole text ([GA-043](../retail_bugs_fixed.md#ga-043)), which the
+original receiver reads correctly. The bytes are the same when both have the same length.
 
 ## 3. Channel 2, server to client
 
