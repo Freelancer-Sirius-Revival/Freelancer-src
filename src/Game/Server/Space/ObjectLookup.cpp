@@ -407,18 +407,50 @@ namespace
         return point;
     }
 
+    // The solar of the base a player's ship launches from: the first one that has a free terminal
+    // for the ship, so a ship that moors leaves a planet from its mooring fixture and not from its
+    // docking ring. Without one, and always in the original, it is the first solar.
+    const CSrvGameObject& ChooseLaunchSolar(const std::list<CSrvGameObject*>& solars,
+                                            GameClientID playerID)
+    {
+        if (solars.size() > 1)
+        {
+            for (const CSrvGameObject* const solar : solars)
+            {
+                if (Server_RequestFreeTerminal(solar->GetID(), playerID) != pub::AI::NO_DOCK_PORT)
+                    return *solar;
+            }
+        }
+        return *solars.front();
+    }
+
+    // CEqObj::LaunchPos turns the ship away from the dock. A moored ship faces the moor and backs
+    // out (CLaunchBehavior), so its orientation is turned back about its own Y axis, to that of the
+    // hardpoint, which NPCs launch with too.
+    void FaceMoor(const CEqObj& dock, int port, Matrix& orientation)
+    {
+        if (!IsMooringTerminal(dock.Eqobjarch()->DockingSpheres[port].Type))
+            return;
+        for (int row = 0; row < 3; ++row)
+        {
+            orientation.e[row][0] = -orientation.e[row][0];
+            orientation.e[row][2] = -orientation.e[row][2];
+        }
+    }
+
     LaunchPoint LaunchFromPort(const CEqObj& object, int port)
     {
         LaunchPoint point;
         point.ObjectID = object.GetID();
         point.Port = port;
         Matrix orientation;
-        object.LaunchPos(point.Position, orientation, port);
+        if (object.LaunchPos(point.Position, orientation, port))
+            FaceMoor(object, port, orientation);
         point.Orientation = MatrixToQuaternion(orientation);
         return point;
     }
 
-    // From a docking ring or a free terminal of the base.
+    // From a docking ring or a free terminal of the base (ChooseLaunchSolar).
     LaunchPoint LaunchFromBase(GameClientID playerID)
     {
         const PlayerData& player = g_Players[playerID];
@@ -428,14 +460,14 @@ namespace
         if (docks.empty())
             return LaunchWithoutDock(system, player.ExitedBaseID);
 
-        const CSrvGameObject* const dock = docks.front();
+        const CSrvGameObject& dock = ChooseLaunchSolar(docks, playerID);
         int port = Archetype::DOCKING_RING_LAUNCH_PORT;
-        if ((dock->GetTypeBits() & OBJ_DOCKING_RING) == 0)
+        if ((dock.GetTypeBits() & OBJ_DOCKING_RING) == 0)
         {
-            const int freeTerminal = Server_RequestFreeTerminal(dock->GetID(), playerID);
+            const int freeTerminal = Server_RequestFreeTerminal(dock.GetID(), playerID);
             port = (freeTerminal == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : freeTerminal;
         }
-        return LaunchFromPort(*static_cast<const CEqObj*>(dock->GetCObject()), port);
+        return LaunchFromPort(*static_cast<const CEqObj*>(dock.GetCObject()), port);
     }
 
     // The solar that `starting_ring` names, or null.

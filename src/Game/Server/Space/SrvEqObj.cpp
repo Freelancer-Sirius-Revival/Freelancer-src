@@ -571,15 +571,6 @@ bool CSrvEqObj::DequeueDockRequest(int port, WorldObjectID shipID)
     return false;
 }
 
-namespace
-{
-    // Mooring is no landing.
-    bool IsMooring(int dockType)
-    {
-        return dockType == TERM_MOOR_SMALL || dockType == TERM_MOOR_MEDIUM || dockType == TERM_MOOR_LARGE;
-    }
-} // namespace
-
 // Ships that have reached their docking sphere dock; the others wait.
 // Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue()
@@ -614,7 +605,7 @@ void CSrvEqObj::ProcessDockQueue()
         }
         else
         {
-            const bool land = !IsMooring(ce->Eqobjarch()->DockingSpheres[request.Port].Type);
+            const bool land = !IsMooringTerminal(ce->Eqobjarch()->DockingSpheres[request.Port].Type);
             GetOwnerSystem()->QueueDock(shipObj, this, ce->GetDockTarget(), land);
         }
     }
@@ -661,7 +652,7 @@ bool CSrvEqObj::InDockingSphere(const CSrvGameObject* shipObj, int port) const
     return (double)sphere.Radius * sphere.Radius > distSq;
 }
 
-// false for mooring.
+// Mooring counts only for a player's ship. In the original it counts for no ship.
 bool CSrvEqObj::IsShipReadyToLand(WorldObjectID shipID) const
 {
     const CEqObj* const ce = Ceqobj();
@@ -670,11 +661,12 @@ bool CSrvEqObj::IsShipReadyToLand(WorldObjectID shipID) const
     const CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
     if (shipObj == nullptr)
         return false;
+    const bool landsAtMoors = shipObj->OwnerPlayer() != NO_CLIENT_ID;
     for (const DockRequest& request : m_DockQueue)
     {
         if (request.ShipID != shipID)
             continue;
-        if (IsMooring(ce->Eqobjarch()->DockingSpheres[request.Port].Type))
+        if (!landsAtMoors && IsMooringTerminal(ce->Eqobjarch()->DockingSpheres[request.Port].Type))
             continue;
         if (InDockingSphere(shipObj, request.Port))
             return true;

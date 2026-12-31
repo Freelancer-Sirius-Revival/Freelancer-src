@@ -219,7 +219,7 @@ A second pass over [ship archetypes](archetypes-ships-solars-asteroids.md) reads
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `nickname` | 0 | str | 0 | Ship archetype that the properties belong to. |
-| `mission_property` | 0 | str | none | Kind of dock at which random missions can create this ship: `can_use_berths`, `can_use_med_moors` (medium moors) or `can_use_large_moors` (case-insensitive). Other words are ignored. Repeatable. |
+| `mission_property` | 0 | str | none | Kind of dock at which random missions can create this ship: `can_use_berths`, `can_use_med_moors` (medium moors) or `can_use_large_moors` (case-insensitive). Other words are ignored. Repeatable. The ship may also dock only at these kinds. Unlike in the original, [players land at moors too](../deviations.md#mooring-points-for-players). |
 
 ## `RankDiff.ini`
 

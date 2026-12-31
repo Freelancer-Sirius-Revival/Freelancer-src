@@ -687,7 +687,7 @@ namespace
         player->SetManeuverTargetID(maneuver.TargetID);
     }
 
-    // In single player only the first terminal is tried.
+    // In single player the first terminal is tried first.
     void CSpaceSupport::OnFreeTerminalRequest(
         const pub::Controller::FreeTerminalRequestMessage& request)
     {
@@ -697,8 +697,15 @@ namespace
         if (!GetShipMissionProperties(shipArchID, &classIDs))
             return;
         int dockIndex = pub::SinglePlayer() ? 0 : -1;
-        if (ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex) ==
-            DOCK_HOST_RESPONSE_PROCEED)
+        int response = ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex);
+        // Terminal 0 is a berth at most stations. A ship that it does not fit, such as one that
+        // moors, gets any terminal that does, as in multiplayer. Not in the original.
+        if (pub::SinglePlayer() && response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
+        {
+            dockIndex = -1;
+            response = ChooseDockTerminal(classIDs, request.DockTargetID, nullptr, &dockIndex);
+        }
+        if (response == DOCK_HOST_RESPONSE_PROCEED)
             pub::ReportFreeTerminal(dockIndex);
     }
 

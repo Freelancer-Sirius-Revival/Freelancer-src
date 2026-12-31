@@ -95,23 +95,23 @@ caption: SpawnPlayerShip sends PlayerLaunch after the ship exists on the client.
 
 | Case | Launch object | Port | Launch point |
 |---|---|---|---|
-| Leaving a base, the base has a dockable solar | the first solar whose `[Object] dock_with` names the base | docking ring: 1; other objects: the free terminal Content reports, else 0 | [[CEqObj::LaunchPos]] of that port |
+| Leaving a base, the base has a dockable solar | the first solar whose `[Object] dock_with` names the base and that has a free terminal for the ship, else the first of these solars | docking ring: 1; other objects: the free terminal Content reports, else 0 | [[CEqObj::LaunchPos]] of that port |
 | Leaving a base without a dockable solar | none | -1 | 2.2 × the radius of the base's object from that object, towards the system origin, facing the origin; a warning in `FLSpew.txt`. The base's object is the first solar whose `[Object] base` names the base. |
 | Leaving a base that has no object in the system | none | -1 | the system origin; an error in `FLSpew.txt` |
 | Not leaving a base, with `starting_ring` in the character file | the named solar | 1 for a docking ring, else 0 | [[CEqObj::LaunchPos]] of that port |
 | Not leaving a base, otherwise | none | -1 | the saved position and orientation |
 
-[[CStarSystem::CollectDockableSolars]] reads `dock_with`, not `base`. On Planet Manhattan only `Dock_Ring_Li01_01` and `Li01_docking_fixture_1` have `dock_with = Li01_01_Base`. The server uses the one that comes first in the system's solar list.
+[[CStarSystem::CollectDockableSolars]] reads `dock_with`, not `base`. On Planet Manhattan only `Dock_Ring_Li01_01` and `Li01_docking_fixture_1` have `dock_with = Li01_01_Base`. The server uses the first one in the system's solar list that has a free terminal for the ship, and the first of all if none has. The original always uses the first of all.
 
 :::excerpt LaunchFromBase
-from: const CSrvGameObject\* const dock = docks.front\(\);
+from: const CSrvGameObject& dock = ChooseLaunchSolar
 to: return LaunchFromPort
 caption: A docking ring launches from port 1; for any other object the server requests a free terminal from Content.
 :::
 
 For a launch object other than a docking ring the server dispatches `FREE_TERMINAL_REQUEST`. The handler in [[CSpaceSupport::HandleMessage]] calls [[ChooseDockTerminal]] with the `mission_property` classes of the player's ship ([shiparch.ini mission properties](../ini/random-missions.md#shipsshiparchini-second-pass-mission-properties)):
 
-- In single player it tests port 0 only, so the port is always 0.
+- In single player it tests port 0 first. If port 0 does not fit the ship, such as a berth for a ship that moors, it selects a port as in multiplayer. The original tests port 0 only.
 - In multiplayer it selects a random port that fits the ship's classes and that no ship in Content's docking list holds.
 
 The handler reports the port with `pub::ReportFreeTerminal`. Without a report the port is 0.

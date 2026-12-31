@@ -1044,6 +1044,7 @@ const CObject* IObjInspectImpl::Cobject() const
     return m_Object;
 }
 
+// The original leaves out mooring points.
 // Retail: 0x062c0870
 bool IObjInspectImpl::HasDockHardpoints() const
 {
@@ -1056,7 +1057,7 @@ bool IObjInspectImpl::HasDockHardpoints() const
     for (const Archetype::CEqObjArchetype::DockingSphere& sphere : spheres)
     {
         const unsigned type = sphere.Type;
-        if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP)
+        if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP || IsMooringTerminal(type))
             return true;
     }
     return false;

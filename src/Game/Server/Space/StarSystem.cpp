@@ -721,7 +721,10 @@ void CStarSystem::ProcessDockQueue()
                 targetID = dockTarget->GetID();
         }
 
-        if (entry.Land)
+        // An NPC that moors stays in space. A player's ship lands if the moor belongs to a base. In
+        // the original it stays in space, too.
+        const bool lands = entry.Land || (entry.BaseID != NO_BASE_ID && obj->OwnerPlayer() != NO_CLIENT_ID);
+        if (lands)
         {
             for (CObserver& view : m_Players)
             {
@@ -734,10 +737,10 @@ void CStarSystem::ProcessDockQueue()
         event.ShipID = obj->GetID();
         event.BaseID = entry.BaseID;
         event.TargetID = targetID;
-        event.Land = entry.Land;
+        event.Land = lands;
         SendToAll<Message::DOCK_EVENT>(event);
 
-        if (!entry.Land)
+        if (!lands)
             continue;
         const GameClientID owner = obj->OwnerPlayer();
         if (owner == NO_CLIENT_ID)

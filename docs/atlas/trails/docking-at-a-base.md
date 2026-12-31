@@ -83,7 +83,7 @@ to: OnEngage\(\);
 
 ## Bay arrival detection
 
-Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking, and a ship at a station joins the landing queue unless it used a mooring point. A station that loses a collision group forgets its queued ships.
+Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking, and a ship at a station joins the landing queue unless it used a mooring point. [[CStarSystem::ProcessDockQueue]] lands a player's ship at a mooring point too, if it belongs to a base. A station that loses a collision group forgets its queued ships.
 
 :::excerpt CSrvEqObj::ProcessDockQueue
 from: for \(const DockRequest& request : arrived\)
