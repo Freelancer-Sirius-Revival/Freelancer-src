@@ -23,9 +23,6 @@ IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient);
 // The STARTUP_COMPLETE hooks.
 void ServerPluginsStartupComplete(bool result);
 
-// The SHUTDOWN hooks.
-void ServerPluginsShutdown();
-
 // The UPDATE hooks.
 void ServerPluginsUpdate(DecompHookStep step);
 

@@ -3,7 +3,6 @@
 // Decomp-only.
 
 #include "ServerPlugins.h"
-#include "ServerPluginApi.h"
 
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
@@ -16,8 +15,6 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
-#include "GF/BaseDB.h"
-#include "AccountFiles.h"
 
 #include <cstring>
 #include <cwchar>
@@ -61,9 +58,8 @@ namespace
 
     bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
     {
-        const bool refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
-                               (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE) ||
-                               hookID == DECOMP_SERVER_DAMAGE_ENTRY || hookID == DECOMP_SERVER_EXPLOSION_HIT;
+        const bool refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT || hookID == DECOMP_SERVER_GOOD_SELL ||
+                               hookID == DECOMP_SERVER_LAUNCH_COMPLETE || hookID == DECOMP_SERVER_DAMAGE_ENTRY;
         return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
                DECOMP_SKIP;
     }
@@ -153,34 +149,6 @@ namespace
         return loadout != nullptr ? (unsigned int)loadout->ShipArchetypeID : 0;
     }
 
-    int __cdecl IsChatCommand(const wchar_t* text)
-    {
-        return text != nullptr && Server_IsChatCommand(text) ? 1 : 0;
-    }
-
-    int __cdecl GetCharacterFileName(const wchar_t* characterName, char* fileName, unsigned int size)
-    {
-        if (characterName == nullptr || characterName[0] == L'\0' || fileName == nullptr)
-            return 0;
-        return strcpy_s(fileName, size, Server_HashedName(characterName).c_str()) == 0 ? 1 : 0;
-    }
-
-    unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
-    {
-        const BaseEntry* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase((UniverseBaseID)baseID) : nullptr;
-        if (entry == nullptr || goods == nullptr)
-            return 0;
-        unsigned int count = 0;
-        for (const auto& [goodID, marketGood] : entry->Data->Market)
-        {
-            const bool sold = marketGood.Type == TRANSACTION_BUY_AND_SELL ||
-                              marketGood.Type == TRANSACTION_SALE_ONLY;
-            if (sold && count < capacity)
-                goods[count++] = (unsigned int)marketGood.GoodID;
-        }
-        return count;
-    }
-
     const DecompServerApi SERVER_API_TABLE = {
         sizeof(DecompServerApi),
         SendChat,
@@ -190,18 +158,6 @@ namespace
         SaveGame,
         MovePlayer,
         GetLoadoutArchetype,
-        IsChatCommand,
-        GetCharacterFileName,
-        GetGoodsForSale,
-        ServerPluginGetConnection,
-        ServerPluginGetFrameTime,
-        ServerPluginAddEquipment,
-        ServerPluginSetEquipment,
-        ServerPluginSaveCharacter,
-        ServerPluginReadCharacterFile,
-        ServerPluginWriteCharacterFile,
-        ServerPluginMoveCharacter,
-        ServerPluginCreateCharacter,
     };
 } // namespace
 
@@ -230,12 +186,6 @@ void ServerPluginsStartupComplete(bool result)
 {
     DecompServerStartupArgs args = {sizeof(args), result ? 1 : 0};
     ServerPluginsRunHooks(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
-}
-
-void ServerPluginsShutdown()
-{
-    DecompServerShutdownArgs args = {sizeof(args)};
-    ServerPluginsRunHooks(DECOMP_SERVER_SHUTDOWN, DECOMP_HOOK_BEFORE, &args);
 }
 
 void ServerPluginsUpdate(DecompHookStep step)

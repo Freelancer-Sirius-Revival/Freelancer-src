@@ -2,14 +2,12 @@
 // check of the server would. With it a scenario shows that its checks notice a refused packet. The
 // name of the staged file selects the call:
 //   fire         weapons
-//   target       the selected target
 //   sell         a sale at a dealer
 //   chat         a chat line
-//   ship_update  the position of the ship
 //
 //   python -I tools/harnesses/fl_probe run <scenario> --set
 //     "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll"
-//     --setting "[Plugins] server = flhook, fl_probe_refuse_fire"
+//     --setting "[Plugins] server = fl_probe_refuse_fire"
 //
 // The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
@@ -32,10 +30,8 @@ namespace
 
     constexpr Call CALLS[] = {
         {"fire", 0},
-        {"target", DECOMP_SERVER_SET_TARGET},
         {"sell", DECOMP_SERVER_GOOD_SELL},
         {"chat", DECOMP_SERVER_SUBMIT_CHAT},
-        {"ship_update", DECOMP_SERVER_SHIP_UPDATE},
     };
 
     // The place of IServer::FireWeapon in the virtual function table.

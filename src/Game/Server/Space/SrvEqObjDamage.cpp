@@ -330,8 +330,6 @@ void CSrvEqObj::MunitionHitShield(const CEShield* shield, const Archetype::CMuni
 // Retail: 0x06ce9500
 void CSrvEqObj::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
-    if (ServerPluginsExplosionHit(*this, damage))
-        return;
     if (ExplosionHitShield(blast, damage))
         return;
     ExplosionHitHull(blast, damage);
@@ -1064,7 +1062,6 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         !IsDestroyed() &&
         !Ceqobj()->GetWeaponsOffline())
     {
-        const CServerPluginsDestroyCause cause(damage);
         Destroy(DESTROY_FUSE, damage.InflictorID);
     }
 

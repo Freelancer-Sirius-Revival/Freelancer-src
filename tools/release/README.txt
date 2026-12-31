@@ -38,12 +38,9 @@ Single player console
 The chat line (Enter) is a console in single player. Type help for the list of commands.
 
 Dedicated server
-FLServer loads FLHook, which opens a second window. Type help there for the list of admin
-commands. The settings of FLHook are in EXE\FLHook.json, which the first start writes.
 EXE\listserver.exe is an optional list server (docs\listserver.md).
 
-To turn the console or FLHook off, write an empty "game =" or "server =" in the section
-[Plugins] of EXE\decomp_extended.ini.
+To turn the console off, write an empty "game =" in the section [Plugins] of EXE\decomp_extended.ini.
 
 Documents in this archive
 RELEASE_NOTES.md             Changes since 1.2
@@ -57,7 +54,6 @@ docs\developer_switches.md   Switches of the [Developer] section
 docs\security.md             Checks of the dedicated server
 docs\listserver.md           Setup of the list server
 docs\plugins.md              The plugin interface
-plugins\flhook\README.md     FLHook, its commands and settings
 CREDITS.md, LICENSE          Acknowledgements and licence
 LICENSES                     Licences of third-party code
 

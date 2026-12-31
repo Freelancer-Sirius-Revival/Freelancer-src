@@ -144,8 +144,6 @@ public:
     bool CreateRestartFile(const char* accountDir);  // retail: create_restart_file
     // retail: create_new_character
     bool CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID);
-    // Adds a character whose file is in the folder of the account.
-    void AddCharacter(CAccount* account, const wchar_t* name);
 
     void UnlockAccountAccess(const CaseInsensitiveWString& accountName);
     void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);

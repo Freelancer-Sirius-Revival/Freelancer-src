@@ -264,9 +264,6 @@ public:
     void UpdateQueueHistory();
     unsigned int GetSendQSize() const;
     unsigned int GetSendQBytes() const;
-    // Decomp-only. Writes the remote IP address without the port, or an empty text. capacity in
-    // characters.
-    void GetAddress(wchar_t* address, unsigned int capacity);
     // Decomp-only. The remote IP address as in the log lines about connections: an IPv6 address only
     // with its /64 prefix, "(unknown)" without an address.
     std::string GetLogAddress() const;
@@ -311,8 +308,6 @@ public:
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     unsigned int GetSendQSize(const CDPClientProxy* proxy) const;
     unsigned int GetSendQBytes(const CDPClientProxy* proxy) const;
-    // Decomp-only. See CDPClientProxy::GetAddress.
-    void GetClientAddress(const CDPClientProxy* proxy, wchar_t* address, unsigned int capacity);
     // Decomp-only. As CDPClientProxy::GetLogAddress.
     std::string GetClientLogAddress(const CDPClientProxy* proxy);
     // Appends one port for each host address; 0 when it has none.

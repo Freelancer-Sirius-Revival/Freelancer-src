@@ -292,13 +292,10 @@ def uses_debug_runtime(game_bin: Path) -> bool:
 
 
 def build_test_plugin(name: str, force: bool = False, debug: bool = False) -> Path:
-    """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests (a plugin of
-    the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
-    becomes the import library <lib>.lib the source may link with (#pragma comment(lib)).
-    A source that includes FLHook.hpp is a plugin of FLHook: it is built with FLHook's settings
-    against the Release build of plugins/flhook. A source that includes a header of Missions/ reads
-    the objects of Content.dll: it is built with the include folders and the container layout of
-    src/Game/Content. debug: for a build with the debug runtime; not for plugins of FLHook."""
+    """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests, a plugin of
+    the plugin interface. A source that includes a header of Missions/ reads the objects of
+    Content.dll: it is built with the include folders and the container layout of
+    src/Game/Content. debug: for a build with the debug runtime."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
     cpp_path = TEST_PLUGIN_DIR / f"{name}.cpp"
@@ -307,38 +304,17 @@ def build_test_plugin(name: str, force: bool = False, debug: bool = False) -> Pa
     out_dir = BUILD_DIR / ("test_plugins_debug" if debug else "test_plugins")
     out_dir.mkdir(parents=True, exist_ok=True)
     dll_path = out_dir / f"fl_probe_{name}.dll"
-    defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
-    sources = [cpp_path, *defs, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h",
+    sources = [cpp_path, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h",
                *REPO_ROOT.glob("src/include/Decomp/*.h")]
     cpp_text = cpp_path.read_text(encoding="utf-8")
-    flhook = "#include <FLHook.hpp>" in cpp_text
     content = '#include "Missions/' in cpp_text
-    flhook_dir = REPO_ROOT / "plugins" / "flhook"
-    if flhook:
-        import_lib = flhook_dir / "obj" / "lib" / "Release" / "flhook_server.lib"
-        if not import_lib.is_file():
-            raise FileNotFoundError(f"{import_lib} not found: build plugins/flhook/FLHook.sln (Release) first")
-        sources += [REPO_ROOT / "bin" / "flhook_server.dll", REPO_ROOT / "bin" / "Server.lib"]
     content_dir = REPO_ROOT / "src" / "Game" / "Content"
     if content:
         sources += [*(REPO_ROOT / "src" / "include").rglob("*.h"), *content_dir.rglob("*.h")]
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= max(p.stat().st_mtime for p in sources):
         return dll_path
     lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1']
-    for def_path in defs:
-        lines.append(f'lib /nologo /machine:x86 /def:"{def_path}" /out:"{out_dir / (def_path.stem + ".lib")}" '
-                     "|| exit /b 1")
-    if flhook:
-        # The settings of plugins/flhook/Directory.Build.props and src/Directory.Build.targets.
-        vcpkg = flhook_dir / "vcpkg_installed" / "x86-windows-decomp"
-        includes = (flhook_dir / "port", flhook_dir / "include", vcpkg / "include",
-                    vcpkg / "include" / "magic_enum", REPO_ROOT / "src" / "include")
-        options = ("/std:c++20 /permissive- /EHa /W3 /utf-8 /bigobj /Zc:__cplusplus /DNOMINMAX /DSERVER "
-                   "/D_ITERATOR_DEBUG_LEVEL=1 /wd5222 /wd4251 /wd4275 " +
-                   " ".join(f'/I"{path}"' for path in includes))
-        libraries = (REPO_ROOT / "bin", vcpkg / "lib", flhook_dir / "obj" / "lib" / "Release")
-        lib_paths = " ".join(f'/LIBPATH:"{path}"' for path in libraries)
-    elif content:
+    if content:
         options = (f'/std:c++17 /EHsc /W4 /D_ITERATOR_DEBUG_LEVEL={2 if debug else 1} /DNOMINMAX /I"{REPO_ROOT / "src/include"}" '
                    f'/I"{content_dir}"')
         lib_paths = f'/LIBPATH:"{REPO_ROOT / "bin"}"'
@@ -858,8 +834,7 @@ STAGED_EXE_NAMES = {"freelancer.ini", "dacom.ini", "dacomsrv.ini", SERVER_FREELA
 def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
     """Resolve `exe_file = <src> -> <name>` entries: src relative to the scenario folder, name a
     plain file name beside the staged executables, other than an executable, a library (except one
-    named fl_probe_*), a PDB or a configuration file the staging writes, config/<name>.json, a
-    settings file of an FLHook plugin, or config/restarts/<name>.fl, a template of its restarts."""
+    named fl_probe_*), a PDB or a configuration file the staging writes."""
     resolved: list[tuple[Path, Path]] = []
     staging_bin = (STAGING_DIR / "bin").resolve()
     for entry in entries:
@@ -871,9 +846,6 @@ def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Pat
         if not src.is_file():
             raise FileNotFoundError(f"exe_file source not found: {src}")
         low = name.lower()
-        if re.fullmatch(r"config/(\w+\.json|restarts/\w+\.fl)", low):
-            resolved.append((src, staging_bin / name))
-            continue
         # A library named fl_probe_* (a plugin of a test) cannot be one the staging writes.
         library_ok = Path(low).suffix == ".dll" and low.startswith("fl_probe_")
         if not name or "/" in name or "\\" in name or name in (".", "..") or low in STAGED_EXE_NAMES or \
@@ -1665,11 +1637,6 @@ def is_os_revocation_lookup(entry: dict[str, Any]) -> bool:
             and any(destination_matches(host, p) for p in OS_REVOCATION_HOSTS))
 
 
-# FLHook, which the server loads by default, looks up the host name of each player's address. The
-# guard refuses the lookup; it counts as expected in every scenario.
-PLAYER_NAME_LOOKUPS = "*.in-addr.arpa*"
-
-
 def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str, Any]:
     """The network guard of one process: installed, the refused attempts by destination, and
     those no `net_blocked.allow` pattern expects."""
@@ -1689,7 +1656,7 @@ def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str
         key = f"{entry.get('api')} {entry.get('dest')} ({entry.get('caller')})"
         destinations[key] = destinations.get(key, 0) + times
         if not is_os_revocation_lookup(entry) and not any(
-            destination_matches(str(entry.get("dest", "")), p) for p in [*allow, PLAYER_NAME_LOOKUPS]
+            destination_matches(str(entry.get("dest", "")), p) for p in allow
         ):
             unexpected.add(key)
     installed = bool(guard and guard.get("ok"))
@@ -1798,7 +1765,7 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
 
 
 def stage_plugin_folder(repo_bin: Path, staging_bin: Path) -> None:
-    """The DLLs and PDBs of bin/plugins (FLHook's own plugins) into the staged bin/plugins; a
+    """The DLLs and PDBs of bin/plugins into the staged bin/plugins; a
     staged DLL or PDB that bin/plugins no longer has is removed. Other files of the staged folder
     (a test's DLL is removed after its run) stay. The settings that the plugins of an earlier run
     wrote (bin/config) are removed, so each run starts with the defaults or its own files."""
@@ -4509,12 +4476,11 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere) and one with
 # `in_full = false`, which only the passes of its own tiers run; `engine`
 # runs alone or in `full`; `story` (the original missions), `story_paths` (their failures, refused offers,
-# reminders and saves), `menus_mp` (the menus that need a server), `flhook` (needs the build of
-# plugins/flhook), `compat`, `release` (slow scenarios of `missions` and `mp`), `guide` and `measure`
+# reminders and saves), `menus_mp` (the menus that need a server), `compat`, `release` (slow scenarios of `missions` and `mp`), `guide` and `measure`
 # run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "menus", "mp")
-PASS_OWN = ("engine", "story", "story_paths", "menus_mp", "flhook", "compat", "release", "guide", "measure")
-FULL_EXCLUDED = ("smoke", "story", "story_paths", "menus_mp", "flhook", "compat", "release", "guide",
+PASS_OWN = ("engine", "story", "story_paths", "menus_mp", "compat", "release", "guide", "measure")
+FULL_EXCLUDED = ("smoke", "story", "story_paths", "menus_mp", "compat", "release", "guide",
                  "measure")
 PASS_NAMES = ("quick", "smoke") + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build

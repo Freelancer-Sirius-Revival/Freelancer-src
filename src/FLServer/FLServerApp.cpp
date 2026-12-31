@@ -28,7 +28,6 @@
 #include "RemoteClient/RemoteClient.h"
 #include "Server/IServerImpl.h"
 #include "Server/PlayerDB.h"
-#include "Server/PluginConnections.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
@@ -384,8 +383,6 @@ namespace
             Timing::Read();
             GiveClientRunPermission();
             const DWORD frameEnd = timeGetTime();
-            // Decomp-only.
-            ServerPluginsSetFrameTime(frameEnd - frameStart);
             if (document == nullptr)
                 continue;
 

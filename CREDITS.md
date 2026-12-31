@@ -101,9 +101,6 @@ Xerx, Zephyer.
 - zlib 1.3.1, by Jean-loup Gailly and Mark Adler: the network compression of `DALib.dll`.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
-- FLHook: {fmt} by Victor Zverovich, spdlog by Gabi Melman, JSON for Modern C++ by Niels Lohmann,
-  Magic Enum by Daniil Goncharov, refl-cpp by Veselin Karaganev, SQLite, SQLiteCpp by Sebastien
-  Rombauts, `result.hpp` by Matthew Rodusek and `Wildcard.hpp` by Florian Schintke.
 - The Code Explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
   JetBrains Mono (The JetBrains Mono Project Authors), and the libraries Svelte, Cytoscape.js,
   cytoscape-elk, elkjs, Mermaid, Marked, Shiki and MiniSearch.
@@ -121,9 +118,6 @@ repositories, as of November 2026, in the spelling the source uses. A person can
 more than one name.
 
 ### FLHook 5 and the Discovery Freelancer fork
-
-The section [FLHook](#flhook) names the people whose work the port contains. The versions named here
-are not part of it.
 
 - FLHook 5.0.0 and later: supervised by Laz and Aingar, as its README states. dsyalex is a further
   contributor to its repository.

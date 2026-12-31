@@ -68,7 +68,6 @@ caption: The name of an account folder and of a character file.
 |---|---|---|
 | Original game and server | `FLS1` | both |
 | Decomp | plain text, `FLS1` with `[Saves] encrypt_saves = true` | both |
-| Decomp server with FLHook | as the decomp. `disableCharfileEncryption` in `FLHook.json` replaces the setting when the file has the key | both |
 
 Loading does not change a file. The next save writes the form of the program that runs, so the characters of an original server become plain text one after the other, and the original can load all of them again. A tool has to test the first four bytes of each file.
 
@@ -85,7 +84,6 @@ A multiplayer character has the sections `[Player]` and `[mPlayer]`. The other s
 | `[RandomMission]` | [[CDestroyMission::OnPlayerSave]] | the accepted random mission |
 | `[Time]`, `[Group]` | [[Server_SaveSinglePlayerState]] | game time and the relations between the factions |
 | `[locked_gates]` | `Content.dll` at `SAVE_GAME` | locked jump gates and holes |
-| `[flhook]` | FLHook, only while it runs | settings of FLHook's plugins per character |
 
 These `[Player]` keys decide where and with what the character starts:
 

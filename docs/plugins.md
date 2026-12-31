@@ -1,7 +1,6 @@
 # Plugin interface
 
-The plugin interface loads HD Edition's single player console and its FLHook fork
-([plugins/flhook](../plugins/flhook/README.md)) as plugins. It is not a general
+The plugin interface loads HD Edition's single player console as a plugin. It is not a general
 modding API (see [features beyond the original](MISSION.md#features-beyond-the-original)).
 
 The headers are `src/include/Decomp/Plugin.h` (loading, the host table),
@@ -26,7 +25,7 @@ commas:
 | Key | Default | Read by |
 |---|---|---|
 | `[Plugins] game` | `console` | `freelancer.exe` (`N_client.dll`) and its single player server (`N_server.dll`) |
-| `[Plugins] server` | `flhook` | `FLServer.exe` (`N_server.dll`) |
+| `[Plugins] server` | empty | `FLServer.exe` (`N_server.dll`) |
 
 To turn a plugin off, remove its name from the list. An empty value (`game =`) loads no plugin.
 
@@ -39,13 +38,12 @@ warning in the log, when:
 - its build stamp is not empty and differs from the host's build stamp.
 
 Then the host loads the DLL and calls `DecompPluginAttach`. A plugin that returns 0 declines the
-host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 1.1,
+host and is unloaded without a warning. The log gets `Plugin: N_client.dll attached (API 2.0,
 host GAME)` for each plugin attached.
 
-`DecompPluginDetach` runs when the host shuts down (the game at exit, the server at shutdown after
-it has logged out the players).
-The plugin's hooks are removed before it is called, so no hook runs during or after it. The host
-then unloads the DLL.
+`DecompPluginDetach` runs when the host shuts down (the game at exit, the server before it logs
+out the players). The plugin's hooks are removed before it is called, so no hook runs during or
+after it. The host then unloads the DLL.
 
 ### Build stamp
 
@@ -65,8 +63,7 @@ Such a plugin also uses the decomp's compiler settings. In Release the decomp co
 `_ITERATOR_DEBUG_LEVEL=1` (`src/Directory.Build.targets`), which gives every `std` container
 one more pointer; a plugin built without it reads every field after a container (in `DamageList`,
 `PlayerDB` and others) at the wrong offset. The project imports `src/Directory.Build.targets`,
-and its static libraries are built with the same setting. FLHook in `plugins/flhook` does both
-(its vcpkg triplet `x86-windows-decomp`).
+and its static libraries are built with the same setting.
 
 ## Exports
 
@@ -94,7 +91,7 @@ thread for the server hosts).
 | `RegisterHook` | Calls a function at a hook id and step (`BEFORE`, `AFTER`), by ascending priority. |
 | `GetSetting` | Reads a `decomp_extended.ini` key as text. |
 | `SetSetting` | Sets a `decomp_extended.ini` key with the file's rules for its type. |
-| `RdlFromXml` | Encodes chat XML (`<RDL>` text as FLHook writes it) into the binary display list of a chat message. |
+| `RdlFromXml` | Encodes chat XML (`<RDL>` text) into the binary display list of a chat message. |
 | `Client` | The game's functions (host `GAME`), else null. |
 | `Server` | The server's functions (server hosts), else null. |
 
@@ -129,18 +126,6 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | `SaveGame` | Saves a player's game under a file name, with a description. |
 | `MovePlayer` | Moves a player's ship in space to a position and orientation. |
 | `GetLoadoutArchetype` | The ship archetype a loadout's `archetype` line names. |
-| `IsChatCommand` | Whether the server handles a chat line (the text after its `/`) as one of its own commands, such as `invite`, `join` or `teleport`. For a plugin that drops the commands it does not know. |
-| `GetCharacterFileName` | The name of a character's file, without folder and `.fl`. |
-| `GetGoodsForSale` | The ids of all goods a base sells, equipment and ships too. |
-| `GetConnection` | A copy of the state of a client's connection: IP address, round trip time, counters of sent, repeated, lost and received data, send queue and link saturation. |
-| `GetFrameTime` | The time of FLServer's last frame, the server load of its window. |
-| `AddEquipment` | Gives a player on a base an item, mounted or as cargo. The client is told, and the cheat test before a save takes the item as rightly owned. |
-| `SetEquipment` | Replaces the whole equipment and cargo of a player on a base in the same way. |
-| `SaveCharacter` | Saves the selected character of a player now. |
-| `ReadCharacterFile` | The decoded text of a character file, by the name from `GetCharacterFileName`. |
-| `WriteCharacterFile` | Replaces the text of an existing character file. The next save of a character in the game overwrites it. |
-| `MoveCharacter` | Gives a character another name, another account or both. The file, the account's list and the server's index change together; on a failure the character is unchanged. Nobody may be logged in on the accounts. |
-| `CreateCharacter` | Creates a character in an account on which nobody is logged in. |
 
 ## Hooks
 
@@ -158,61 +143,29 @@ can refuse: the remaining hooks of that step and the host's own action are then 
 | Hook id | Step | When | Can refuse |
 |---|---|---|---|
 | `DECOMP_SERVER_STARTUP_COMPLETE` | `AFTER` | The end of the server's startup. | no |
-| `DECOMP_SERVER_SHUTDOWN` | `BEFORE` | The server is about to shut down. The logout and save of the players come after it, with all hooks. | no |
 | `DECOMP_SERVER_UPDATE` | `BEFORE`, `AFTER` | Every server frame. | no |
 | `DECOMP_SERVER_SUBMIT_CHAT` | `BEFORE`, `AFTER` | A chat line arrives, before slash commands and routing. A hook may change the target. `AFTER` runs also for a dropped line, with `Skipped` set. `Text` is null for a group control (0x10004). | yes: the line is dropped |
 | `DECOMP_SERVER_CHAT_DELIVER` | `BEFORE` | One chat message goes to one client. `Partner` is the other player of a private message, else the channel id. | yes: this delivery is dropped |
 | `DECOMP_SERVER_CONNECT` | `BEFORE`, `AFTER` | A client has connected. | no |
-| `DECOMP_SERVER_CHARACTER_SAVE` | `BEFORE` | The server has written a character file, except for the lines that the hooks add with `WriteLine`, and has not replaced the previous file yet. The server ignores sections it does not know, and a save without the plugin has none of the added lines. | no |
-| `DECOMP_SERVER_CONNECTION_LOST` | `BEFORE` | The connection of a logged in client is gone. A hook can set `DelayMs`: the player stays, with its ship in space, for that time, and `DECOMP_SERVER_DISCONNECT` and the logout follow. No other client gets the client id in the meantime. Not called when the server itself ends the session (a kick). | no |
 
 Chat calls nest: a hook may call `SubmitChat` or `SendChat`, and the hooks run again for that
 line inside the outer call.
 
-The calls of a client have hooks, `BEFORE` and `AFTER`. They also run when the server makes the
-same call for a client, for example to end a trade. A `BEFORE` hook can refuse the call; the
+Two calls of a client have hooks, `BEFORE` and `AFTER`. A `BEFORE` hook can refuse the call; the
 `AFTER` hooks then run with `Skipped` set. The payload is `DecompServerCallArgs`: `ClientID`, and
 the fields of this table. `Info` points to a record of `Server/IServerTypes.h`.
 
 | Hook id | Fields |
 |---|---|
-| `DECOMP_SERVER_LOGIN` | Info LoginInfo. |
-| `DECOMP_SERVER_DISCONNECT` | Value FLConnection. In `BEFORE` the player is still there. |
-| `DECOMP_SERVER_CHARACTER_INFO_REQUEST` | The client asks for its list of characters. Value 1: an empty list. |
-| `DECOMP_SERVER_CHARACTER_SELECT` | Info CharacterID. |
-| `DECOMP_SERVER_CREATE_CHARACTER` | Info CreateCharacterInfo. |
-| `DECOMP_SERVER_DESTROY_CHARACTER` | Info CharacterID. |
-| `DECOMP_SERVER_BASE_ENTER` | ObjectID the base. Not for a [refused report](security.md#player-reports). |
-| `DECOMP_SERVER_BASE_EXIT` | ObjectID the base. |
 | `DECOMP_SERVER_GOOD_SELL` | Info GFGoodSellInfo. |
-| `DECOMP_SERVER_PLAYER_LAUNCH` | ObjectID the new ship. |
 | `DECOMP_SERVER_LAUNCH_COMPLETE` | ObjectID the ship, Value the object it left. ClientID 0. In multiplayer once per launch, from the owner of the ship. |
-| `DECOMP_SERVER_JUMP_IN_COMPLETE` | ObjectID the ship, Value the system. ClientID 0. In multiplayer once per jump, from the owner of the ship. |
-| `DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE` | ObjectID the ship. |
-| `DECOMP_SERVER_SHIP_UPDATE` | ObjectID the ship, Info SPObjUpdateInfo. |
-| `DECOMP_SERVER_MUNITION_COLLISION` | Info SPMunitionCollisionInfo. |
-| `DECOMP_SERVER_SET_TARGET` | ObjectID the ship, Info SetTargetInfo. |
-| `DECOMP_SERVER_ACTIVATE_EQUIP` | ObjectID the ship, Info ActivateEquipInfo. |
-| `DECOMP_SERVER_ACTIVATE_CRUISE` | ObjectID the ship, Info ActivateCruiseInfo. |
-| `DECOMP_SERVER_ACTIVATE_THRUSTERS` | ObjectID the ship, Info ActivateThrustersInfo. |
-| `DECOMP_SERVER_GO_TRADELANE` | ObjectID the ship, Info GoTradelaneInfo. |
-| `DECOMP_SERVER_STOP_TRADELANE` | ObjectID the ship, Value and SecondValue the rings. |
-| `DECOMP_SERVER_TRACTOR_OBJECTS` | ObjectID the ship, Info TractorObjectsInfo. |
-| `DECOMP_SERVER_JETTISON_CARGO` | ObjectID the ship, Info JettisonCargoInfo. |
-| `DECOMP_SERVER_REQUEST_BEST_PATH` | Info the request, Value its size in bytes. |
-| `DECOMP_SERVER_INITIATE_TRADE` | ObjectID the other client. |
-| `DECOMP_SERVER_TERMINATE_TRADE` | Value TradeEndReason. |
 
-The hooks of damage, death, docking and call signs run for objects of players and of NPCs.
-`Damage` points to a `DamageList` (`Common/DamageList.h`) that is valid only during the call.
+The hook of damage runs for objects of players and of NPCs. `Damage` points to a `DamageList`
+(`Common/DamageList.h`) that is valid only during the call.
 
 | Hook id | Step | When | Can refuse |
 |---|---|---|---|
 | `DECOMP_SERVER_DAMAGE_ENTRY` | `BEFORE`, `AFTER` | A hit or an explosion lowers the hull or a shield of a ship or solar. A `BEFORE` hook may change `HitPts`. `AFTER` does not run for refused damage. Payload `DecompServerDamageArgs`. | yes: this damage is left out |
-| `DECOMP_SERVER_EXPLOSION_HIT` | `BEFORE` | An explosion (missile, mine, cruise disruptor) reaches a ship or solar. A hook may change the cause. Payload `DecompServerDamageArgs` without the fields of a part. | yes: it does no damage there |
-| `DECOMP_SERVER_SHIP_DESTROYED` | `BEFORE` | A ship explodes or is removed. `Damage` is null when no damage destroys it. `HideDeathMessage` keeps the server from telling the players of the death. Payload `DecompServerShipDestroyedArgs`. | no |
-| `DECOMP_SERVER_DOCK` | `BEFORE`, `AFTER` | A dock answers a ship that wants to dock. Payload `DecompServerDockArgs`. | no |
-| `DECOMP_SERVER_CALL_SIGN` | `BEFORE` | An NPC line needs the formation, a number or the faction of a player. A hook may change them for this line. Payload `DecompServerCallSignArgs`. | no |
 
 ## Multiplayer
 

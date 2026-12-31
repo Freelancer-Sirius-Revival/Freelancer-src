@@ -37,7 +37,7 @@ void SendOwnedBytes(CClientImpl* self, GameClientID clientID, unsigned char* dat
 } // namespace
 
 CClientImpl::CClientImpl()
-    : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0), m_DelayedLogouts{} {}
+    : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0) {}
 CClientImpl::~CClientImpl() {}
 
 void CClientImpl::SendCommonFireWeapon(GameClientID clientID, const FireWeaponInfo& info)

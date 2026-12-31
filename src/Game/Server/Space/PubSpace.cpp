@@ -29,7 +29,6 @@
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
 #include "../AntiCheat.h"
-#include "../ServerPluginEvents.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
@@ -1167,8 +1166,6 @@ SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObject
 SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                              int dockPort, DockHostResponse response)
 {
-    const CServerPluginsDock pluginHooks(shipID, targetID, dockPort, (int)response);
-
     if (!IsSetID(shipID)) return PUB_RESULT_INVALID_ARGUMENT;
     int result = PUB_RESULT_NOT_FOUND;
     CSrvGameObject* const obj = Server_LookupLiveObject(shipID);

@@ -9,8 +9,7 @@ behaves the same.
    lists of [fixed](retail_bugs_fixed.md) and [kept](retail_bugs_kept.md) bugs name the function. The
    [Code Explorer](../tools/explorer/README.md) finds symbols, INI keys and original
    addresses.
-2. Build Release. After a change to a header in `src/include`, also build
-   [FLHook](../plugins/flhook/README.md#building).
+2. Build Release.
 3. Run the [test tier](../tools/harnesses/README.md#test-tiers-pass) of the area. The
    [scenario groups](../tools/harnesses/README.md#scenario-groups) name the scenario of a bug by the ID
    of the bug, for example `npc_loot_transport.ini` for CO-076.

@@ -20,7 +20,6 @@
 #include "Universe/SystemInfo.h"
 #include "Voices.h"
 #include "Server/Pub.h"
-#include "Decomp/PluginServer.h"
 #include "Common/DecompExtended.h"
 
 #include <cmath>
@@ -165,21 +164,14 @@ int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>
 
 namespace
 {
-    // How NPCs call the player of the ship: the settings, which a plugin of the server can change.
-    DecompServerCallSignArgs GetPlayerCallSign(const CContentSpaceObj* ship)
+    // The setting, or a number made from the id of the player of the ship.
+    int GetPlayerNumber(const CContentSpaceObj* ship)
     {
+        if (s_PlayerNumber >= 0)
+            return s_PlayerNumber;
         const CContentPlayerState* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
-        DecompServerCallSignArgs callSign = {sizeof(callSign)};
-        callSign.ClientID = player != nullptr ? (unsigned int)player->GetPlayerID() : 0;
-        callSign.Formation = s_PlayerFormation;
-        callSign.Number = s_PlayerNumber;
-        callSign.SecondNumber = s_PlayerSecondNumber;
-        strcpy_s(callSign.Faction, s_PlayerFaction);
-        if (callSign.ClientID != 0)
-            pub::Player::ChangeCallSign(callSign);
-        if (callSign.Number < 0)
-            callSign.Number = ((int)callSign.ClientID - 1) % PLAYER_CALL_SIGN_NUMBER_COUNT + 1;
-        return callSign;
+        const int playerID = player != nullptr ? (int)player->GetPlayerID() : 0;
+        return (playerID - 1) % PLAYER_CALL_SIGN_NUMBER_COUNT + 1;
     }
 } // namespace
 
@@ -235,7 +227,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
                             value - FORMATION_DESIG_STRID_BASE);
             return result;
         }
-        FormatTString64(&result, "gcs_refer_formationdesig_%02d", GetPlayerCallSign(object).Formation);
+        FormatTString64(&result, "gcs_refer_formationdesig_%02d", s_PlayerFormation);
         return result;
     }
     case GCS_OBJECT_REFERENCE_NUMBER:
@@ -252,7 +244,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
                 FormatTString64(&result, "gcs_misc_number_%d", value);
             return result;
         }
-        FormatTString64(&result, "gcs_misc_number_%d", GetPlayerCallSign(object).Number);
+        FormatTString64(&result, "gcs_misc_number_%d", GetPlayerNumber(object));
         return result;
     }
     case GCS_OBJECT_REFERENCE_ROLLED_NUMBER:
@@ -264,7 +256,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
             FormatTString64(&result, "gcs_misc_number_%d-", value);
             return result;
         }
-        FormatTString64(&result, "gcs_misc_number_%d-", GetPlayerCallSign(object).SecondNumber);
+        FormatTString64(&result, "gcs_misc_number_%d-", s_PlayerSecondNumber);
         return result;
     }
     default:
@@ -622,12 +614,11 @@ namespace
         {
             // The value "player" stands for the fallback name, any other for a faction. An empty one
             // keeps the affiliation of the player.
-            const DecompServerCallSignArgs callSign = GetPlayerCallSign(ship);
             ReputationGroupID group = NO_AFFILIATION;
-            if (strcmp(callSign.Faction, "player") == 0)
+            if (strcmp(s_PlayerFaction, "player") == 0)
                 faction = (ReputationGroupID)0;
-            else if (callSign.Faction[0] != '\0' &&
-                     pub::Reputation::GetReputationGroup(group, callSign.Faction) == 0)
+            else if (s_PlayerFaction[0] != '\0' &&
+                     pub::Reputation::GetReputationGroup(group, s_PlayerFaction) == 0)
                 faction = group;
         }
         if (GetFactionMsgIDPrefix(faction, &name) != 0)

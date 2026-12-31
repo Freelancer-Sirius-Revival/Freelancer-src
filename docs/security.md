@@ -13,7 +13,7 @@ calculates transaction amounts when it has enough information.
 
 The decomp's checks log suspicious reports with the character name and account ID. They
 do not kick or ban players. Administrators can review the log and kick or ban a player with FLServer's
-Accounts dialog or the admin commands of [FLHook](../plugins/flhook/README.md), which FLServer loads by default. The [original cheat detector](#original-cheat-detector)
+Accounts dialog. The [original cheat detector](#original-cheat-detector)
 disconnects players who fail a check when the server saves their character.
 
 A client that sends too many messages is [disconnected](#pending-connections-and-login-timeouts).

@@ -25,8 +25,8 @@
 
 /* MAJOR changes when a member or the meaning of a hook changes; MINOR when a function, a hook id
  * or a member at the end of a struct is added. */
-#define DECOMP_PLUGIN_API_MAJOR 1
-#define DECOMP_PLUGIN_API_MINOR 1
+#define DECOMP_PLUGIN_API_MAJOR 2
+#define DECOMP_PLUGIN_API_MINOR 0
 
 #define DECOMP_PLUGIN_STAMP_CHARS 48
 #define DECOMP_PLUGIN_NAME_CHARS 32
@@ -110,7 +110,7 @@ typedef struct DecompPluginHost
      * server must agree on is taken only during attach. Returns 1, or 0 when the key is
      * unknown or refuses the value (a log line says why). */
     int(__cdecl* SetSetting)(const char* section, const char* key, const char* value);
-    /* Encodes XML text (as FLHook's) into the binary display list chat carries. Returns 1 and
+    /* Encodes XML text (<RDL>...</RDL>) into the binary display list chat carries. Returns 1 and
      * the size in *size, or 0 when the text does not parse or does not fit. */
     int(__cdecl* RdlFromXml)(const wchar_t* xml, void* buffer, unsigned int capacity,
                              unsigned int* size);

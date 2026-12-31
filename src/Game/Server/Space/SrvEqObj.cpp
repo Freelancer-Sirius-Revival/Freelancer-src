@@ -36,7 +36,6 @@
 #include <vector>
 #include <list>
 #include "../ServerInternal.h"
-#include "../ServerPluginEvents.h"
 #include "Common/DecompExtended.h"
 
 using pub::Controller::Message;
@@ -801,8 +800,6 @@ float CSrvEqObj::AskDeathFuseLifetime()
 // Retail: 0x06ce8080
 bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
 {
-    const bool hideDeathMessage = ServerPluginsShipDestroyed(*this, kind, objID);
-
     if (!m_DeathFuseLit)
     {
         m_DeathFuseLit = true;
@@ -829,8 +826,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
         else if (!SinglePlayer() && kind == DESTROY_FUSE && IsPlayer())
         {
             // All players are told.
-            if (!hideDeathMessage)
-                Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, (unsigned int)OwnerPlayer());
+            Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, (unsigned int)OwnerPlayer());
             ++g_ServerStats.PlayerDeathCount;
         }
     }

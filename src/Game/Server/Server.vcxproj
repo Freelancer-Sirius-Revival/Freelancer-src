@@ -62,7 +62,6 @@
     <ClInclude Include="AntiCheat.h" />
     <ClInclude Include="ServerPlugins.h" />
     <ClInclude Include="ServerPluginEvents.h" />
-    <ClInclude Include="ServerPluginApi.h" />
     <ClInclude Include="..\..\include\Decomp\PluginServer.h" />
   </ItemGroup>
   <ItemGroup>
@@ -106,12 +105,9 @@
     <ClCompile Include="SrvMisc.cpp" />
     <ClCompile Include="ServerPlugins.cpp" />
     <ClCompile Include="ServerPluginCalls.cpp" />
-    <ClCompile Include="ServerPluginConnections.cpp" />
     <ClCompile Include="ServerPluginEvents.cpp" />
-    <ClCompile Include="ServerPluginPlayers.cpp" />
     <ClCompile Include="CharacterNameIndex.cpp" />
     <ClCompile Include="AccountFiles.cpp" />
-    <ClCompile Include="ServerPluginCharacters.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
     <ClCompile Include="GF\PubGF.cpp" />
   </ItemGroup>

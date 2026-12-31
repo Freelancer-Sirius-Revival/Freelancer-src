@@ -50,7 +50,6 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | `gundll.dll` | registration with a list server and the server list of the client ([protocol](re/list_server_protocol.md)) | `src/Network/GunDll` |
 | `listserver.exe` | [list server](listserver.md), not part of the original | `src/ListServer` |
 | `console_client.dll`, `console_server.dll` | single player console, a [plugin](plugins.md), not part of the original | `plugins/console` |
-| `flhook_server.dll` | [FLHook](../plugins/flhook/README.md), a plugin of the dedicated server, not part of the original. It has its own solution. | `plugins/flhook` |
 
 ## Resource DLLs
 

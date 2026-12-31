@@ -37,7 +37,6 @@ struct SetMissionMessageInfo;
 struct CShipCreateInfo;
 struct CSolarCreateInfo;
 struct DamageList;
-struct DecompConnectionInfo;
 struct EquipDesc;
 struct EquipDescVector;
 struct CommonUpdateObjectInfo;
@@ -323,9 +322,6 @@ public:
     virtual void SendServerPlaySoundEffect(GameClientID clientID, unsigned int soundID) = 0;
     // Writes the packet statistics to a CSV file.
     virtual void DumpPacketStats(const char* name) = 0;
-    // Decomp-only. Fills everything but Size and ClientID. false for a client without a network
-    // connection.
-    virtual bool GetConnection(GameClientID /*clientID*/, DecompConnectionInfo& /*info*/) { return false; }
 };
 
 // rpclocal and freelancer.exe implement it in the same object as IClient.

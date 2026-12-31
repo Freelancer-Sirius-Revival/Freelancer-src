@@ -1095,17 +1095,9 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, GameClientID 
         return false;
     }
 
-    AddCharacter(account, info.Name);
-    return true;
-}
-
-// Decomp-only.
-void PlayerDB::AddCharacter(CAccount* account, const wchar_t* name)
-{
-    account->Characters.push_back(CaseInsensitiveWString(name));
-
-    const std::string fileName = Server_CharacterFileName(name);
+    account->Characters.push_back(CaseInsensitiveWString(info.Name));
     m_CharacterIDMap[CaseInsensitiveString(fileName.c_str())] = account;
+    return true;
 }
 
 // The player leaves the system and the base, and his trade ends.

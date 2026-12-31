@@ -212,15 +212,6 @@ unsigned int CDPClientProxy::GetSendQBytes() const
     return serverSide + (unsigned int)m_QueuedBytes;
 }
 
-void CDPClientProxy::GetAddress(wchar_t* address, unsigned int capacity)
-{
-    if (address == nullptr || capacity == 0)
-        return;
-    address[0] = L'\0';
-    if (m_Owner != nullptr)
-        m_Owner->GetClientAddress(this, address, capacity);
-}
-
 std::string CDPClientProxy::GetLogAddress() const
 {
     return m_Owner != nullptr ? m_Owner->GetClientLogAddress(this) : "(unknown)";

@@ -17,7 +17,7 @@ The sections below describe the build from source.
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          configuration files; the Release build writes the programs into it
-plugins\      plugins of the game and the server: the single player console and FLHook
+plugins\      plugins of the game: the single player console
 docs\         documentation
 tools\        the Code Explorer, the settings file generator, the tests and the release script
 EBUEula.dll   the license dialog of the original game
@@ -52,9 +52,6 @@ msbuild src\Freelancer.sln -t:Build -p:Configuration=Release -p:Platform=Win32
 | Release | `bin\` |
 | Debug | `bin_debug\` |
 | DebugASan | `binasan\` (with AddressSanitizer) |
-
-`FLServer.exe` loads FLHook by default. [FLHook has its own solution](plugins/flhook/README.md#building),
-`plugins\flhook\FLHook.sln`, which is built after this one. Without it the server runs and logs a warning.
 
 Edit the configuration files in `bin\`. These are `DACOM.INI`, `dacomsrv.ini`,
 `freelancer.ini`, `flconfigdatabase.txt`, `NewPlayer.fl`, `MPNewCharacter.fl` and the
@@ -103,8 +100,8 @@ other default settings are those of Freelancer: HD Edition. The differences are 
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
-  mod's artwork or game data ([credits](CREDITS.md)). Its single player console and its FLHook with
-  15 plugins are [plugins](docs/plugins.md) of the decomp. Both are on by default
+  mod's artwork or game data ([credits](CREDITS.md)). Its single player console is a
+  [plugin](docs/plugins.md) of the decomp and on by default
   ([`[Plugins]`](docs/ini/decomp_extended.md#plugins)).
 - **Server checks.** FLServer validates network packets and player reports and limits
   pending logins ([server security](docs/security.md)).
@@ -140,7 +137,7 @@ document or guide section.
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository: the
-library under `src\ThirdParty\zlib\vendor` keeps its own license, [FLHook](plugins/flhook/README.md) in `plugins\flhook` is under the GNU GPL version 3, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
+library under `src\ThirdParty\zlib\vendor` keeps its own license, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
 data remain the property of their owners.
 
 ## Credits
