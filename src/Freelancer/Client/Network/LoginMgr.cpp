@@ -945,6 +945,19 @@ ServerInfo* CLoginMgr::FindServer(unsigned int id)
     return nullptr;
 }
 
+const ServerInfo* CLoginMgr::FindServerByPrefix(const std::wstring& text) const
+{
+    for (const ServerInfo& server : m_Servers)
+    {
+        if (server.Version != g_ClientGlobals.PackedVersion)
+            continue;
+        if (_wcsnicmp(server.Name.c_str(), text.c_str(), text.length()) == 0 ||
+            _wcsnicmp(server.Address.c_str(), text.c_str(), text.length()) == 0)
+            return &server;
+    }
+    return nullptr;
+}
+
 // Retail: 0x005a9c30
 bool CLoginMgr::SetCurrentServer(const ServerInfo& server)
 {
@@ -1322,6 +1335,17 @@ bool CLoginMgr::SelectAutoCharacter()
         if (_wcsicmp(m_SelectCharacterName, L"AutoSave") == 0)
         {
             if (!node->Data->IsAutoSave)
+            {
+                continue;
+            }
+            found = node;
+            break;
+        }
+
+        // "Restart", set by the switch -N, starts a new game.
+        if (_wcsicmp(m_SelectCharacterName, L"Restart") == 0)
+        {
+            if (!node->Data->IsRestart)
             {
                 continue;
             }

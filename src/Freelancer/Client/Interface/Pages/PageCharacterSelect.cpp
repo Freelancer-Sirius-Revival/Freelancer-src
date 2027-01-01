@@ -13,6 +13,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/LoadingScreen.h"
+#include "Network/IntroConnect.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
@@ -296,6 +297,8 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterBoxHome = m_CharacterBox->Placement.translation;
     m_MotdBoxHome = m_MotdBox->Placement.translation;
     m_DetailsBoxHome = m_ServerDetailsBox->Placement.translation;
+
+    AutoLoadCharacter();
     return true;
 }
 
@@ -626,6 +629,28 @@ void CPageCharacterSelect::SelectClickedRow()
         if (other != nullptr && other->ID == oldSelection)
         {
             FillRow(row, oldCharacter);
+            return;
+        }
+    }
+}
+
+void CPageCharacterSelect::AutoLoadCharacter()
+{
+    if (!g_AutoConnect.LoadCharacter)
+        return;
+    g_AutoConnect.LoadCharacter = false;
+
+    const std::wstring& name = g_AutoConnect.Character;
+    for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
+    {
+        const CCharacterRowData* const data = GetRowData(row);
+        if (data == nullptr)
+            return;
+        const CharacterSet::CharacterInfo* const character = g_LoginMgr.FindCharacterByID(data->ID);
+        if (_wcsnicmp(character->Name.c_str(), name.c_str(), name.length()) == 0)
+        {
+            m_CharacterTable->SelectRow(row);
+            BeginLeave(CHAR_SELECT_LEAVE_LOAD);
             return;
         }
     }

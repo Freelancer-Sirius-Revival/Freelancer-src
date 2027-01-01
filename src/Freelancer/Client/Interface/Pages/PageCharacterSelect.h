@@ -143,6 +143,8 @@ private:
     // Null for an empty row.
     const CCharacterRowData* GetRowData(unsigned row) const;
     void SelectClickedRow();
+    // Loads the first shown character that matches g_AutoConnect.
+    void AutoLoadCharacter();
     void DeleteSelectedCharacter();
     // Load and Delete need a selected character, New a free place in the account.
     void UpdateButtons();

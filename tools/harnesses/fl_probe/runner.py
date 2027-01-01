@@ -2143,13 +2143,13 @@ def mp_user_data_dir(user_dir: Path) -> Path:
     return user_dir / "Documents" / "My Games" / "Freelancer"
 
 
-def server_config_bytes(name: str, description: str, max_players: int) -> bytes:
+def server_config_bytes(name: str, description: str, max_players: int, password: str = "") -> bytes:
     """FLServer.cfg version 3 (ServerConfigDlg.cpp), field by field: InternetAccessible is 0, so
     the server does not register with a list server."""
     def wide(text: str, chars: int) -> bytes:
         raw = text.encode("utf-16-le")[: (chars - 1) * 2]
         return raw + b"\0" * (chars * 2 - len(raw))
-    return (struct.pack("<i", 3) + wide(name, 0x21) + wide(description, 0x81) + wide("", 0x11)
+    return (struct.pack("<i", 3) + wide(name, 0x21) + wide(description, 0x81) + wide(password, 0x11)
             + struct.pack("<??i?", True, False, max_players, True))
 
 
@@ -2386,6 +2386,8 @@ class MultiplayerServer:
         self.freelancer_ini: Path | None = None
         # FLServer.cfg's player limit (mp_max_players).
         self.max_players = 4
+        # FLServer.cfg's password (mp_password).
+        self.password = ""
         # FL_PROBE_PLUGINS: the staged test DLLs.
         self.test_plugins = ""
 
@@ -2395,7 +2397,7 @@ class MultiplayerServer:
             raise FileNotFoundError(f"Staged FLServer.exe missing: {exe}")
         accts = mp_user_data_dir(MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
         accts.mkdir(parents=True, exist_ok=True)
-        cfg = server_config_bytes("fl_probe", "fl_probe test server", self.max_players)
+        cfg = server_config_bytes("fl_probe", "fl_probe test server", self.max_players, self.password)
         (accts / "FLServer.cfg").write_bytes(cfg)
         texts = [cfg[4:4 + 0x42].decode("utf-16-le"), cfg[0x46:0x46 + 0x102].decode("utf-16-le")]
         problems = [p for t in texts for p in find_outside_hosts(t)]
@@ -3444,6 +3446,7 @@ def _run_scenario(
         for folder in {log_dir, out_dir}:
             original_client.mark_low_integrity(folder)
     client_args = [str(freelancer_exe)] + (["-w"] if window_flag else [])
+    client_args += probe_meta.get("client_switches", "").split()
     server: MultiplayerServer | None = None
     idle: IdleConnections | None = None
     server_lines: server_socket.ServerSocket | None = None
@@ -3491,6 +3494,7 @@ def _run_scenario(
         server.freelancer_ini = server_ini
         server.test_plugins = test_plugin_names
         server.shown = probe_meta.get("server_window", "").lower() == "shown"
+        server.password = probe_meta.get("mp_password", "").strip()
         server.max_players = int(probe_meta.get("mp_max_players", "4"))
         if not 1 <= server.max_players <= 128:
             raise ValueError(f"mp_max_players must be 1..128: {server.max_players}")

@@ -448,16 +448,28 @@ namespace
         return MessageBoxA(nullptr, message, caption, flags);
     }
 
-    // The words +G, +P<port> and +S<host:port>; - works like +.
+    // The words +A, +G, +I<server>, +L<server>, +N, +P<port> and +S<host:port>; - works like +.
     // Retail: 0x005b2cb0
     void ApplyClientCommandLineFlags(const ClientCommandLine* commandLine)
     {
         for (unsigned index = 0; index < commandLine->Count; ++index)
         {
             const CommandLineSwitch word = ParseSwitch(commandLine->Argv[index]);
-            if (word.Letter == 'G')
+            if (word.Letter == 'A')
+            {
+                g_LoginMgr.SetSelectCharacterName(L"AutoSave");
+            }
+            else if (word.Letter == 'G')
             {
                 g_NoPlayerDamage = true;
+            }
+            else if (word.Letter == 'I' || word.Letter == 'L')
+            {
+                g_AutoConnect.Parse(word.Value, word.Letter == 'I');
+            }
+            else if (word.Letter == 'N')
+            {
+                g_LoginMgr.SetSelectCharacterName(L"Restart");
             }
             else if (word.Letter == 'P')
             {

@@ -164,6 +164,9 @@ public:
     IGunConnection::ConnectStatus GetGunStatus() const;
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
+    // The first server of the client's version whose name or address starts with text, without
+    // regard to case, or null.
+    const ServerInfo* FindServerByPrefix(const std::wstring& text) const;
     // False unless server.AddressValid and server.SessionValid are set; otherwise
     // m_CurrentServer = server, true.
     bool SetCurrentServer(const ServerInfo& server);

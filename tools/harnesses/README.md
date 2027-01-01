@@ -80,10 +80,10 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `rm_won_mission`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_save_leader`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter` | the `decomp_extended.ini` loader |
-| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `regress_scroll_arrow`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `regress_scroll_arrow`, `menu_load_game`, `menu_switch_*` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count`; without `space_light_count_4` and `options_timing` (`in_full = false`) | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
-| `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade`, `mp_formation_list` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
+| `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade`, `mp_formation_list`, `mp_auto_connect`, `mp_auto_connect_server` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
@@ -340,6 +340,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `render_device` | `auto` or `null`, nothing drawn (`auto`). |
 | `lockable_backbuffer` | `false`: the game's own presentation settings, no captures (`true`). |
 | `window_size` | `<width>, <height>` of the game's picture (the size in your game settings). |
+| `client_switches` | Words for the command line of `freelancer.exe`, such as `-A`, separated by spaces (none). |
 | `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
 | `input_isolation` | Real input kept away from the game, window in the background (`true`). |
 | `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
@@ -408,6 +409,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 |---|---|
 | `multiplayer` | Runs FLServer and the game (`false`). |
 | `mp_port`, `mp_max_players` | Server port (2402); player limit, 1 to 128 (4). |
+| `mp_password` | Password of the server, at most 16 characters (none). |
 | `mp_host` | `own` or an address of this machine (`own`). |
 | `mp_connect_loopback` | The client connects to `127.0.0.1` (`false`). `client_report` needs it. |
 | `mp_character` | Character file for the test account, plain text (none: the scenario creates one). `rank` decides which ships the dealer sells. |
@@ -790,6 +792,8 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
 | `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
 | `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
+| `menu_switch_autosave.ini`, `menu_switch_new_game.ini` | The switches `-A` and `-N` of the command line: the game starts with the autosave or a new game. |
+| `mp_auto_connect.ini`, `mp_auto_connect_server.ini` | The switch `-L` of the command line: joins a server with a password by its name and loads a character; joins without a character, and the player chooses one. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini`, `mp_formation_list.ini` | The menus of a multiplayer session, four of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |

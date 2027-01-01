@@ -14,6 +14,7 @@
 #include "Interface/UIPage/UIPageDesc.h"
 
 #include <array>
+#include <string>
 
 enum MenuState : int;
 class CUIRichTextWin;
@@ -163,12 +164,14 @@ private:
     // Starts the movement out and disables the buttons.
     void BeginLeave(ServerSelectLeave direction);
     // Asks for the password if the server needs one. False for a server of another version, when
-    // the player cancels, or when the connection fails.
-    bool ConnectToServer(const ServerInfo* server);
+    // the player cancels, or when the connection fails. With a password there is no question.
+    bool ConnectToServer(const ServerInfo* server, std::wstring password);
     // Null when none is selected. The pointer can point into the payload of the row, which FillRow
     // replaces.
     const ServerInfo* GetSelectedServer() const;
     void ConnectToSelectedServer();
+    // Joins the server of g_AutoConnect once it is in the list.
+    void AutoConnectToServer();
     void UpdateServerList();
     void SlideIn();
     void SlideOut();

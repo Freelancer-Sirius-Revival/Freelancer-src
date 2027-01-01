@@ -13,6 +13,7 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
+#include "Network/IntroConnect.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNPrompt.h"
@@ -703,9 +704,22 @@ void CPageServerSelect::ConnectToSelectedServer()
     const ServerInfo* const server = GetSelectedServer();
     if (server == nullptr)
         return;
-    if (!ConnectToServer(server))
+    if (!ConnectToServer(server, L""))
         return;
     BeginLeave(SERVER_SELECT_LEAVE_CONNECT);
+}
+
+void CPageServerSelect::AutoConnectToServer()
+{
+    if (!g_AutoConnect.JoinServer)
+        return;
+    const ServerInfo* const server = g_LoginMgr.FindServerByPrefix(g_AutoConnect.Server);
+    if (server == nullptr)
+        return;
+    // Cleared first, because the page is also updated while a dialog of ConnectToServer is open.
+    g_AutoConnect.JoinServer = false;
+    if (ConnectToServer(server, g_AutoConnect.Password))
+        BeginLeave(SERVER_SELECT_LEAVE_CONNECT);
 }
 
 const ServerInfo* CPageServerSelect::GetSelectedServer() const
@@ -789,7 +803,7 @@ void CPageServerSelect::BeginLeave(ServerSelectLeave direction)
 }
 
 // Retail: 0x00572100
-bool CPageServerSelect::ConnectToServer(const ServerInfo* server)
+bool CPageServerSelect::ConnectToServer(const ServerInfo* server, std::wstring password)
 {
     if (server->Version != (unsigned)g_ClientGlobals.PackedVersion)
         return false;
@@ -801,8 +815,8 @@ bool CPageServerSelect::ConnectToServer(const ServerInfo* server)
         return false;
     }
 
-    std::wstring password(L"");
-    if (server->Password && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
+    if (server->Password && password.empty() &&
+        !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Password cancelled.\n");
@@ -836,7 +850,8 @@ void CPageServerSelect::Update()
 
 void CPageServerSelect::UpdateServerList()
 {
-    if (g_LoginMgr.PumpServerList())
+    const bool listChanged = g_LoginMgr.PumpServerList();
+    if (listChanged)
         RebuildTable();
     const IGunConnection::ConnectStatus status = g_LoginMgr.GetGunStatus();
     if (status != m_ListStatus)
@@ -852,6 +867,9 @@ void CPageServerSelect::UpdateServerList()
     const bool hasSelection = m_ServerTable->GetSelectedRow(&selectedRow) ||
                               m_SelectedServerID != NO_SELECTED_SERVER;
     m_Connect->SetAvailable(hasSelection && !otherVersion);
+
+    if (listChanged)
+        AutoConnectToServer();
 }
 
 void CPageServerSelect::SlideIn()

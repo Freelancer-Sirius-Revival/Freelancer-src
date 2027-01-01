@@ -23,6 +23,7 @@
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
+#include "Network/IntroConnect.h"
 #include "Network/LoginMgr.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "NeuroNet/NNPreferences.h"
@@ -298,6 +299,14 @@ void MenuNavState::EnterState(MenuState state)
 
 void MenuNavState::EnterMainMenu()
 {
+    if (g_AutoConnect.OpenServerList)
+    {
+        g_AutoConnect.OpenServerList = false;
+        g_LoginMgr.ChooseServerList(g_AutoConnect.InternetServerList);
+        CurrentState = MENU_STATE_MULTIPLAYER;
+        return;
+    }
+
     g_LoginMgr.DestroyGun();
 
     if (FromMultiplayer)

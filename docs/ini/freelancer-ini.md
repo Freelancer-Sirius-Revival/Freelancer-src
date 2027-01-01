@@ -63,7 +63,7 @@ Optional; absent from the shipped files.
 |---|---|---|---|
 | `name` | wide string | `SinglePlayer` | Account name that the client logs in with. |
 | `pwd` | wide string | empty | Account password. It is stored as plain text. |
-| `char` | wide string | empty | Character that the client selects automatically after login. |
+| `char` | wide string | empty | Character that the client selects automatically after login. In single player `AutoSave` is the autosave and `Restart` a new game, as with the [switches](#command-line-of-freelancerexe) `-A` and `-N`. |
 
 ## `[Server]`
 
@@ -218,11 +218,30 @@ A switch is `+` or `-` and a letter in either case. A value follows the letter w
 | `-M<width>`, `+M<width>` | Resolution 320×240, 512×384, 800×600 or 1024×768, chosen by the width. Any other width gives 640×480. |
 | `+B` | Full screen: frames are copied to the screen instead of flipped. Window: frames are shown without vertical sync. `-B` is the default. |
 | `-S<host>:<port>`, `+S<host>:<port>` | Adds a server that the multiplayer server list queries directly, like `[ServerList] direct_servers` of `decomp_extended.ini`. |
+| `-I[[<character>]@][<server>[:<password>]]`, `-L...`, also with `+` | Joins a server from the main menu on its own. `-I` opens the list of internet and LAN servers, `-L` only that of the LAN. [Details](#joining-a-server-at-the-start). |
+| `-A`, `+A` | Loads the autosave without the main menu. Without an autosave the game ends. |
+| `-N`, `+N` | Starts a new game without the main menu. |
 | `-P<port>`, `+P<port>` | Local UDP port of the connection to a server. |
 | `-G`, `+G` | Single player: the player's ship takes no damage. |
 | `+X` | An invalid floating-point operation, a division by zero or an overflow ends the game with a crash report. `-X` is the default. |
 
 `FLServer.exe` has [its own switches](server.md).
+
+### Joining a server at the start
+
+```text
+freelancer.exe -LTrent@MyServer:secret
+freelancer.exe "-ITrent@My Server"
+freelancer.exe -S192.168.0.5:2302 -I@192.168.0.5
+```
+
+- `<server>` is the start of the server's name or address, without regard to case. The client joins the first server of its own version that matches, as soon as it is in the list. Without `<server>` any server matches. The address is without the port, because the text after `:` is the password. It is the one that the server list shows: a server on the same PC can have the LAN address of the PC there instead of `127.0.0.1`.
+- A server that is neither on the LAN nor known to the list server needs `-S` too.
+- `<password>` is used when the server has one. Without `<password>` the client asks for it.
+- `<character>` is the start of the character's name. With only `@` the client loads the first character of the list. Without `@`, or when no shown character matches, the player chooses.
+- Quotation marks around the whole switch allow spaces in the names.
+
+The client does each step only once. After a failed connection the server list stays open, and the player goes on as usual. As long as the server has not appeared, the client joins it at a later visit of the list too.
 
 ## See also
 

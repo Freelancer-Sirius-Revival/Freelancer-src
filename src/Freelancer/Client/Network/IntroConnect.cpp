@@ -1,5 +1,6 @@
 // Computes the state the client starts in: the main menu, or, when freelancer.ini [Login] names
-// a login and a character, the base or space after an automatic connect and login.
+// a login and a character, the base or space after an automatic connect and login. Also reads the
+// request of the command line to join a server.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -14,8 +15,11 @@
 #include "DACOM/DACOM.h"
 #include "Common/FLIDMaker.h"
 
+#include <string>
 #include <string.h>
 #include <windows.h>
+
+AutoConnectRequest g_AutoConnect;
 
 namespace
 {
@@ -29,7 +33,36 @@ namespace
             return false;
         return true;
     }
+
+    std::wstring WidenSwitchValue(const char* value)
+    {
+        wchar_t text[0x200] = {}; // as long as the command line can be
+        MultiByteToWideChar(CP_ACP, 0, value, -1, text, _countof(text));
+        return text;
+    }
 } // namespace
+
+void AutoConnectRequest::Parse(const char* value, bool internet)
+{
+    OpenServerList = true;
+    InternetServerList = internet;
+    JoinServer = true;
+
+    Server = WidenSwitchValue(value);
+    const size_t colon = Server.find(L':');
+    if (colon != std::wstring::npos)
+    {
+        Password = Server.substr(colon + 1);
+        Server.erase(colon);
+    }
+    const size_t at = Server.find(L'@');
+    if (at != std::wstring::npos)
+    {
+        LoadCharacter = true;
+        Character = Server.substr(0, at);
+        Server.erase(0, at + 1);
+    }
+}
 
 // Retail: 0x005b20a0
 ClientState ComputeInitialEnvironment()
