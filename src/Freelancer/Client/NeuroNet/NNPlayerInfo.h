@@ -75,7 +75,7 @@ public:
     void ShowFactionInfocard(int row);
 
 private:
-    static constexpr int FACTION_ROWS = 6;
+    static constexpr int FACTION_ROWS = 8;
 
     CWinControl* m_CloseButton;
     CWinControl* m_PlayerStatsTitle;

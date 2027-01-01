@@ -177,12 +177,12 @@ void CNNPlayerInfo::CreateFactionRow(int index)
     FactionRow& row = m_Rows[index];
     char controlName[0x80];
 
-    const float rowY = -0.01f - (float)index * 0.068f;
+    const float rowY = -(float)index * 0.05f;
 
     FormatToBuffer(controlName, "PlayerInfoFactionFrame%d", index);
     {
-        const Vector position = {-0.231f, rowY + 0.149f, 0.0f};
-        const Vector half = {0.173f, 0.034f, 0.0f};
+        const Vector position = {-0.263f, rowY + 0.149f, 0.0f};
+        const Vector half = {0.13f, 0.025f, 0.0f};
         row.Frame = CreateWireButtonControl(
             WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
             NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -190,19 +190,19 @@ void CNNPlayerInfo::CreateFactionRow(int index)
 
     FormatToBuffer(controlName, "PlayerInfoFactionName%d", index);
     {
-        const Vector position = {-0.22500001f, rowY + 0.16f, 0.0f};
+        const Vector position = {-0.263f, rowY + 0.15f, 0.0f};
         row.Name = CreateTextControl(controlName, "ItemName", &position, nullptr, 0.358f,
                                      0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
 
-    const float barY = rowY + 0.134f;
+    const float barY = rowY + 0.14f;
     const Vector half = {0.061f, 0.014f, 0.0f};
     const Vector zero = {0.0f, 0.0f, 0.0f};
 
     FormatToBuffer(controlName, "PlayerInfoUnfriendlyBar%d", index);
     {
-        const Vector position = {-0.292f, barY, 0.0f};
+        const Vector position = {-0.325f, barY, 0.0f};
         row.UnfriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
@@ -213,7 +213,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
 
     FormatToBuffer(controlName, "PlayerInfofriendlyBar%d", index);
     {
-        const Vector position = {-0.17040001f, barY, 0.0f};
+        const Vector position = {-0.202f, barY, 0.0f};
         row.FriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
@@ -242,14 +242,14 @@ void CNNPlayerInfo::CreateStatRows()
             const float pairY = 0.19f - y - 0.03f;
 
             FormatToBuffer(controlName, "PlayerInfoHeading%d", pair);
-            const Vector headingPosition = {0.19f, pairY, 0.0f};
+            const Vector headingPosition = {0.11f, pairY, 0.0f};
             CWinControl* const heading = CreateTextControl(
                 controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, ids,
                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
             m_StatHeadings[pair] = heading;
 
             FormatToBuffer(controlName, "PlayerInfoStat%d", pair);
-            const Vector statPosition = {0.38f, pairY, 0.0f};
+            const Vector statPosition = {0.3f, pairY, 0.0f};
             m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
                                                    0.188f, 0.04f, NO_TEXT, FONT_ALIGN_START,
                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -277,7 +277,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
-        const Vector position = {0.405f, 0.239f, 0.0f};
+        const Vector position = {0.404f, 0.238f, 0.0f};
         const Vector half = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "PlayerInfoCloseButton",
                                             CLOSE_BUTTON_MESH, nullptr, "ui_select_item", nullptr,
@@ -290,31 +290,31 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                           IDS_PLAYER_STATUS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        const Vector position = {-0.405f, 0.21f, 0.0f};
+        const Vector position = {-0.435f, 0.22f, 0.0f};
         CreateTextControl("PlayerInfoTitle", "SubHeader", &position, nullptr, 0.35f, 0.03f,
                           IDS_REPUTATION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        const Vector position = {0.009f, 0.21f, 0.0f};
+        const Vector position = {0.009f, 0.22f, 0.0f};
         m_PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &position, nullptr,
-                                               0.355f, 0.03f, IDS_STATS, FONT_ALIGN_CENTER,
+                                               0.317f, 0.03f, IDS_STATS, FONT_ALIGN_CENTER,
                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        const Vector position = {0.01f, 0.172f, 0.0f};
-        m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position,
+        const Vector position = {-0.07f, 0.182f, 0.0f};
+        m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.455f, 0.35f, &position,
                                               RICH_TEXT_AUTO_SCROLLBAR);
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
     }
     {
-        const Vector position = {0.2f, -0.21f, 0.0f};
+        const Vector position = {0.165f, -0.21f, 0.0f};
         const Vector half = {0.133f, 0.026f, 0.0f};
         m_CloseInfocardButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapCloseInfocardButton", "ui_select_item", &position, &half,
             IDS_TIP_CLOSE_THE_INFOCARD, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        const Vector position = {0.07f, -0.19f, 0.0f};
+        const Vector position = {0.035f, -0.19f, 0.0f};
         m_CloseInfocardText = CreateTextControl(
             "NavMapCloseInfocardText", "ButtonText", &position, nullptr, 0.262f, 0.03f, IDS_CLOSE,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -326,8 +326,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         CreateFactionRow(row);
 
     {
-        const Vector position = {-0.045f, 0.176f, 0.0f};
-        m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.412f, 0,
+        const Vector position = {-0.123f, 0.188f, 0.0f};
+        m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.432f, 0,
                                   FACTION_ROWS - 1, FACTION_ROWS, WIN_VERTICAL);
     }
 
