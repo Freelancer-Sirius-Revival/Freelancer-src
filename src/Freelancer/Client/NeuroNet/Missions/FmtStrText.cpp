@@ -15,11 +15,8 @@
 
 namespace
 {
-    // Added to the id of a name for the names with an override, whose strings are elsewhere.
-    constexpr int ZONE_OVERRIDE_OFFSET = 0x11349;
-    constexpr int ZONE_OVERRIDE_STRIDE = 200;
-    constexpr int FACTION_OVERRIDE_OFFSET = 0x202fa;
     constexpr int TYPE_OVERRIDE_STRIDE = 100;
+    constexpr int SECTOR_OVERRIDE_STRIDE = 200;
     constexpr unsigned int SECTOR_OVERRIDE_IDS = 0x50fa0;
     // The names of installations and loot types.
     constexpr unsigned int INSTALLATION_NAME_IDS = 0x507d0;
@@ -73,16 +70,13 @@ namespace
     {
         if (zone >= SECTOR_ZONE_LIMIT)
         {
-            MiscUtilAppendIDs(cursor, end,
-                              override < 0 ? zone
-                                           : zone + override * ZONE_OVERRIDE_STRIDE +
-                                                 ZONE_OVERRIDE_OFFSET);
+            MiscUtilAppendIDs(cursor, end, GetZoneNameIDs(zone, override));
             return;
         }
 
         MiscUtilAppendIDs(cursor, end,
                           override < 0 ? IDS_SECTOR_PREFIX
-                                       : SECTOR_OVERRIDE_IDS + override * ZONE_OVERRIDE_STRIDE);
+                                       : SECTOR_OVERRIDE_IDS + override * SECTOR_OVERRIDE_STRIDE);
         MiscUtilAppendIDs(cursor, end, IDS_BLANK);
         for (const unsigned int ids : GetSectorNameIDs(zone))
             MiscUtilAppendIDs(cursor, end, ids);
@@ -163,11 +157,7 @@ int FormatFmtStrMadLib(const FmtStr* fmt, wchar_t* dest, int destChars, bool inc
         case L'F':
             found = fmt->FindVal(index, FmtStr::TAG_REP_GROUP);
             if (found != nullptr)
-            {
-                const unsigned int offset =
-                    override < 0 ? 0 : override * TYPE_OVERRIDE_STRIDE + FACTION_OVERRIDE_OFFSET;
-                MiscUtilAppendIDs(&cursor, end, found->Value + offset);
-            }
+                MiscUtilAppendIDs(&cursor, end, GetFactionNameIDs(found->Value, override));
             break;
 
         case L'd':

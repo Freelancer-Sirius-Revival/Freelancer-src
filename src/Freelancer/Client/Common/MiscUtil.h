@@ -20,6 +20,12 @@ struct FmtStr;
 // column in the next three.
 std::array<unsigned, 2> GetSectorNameIDs(unsigned sector);
 
+// The string id of a variant of a name, such as "the Liberty Navy" for "Liberty Navy". The texts
+// of random missions ask for it with "v<digit>" behind %F or %Z. A variant below 0 stands for the
+// plain name, which is also the result for a name without variants.
+unsigned GetFactionNameIDs(unsigned name, int variant);
+unsigned GetZoneNameIDs(unsigned name, int variant);
+
 // The display name of a reputation instance. An empty one is built from the pilot's name and
 // stored.
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);

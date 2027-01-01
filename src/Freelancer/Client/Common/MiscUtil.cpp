@@ -37,6 +37,10 @@ namespace
     // The string ids of the placeholders. Some names exist in several variants (the suffix
     // `v<digit>`), STRIDE ids apart.
 
+    // The names in the resource DLLs that a mod adds to the seven of the game. Their variants
+    // follow directly behind the name: variant 1 is the next id.
+    const unsigned ADDED_NAME_IDS_FIRST = 0x70000;
+
     // A space; %s writes nothing for it.
     const unsigned SKIPPED_SPACE_IDS = 2;
 
@@ -88,17 +92,7 @@ namespace
         const Universe::IZone* zone = Universe::GetZone((SpaceZoneID)zoneID);
         if (zone != nullptr)
         {
-            if (variant < 0)
-            {
-                MiscUtilAppendIDs(cursor, end, (unsigned)zone->GetName());
-                return;
-            }
-            const unsigned offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
-            if (offset >= ZONE_NAME_COUNT)
-                return;
-            MiscUtilAppendIDs(cursor, end,
-                              (unsigned)(variant * ZONE_VARIANT_STRIDE) + offset +
-                                  ZONE_VARIANT_IDS_FIRST);
+            MiscUtilAppendIDs(cursor, end, GetZoneNameIDs((unsigned)zone->GetName(), variant));
             return;
         }
 
@@ -119,17 +113,7 @@ namespace
         const unsigned name = Reputation::GetName(faction);
         if (name == 0xffffffff)
             return;
-        if (variant < 0)
-        {
-            MiscUtilAppendIDs(cursor, end, name);
-            return;
-        }
-        const unsigned offset = name - FACTION_NAME_IDS_FIRST;
-        if (offset >= FACTION_NAME_COUNT)
-            return;
-        MiscUtilAppendIDs(cursor, end,
-                          (unsigned)(variant * FACTION_VARIANT_STRIDE) + offset +
-                              FACTION_VARIANT_IDS_FIRST);
+        MiscUtilAppendIDs(cursor, end, GetFactionNameIDs(name, variant));
     }
 
     // A number that does not fit is left out.
@@ -260,6 +244,30 @@ std::array<unsigned, 2> GetSectorNameIDs(unsigned sector)
     if (s_SectorLetterFirst)
         return {letterIDs, digitIDs};
     return {digitIDs, letterIDs};
+}
+
+unsigned GetFactionNameIDs(unsigned name, int variant)
+{
+    if (variant < 0)
+        return name;
+    if (name >= ADDED_NAME_IDS_FIRST)
+        return name + (unsigned)variant;
+    const unsigned offset = name - FACTION_NAME_IDS_FIRST;
+    if (offset >= FACTION_NAME_COUNT)
+        return name;
+    return (unsigned)(variant * FACTION_VARIANT_STRIDE) + offset + FACTION_VARIANT_IDS_FIRST;
+}
+
+unsigned GetZoneNameIDs(unsigned name, int variant)
+{
+    if (variant < 0)
+        return name;
+    if (name >= ADDED_NAME_IDS_FIRST)
+        return name + (unsigned)variant;
+    const unsigned offset = name - ZONE_NAME_IDS_FIRST;
+    if (offset >= ZONE_NAME_COUNT)
+        return name;
+    return (unsigned)(variant * ZONE_VARIANT_STRIDE) + offset + ZONE_VARIANT_IDS_FIRST;
 }
 
 // Retail: 0x0041c940
