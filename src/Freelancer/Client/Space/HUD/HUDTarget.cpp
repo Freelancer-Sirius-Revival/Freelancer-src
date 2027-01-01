@@ -122,8 +122,8 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "true: expanded target panel shows the target in a second window "
                            "beside the contact list and the formation list. Button for the "
-                           "target view is then hidden, and a double click on a contact does not "
-                           "open this view. HUD_target.cmp must contain the second window. "
+                           "target view and a double click on a contact then leave the list "
+                           "open. HUD_target.cmp must contain the second window. "
                            "false: target view takes the place of the list, as in the "
                            "original."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
@@ -667,7 +667,6 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_PreviousButton->Hide();
     m_NextButton->Hide();
     m_TradeButton->Hide();
-    m_TargetButton->SetVisible(!s_AlwaysShowWireframe);
     LightModeButtons();
 
     {
@@ -1298,8 +1297,7 @@ void CHUDTarget::OnScaleFinished()
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         m_ContactListButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
-        // While the target has a window of its own, there is no button for its view.
-        m_TargetButton->SetVisible(!s_AlwaysShowWireframe);
+        m_TargetButton->ShowAndActivate();
         m_FormationButton->SetVisible(m_FormationAvailable);
         LightModeButtons();
         HalfExtents = {0.131f, 0.117f, 0.0f};
