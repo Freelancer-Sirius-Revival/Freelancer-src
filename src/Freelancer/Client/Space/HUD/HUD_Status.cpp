@@ -487,8 +487,8 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Row of the table of hardpoint types for the highest type that fits this hardpoint. The result
-// is kept for the next call.
+// The place of the hardpoint in the order of hardpoint_types.ini, as in the inventory. The result is
+// kept for the next call.
 // Retail: 0x004dd730
 int CHUD_Status::FindHardpointRow(const char* hardpoint)
 {
@@ -510,35 +510,13 @@ int CHUD_Status::FindHardpointRow(const char* hardpoint)
         return 0;
     }
 
-    std::vector<int> types;
-    for (const Archetype::LegalHPTypes& legal : shipArch->LegalHps)
-    {
-        for (const CacheString& name : legal.Hardpoints)
-        {
-            if (_stricmp(hardpoint, name.Value) == 0)
-                types.push_back((int)legal.Type);
-        }
-    }
-    if (types.empty())
+    const Archetype::LegalHardpoint* const shipHardpoint = shipArch->FindHardpoint(hardpoint);
+    if (shipHardpoint == nullptr)
     {
         return 0;
     }
-
-    int bestRow = 0;
-    int bestType = 0;
-    const int rowCount = ShipViewHPTypeTableCount();
-    for (int row = 0; row < rowCount; ++row)
-    {
-        const int type = ShipViewHPTypeTableType(row);
-        for (const int matchedType : types)
-        {
-            if (type == matchedType && type > bestType)
-            {
-                bestType = type;
-                bestRow = row;
-            }
-        }
-    }
+    const int order = HardpointDisplayOrder(shipHardpoint->TypeIDs);
+    const int bestRow = order > 0 ? order : 0;
 
     HUDStatusHPRow entry;
     entry.Hardpoint.assign(hardpoint, std::strlen(hardpoint));
@@ -1276,30 +1254,6 @@ namespace
         return true;
     }
 
-    // The hardpoint accepts torpedoes.
-    bool IsOnTorpedoHardpoint(const CShip* ship, const CEGun* gun)
-    {
-        const CacheString hpName = gun->GetParentHPName();
-        const Archetype::CShipArchetype* const shipArch =
-            static_cast<const Archetype::CShipArchetype*>(ship->GetArchetype());
-        const int typeCount = (int)shipArch->LegalHps.size();
-        for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
-        {
-            const Archetype::LegalHPTypes& legal = shipArch->LegalHps[typeIndex];
-            const unsigned type = (unsigned)legal.Type;
-            if (type != HP_TYPE_TORPEDO && type != HP_TYPE_TORPEDO_SPECIAL1 && type != HP_TYPE_TORPEDO_SPECIAL2)
-                continue;
-
-            const int nameCount = (int)legal.Hardpoints.size();
-            for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
-            {
-                if (_stricmp(legal.Hardpoints[nameIndex].Value, hpName.Value) == 0)
-                    return true;
-            }
-        }
-        return false;
-    }
-
     // False without nanobots or damage.
     bool UseNanobots(IObjRW* player, const CShip* ship)
     {
@@ -1387,7 +1341,8 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
         if (gun->MunitionArch()->Seeker != 0)
         {
             const bool cruiseDisruptor = gun->MunitionArch()->CruiseDisruptor;
-            const bool torpedo = !cruiseDisruptor && IsOnTorpedoHardpoint(ship, gun);
+            // The original looks for a torpedo type on the hardpoint of the gun.
+            const bool torpedo = !cruiseDisruptor && gun->MunitionArch()->IsTorpedo();
             bool take = false;
             if (kind == SEEKER_MISSILE)
             {

@@ -157,21 +157,58 @@ NNItemFilter NNItemFilterMode(GameArchetypeID archID)
     if (GoodList::FindByID(Arch2Good(archID)) == nullptr)
         return NN_FILTER_NONE;
 
-    const int hpType = (int)arch->GetHPType();
-    if (hpType == HP_TYPE_INTERNAL)
-        return NN_FILTER_CARGO_BAY;
-    if (hpType == HP_TYPE_MUNITION)
+    // The hp_type of a munition is its kind, not a hardpoint type.
+    if (arch->IsAmmunition())
         return NN_FILTER_AMMO;
-    if (hpType >= HP_TYPE_SHIELD_GENERATOR && hpType <= HP_TYPE_THRUSTER)
-        return NN_FILTER_EQUIPMENT;
-    if (hpType == HP_TYPE_CARGO_POD)
+    if (arch->IsTradeGood())
         return NN_FILTER_COMMODITY;
-    if (hpType >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1 && hpType <= HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-        return NN_FILTER_EQUIPMENT;
-    if (hpType == HP_TYPE_GUN || (hpType >= HP_TYPE_TORPEDO && hpType <= HP_TYPE_TURRET) ||
-        (hpType >= HP_TYPE_GUN_SPECIAL1 && hpType <= HP_TYPE_TORPEDO_SPECIAL1))
+
+    const HardpointType* const type = HardpointTypeFind(arch->HPType.ID);
+    if (type != nullptr)
+        return NNFilterOfHardpoint(type->Display.Filter);
+
+    switch (arch->GetClassType())
+    {
+    case Archetype::A_CLASS_GUN:
+    case Archetype::A_CLASS_MINE_DROPPER:
+    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
         return NN_FILTER_WEAPONS;
-    return NN_FILTER_COMMODITY;
+    case Archetype::A_CLASS_SHIELD_GENERATOR:
+    case Archetype::A_CLASS_THRUSTER:
+        return NN_FILTER_EQUIPMENT;
+    default:
+        return NN_FILTER_INTERNAL;
+    }
+}
+
+NNItemFilter NNFilterOfHardpoint(HardpointFilter filter)
+{
+    switch (filter)
+    {
+    case HARDPOINT_FILTER_EQUIPMENT:
+        return NN_FILTER_EQUIPMENT;
+    case HARDPOINT_FILTER_AMMO:
+        return NN_FILTER_AMMO;
+    case HARDPOINT_FILTER_INTERNAL:
+        return NN_FILTER_INTERNAL;
+    default:
+        return NN_FILTER_WEAPONS;
+    }
+}
+
+bool NNItemNeedsHardpoint(GameArchetypeID archID)
+{
+    if (archID == NO_ARCHETYPE_ID)
+        return false;
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
+    return arch != nullptr && arch->NeedsHardpoint();
+}
+
+bool NNIsMountedOnHardpoint(const EquipDesc& item)
+{
+    // Items of older savegames can be mounted without a hardpoint name.
+    return item.Equipped && !item.IsInternal() && item.Hardpoint.Value != nullptr &&
+           item.Hardpoint.Value[0] != 0 && NNItemNeedsHardpoint(item.ArchID);
 }
 
 // Retail: 0x0047e440
@@ -369,7 +406,7 @@ void CNNInventory::ClearSelection()
 {
     m_SelectedIndex = NO_ROW;
     m_SelectedItem = nullptr;
-    m_Ship.ShowItem(nullptr, false, NN_FILTER_NONE);
+    m_Ship.ShowItem(nullptr, false);
     ShowQuantityControls(false);
     if (Dealer != nullptr)
     {
@@ -382,7 +419,7 @@ void CNNInventory::ClearSelection()
 void CNNInventory::UpdateFilterButtons()
 {
     if (m_FilterCargoBay != nullptr)
-        m_FilterCargoBay->SetLit(m_Mode == NN_FILTER_CARGO_BAY);
+        m_FilterCargoBay->SetLit(m_Mode == NN_FILTER_INTERNAL);
     if (m_FilterWeapons != nullptr)
         m_FilterWeapons->SetLit(m_Mode == NN_FILTER_WEAPONS);
     if (m_FilterEquipment != nullptr)
@@ -590,16 +627,10 @@ namespace
     }
 } // namespace
 
-// Weapons go to weapon hardpoints and equipment to equipment hardpoints.
+// The original takes any weapon on any weapon hardpoint, and the same for equipment.
 bool CNNInventory::HardpointTakesItem(const EquipDesc& item, const char* hardpoint)
 {
-    m_Ship.ShipView->CollectHPTypes(hardpoint);
-    const NNItemFilter filter = NNItemFilterMode(item.ArchID);
-    if (filter == NN_FILTER_WEAPONS)
-        return m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS);
-    if (filter == NN_FILTER_EQUIPMENT)
-        return m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_EQUIPMENT);
-    return false;
+    return m_Ship.ShipView->CanMountOnHardpoint(item.ArchID, hardpoint);
 }
 
 void CNNInventory::SendLoadout()
@@ -932,7 +963,7 @@ void CNNInventory::HandleRowClick(const CWinControl* control)
 void CNNInventory::HandleToolClick(const CWinControl* control)
 {
     if (control == m_FilterCargoBay)
-        SetMode(NN_FILTER_CARGO_BAY, true);
+        SetMode(NN_FILTER_INTERNAL, true);
     else if (control == m_FilterWeapons)
         SetMode(NN_FILTER_WEAPONS, true);
     else if (control == m_FilterEquipment)
@@ -978,7 +1009,7 @@ void CNNInventory::SelectRow(int row)
     }
 
     const EquipDesc* const item = GetSelectedItem();
-    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
+    m_Ship.ShowItem(item, flag);
 
     if (Dealer != nullptr)
     {
@@ -1004,7 +1035,7 @@ void CNNInventory::SelectHardpoint(const char* name)
     EquipDesc* const first = GetSelectedItem();
     if (first != nullptr && _stricmp(first->Hardpoint.Value, name) == 0)
     {
-        m_Ship.ShowItem(first, NNInventoryShowFlag(Dealer), NNItemFilterMode(first->ArchID));
+        m_Ship.ShowItem(first, NNInventoryShowFlag(Dealer));
         return;
     }
 
@@ -1012,13 +1043,9 @@ void CNNInventory::SelectHardpoint(const char* name)
     const int savedIndex = m_SelectedIndex;
     EquipDesc* const savedItem = first;
     const NNItemFilter savedMode = m_Mode;
-    m_Ship.ShipView->CollectHPTypes(name);
-    if (m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS))
-        SetMode(NN_FILTER_WEAPONS, true);
-    else if (m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_EQUIPMENT))
-        SetMode(NN_FILTER_EQUIPMENT, true);
-    else if (m_Ship.ShipView->HasHPType(HP_TYPE_COMMODITY))
-        SetMode(NN_FILTER_CARGO_BAY, true);
+    const HardpointDisplay* const display = m_Ship.ShipView->GetHardpointDisplay(name);
+    if (display != nullptr)
+        SetMode(NNFilterOfHardpoint(display->Filter), true);
 
     SelectRow(NO_ROW);
     m_FirstRow = 0;
@@ -1122,7 +1149,7 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
 void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
 {
     const NNItemFilter filter = GetItemFilterMode(item);
-    if (filter != NN_FILTER_WEAPONS && filter != NN_FILTER_EQUIPMENT)
+    if (item == nullptr || !NNItemNeedsHardpoint(item->ArchID))
     {
         ToggleInternalItem(item, state);
         return;
@@ -1159,7 +1186,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
             g_WeaponGroups.RemoveHardpoint(item->Hardpoint.Value);
         item->MakeInternal();
         item->SetEquipped(false);
-        m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer), NNItemFilterMode(item->ArchID));
+        m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer));
 
         if (Dealer == nullptr)
         {
@@ -1195,7 +1222,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
 
         JoinFirstWeaponGroup(item->ArchID, hardpoint);
 
-        m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer), NNItemFilterMode(item->ArchID));
+        m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer));
         if (Dealer != nullptr && Dealer->TradeMode != TRADE_MODE_EQUIPMENT)
         {
             m_Ship.RefreshView();

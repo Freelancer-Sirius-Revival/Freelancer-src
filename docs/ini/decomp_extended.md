@@ -398,10 +398,6 @@ Declared in [ArchetypeEquipment.cpp](../../src/Game/Common/Archetypes/ArchetypeE
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `armor_is_attached` | bool | false | - | true, false | client | true: dealers show armour with the model of its equipment (DA_archetype), unless the good has its own. |
-| `armor_hp_type` | enum | internal | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of armour in dealer, inventory, repair and ship view screens. It decides in which tab armour is listed, which class is shown with its name and which hardpoints the ship view marks. |
-| `cloaking_device_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of cloaking devices in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
-| `light_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of lights in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
-| `attached_fx_hp_type` | enum | none | - | one of none, internal, hp_gun, hp_turret, hp_torpedo, hp_mine_dropper, hp_countermeasure_dropper, hp_thruster, hp_shield_generator | client | Hardpoint type of attached effects in dealer, inventory, repair and ship view screens. It has the same effect as armor_hp_type. |
 | `heal_item_round_up_fraction` | float | 0.05 | fraction of one item | 0 to 1 | server | Nanobots and shield batteries are used as whole items. If the damage left over is larger than this fraction of one item, one more is used. 0: any damage left over uses one more. |
 
 ## `[EquipmentDealer]`
@@ -410,10 +406,10 @@ Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `require_capable_hardpoint` | bool | true | - | true, false | client | Items without a compatible hardpoint are greyed out and cannot be bought in the weapons and equipment tabs. false: only require_free_hardpoint applies. With both false, items can be bought into the cargo hold. |
-| `require_free_hardpoint` | bool | true | - | true, false | client | Items cannot be bought in the weapons and equipment tabs if no compatible hardpoint is free. false: they go into the cargo hold. |
+| `require_capable_hardpoint` | bool | true | - | true, false | client | Items that need a hardpoint are greyed out and cannot be bought if the ship has none for their hp_type. false: only require_free_hardpoint applies. With both false, items can be bought into the cargo hold. |
+| `require_free_hardpoint` | bool | true | - | true, false | client | Items that need a hardpoint cannot be bought if no hardpoint for them is free. false: they go into the cargo hold. |
 | `mount_ignores_hold_space` | bool | true | - | true, false | client | Items bought onto a free hardpoint need no cargo space. false: they need free cargo space like any other good. |
-| `mount_internal_on_buy` | bool | true | - | true, false | client | Single internal item is mounted when bought if no item of its class is mounted. Nanobots and shield batteries are excluded. false: it goes into the cargo hold. |
+| `mount_internal_on_buy` | bool | true | - | true, false | client | Single cargo bay item that needs no hardpoint is mounted when bought if no item of its class is mounted. Nanobots and shield batteries are excluded. false: it goes into the cargo hold. |
 
 ## `[EquipmentLights]`
 
@@ -595,7 +591,7 @@ Declared in [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/
 | `equipment_stats` | bool | true | - | true, false | client | Infocard of an item in the inventory and at dealers shows its values (damage, range, capacity and so on). false: no values. |
 | `extra_equipment_stats` | bool | true | - | true, false | client | Infocards also show values of power plants, engines, scanners, tractor beams and armour. In the original they do not. This setting needs equipment_stats. Items with a non-breaking space in their name show n/a. Text is English in every language version. |
 | `cargo_space_decimals` | bool | false | - | true, false | client | true: tooltip of the cargo bar shows free and total cargo space with decimals (12.5). false: whole units. |
-| `class_in_item_name` | bool | true | - | true, false | client | Weapons and equipment in the inventory and at dealers show their class after the name, such as "(Class 4)". |
+| `class_in_item_name` | bool | true | - | true, false | client | Items in the inventory and at dealers show the class text of their hp_type (hardpoint_types.ini) in brackets after the name. |
 | `mount_toggle` | bool | true | - | true, false | client | Items in the inventory have a button that mounts or unmounts them. false: no button. |
 
 ## `[JumpGate]`

@@ -51,9 +51,9 @@ namespace
     const DecompExtended::Key TRADE_KEYS[] = {
         DecompExtended::Bool("EquipmentDealer", "mount_internal_on_buy", &s_MountInternalOnBuy,
                            true, DecompExtended::SIDE_CLIENT,
-                           "Single internal item is mounted when bought if no item of its class "
-                           "is mounted. Nanobots and shield batteries are excluded. false: it "
-                           "goes into the cargo hold."),
+                           "Single cargo bay item that needs no hardpoint is mounted when bought "
+                           "if no item of its class is mounted. Nanobots and shield batteries "
+                           "are excluded. false: it goes into the cargo hold."),
     };
 
     DecompExtended::Registration s_TradeKeysRegistration(TRADE_KEYS);
@@ -230,8 +230,9 @@ bool CNNInventory::AddPurchase(GameArchetypeID archID, int count)
         return false;
     }
 
-    if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_CARGO_BAY && count == 1 &&
-        archID != NANOBOT_ARCH_ID && archID != SHIELD_BATTERY_ARCH_ID && !HasEquippedOfClass(archID))
+    if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_INTERNAL && count == 1 &&
+        !NNItemNeedsHardpoint(archID) && archID != NANOBOT_ARCH_ID && archID != SHIELD_BATTERY_ARCH_ID &&
+        !HasEquippedOfClass(archID))
     {
         ReqAddPlayerMountedCargo(archID, 1.0f);
         NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
@@ -337,7 +338,7 @@ void CNNInventory::BuyFromDealer(int count)
     if (Dealer->TradeMode == TRADE_MODE_SHIP)
         return;
     m_PendingBuyGoodID = goodID;
-    if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
+    if (NNItemNeedsHardpoint(good->ArchID))
         m_CheckHardpointAfterBuy = true;
     else
         m_CheckStockAfterBuy = true;

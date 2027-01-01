@@ -21,8 +21,6 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype
@@ -77,46 +75,11 @@ namespace Archetype
 
         bool s_ArmorIsAttached = false;
 
-        int s_ArmorHPType = HP_TYPE_INTERNAL;
-        int s_CloakingDeviceHPType = HP_TYPE_NONE;
-        int s_LightHPType = HP_TYPE_NONE;
-        int s_AttachedFXHPType = HP_TYPE_NONE;
-
-        const DecompExtended::EnumName HP_TYPE_NAMES[] = {
-            {"none", HP_TYPE_NONE},
-            {"internal", HP_TYPE_INTERNAL},
-            {"hp_gun", HP_TYPE_GUN},
-            {"hp_turret", HP_TYPE_TURRET},
-            {"hp_torpedo", HP_TYPE_TORPEDO},
-            {"hp_mine_dropper", HP_TYPE_MINE_DROPPER},
-            {"hp_countermeasure_dropper", HP_TYPE_COUNTERMEASURE_DROPPER},
-            {"hp_thruster", HP_TYPE_THRUSTER},
-            {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
-        };
-
         const DecompExtended::Key EQUIPMENT_ARCHETYPE_KEYS[] = {
             DecompExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
                                DecompExtended::SIDE_CLIENT,
                                "true: dealers show armour with the model of its equipment "
                                "(DA_archetype), unless the good has its own."),
-            DecompExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
-                               HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type of armour in dealer, inventory, repair and ship "
-                               "view screens. It decides in which tab armour is listed, which "
-                               "class is shown with its name and which hardpoints the ship view "
-                               "marks."),
-            DecompExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
-                               HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type of cloaking devices in dealer, inventory, repair "
-                               "and ship view screens. It has the same effect as armor_hp_type."),
-            DecompExtended::Enum("Equipment", "light_hp_type", &s_LightHPType, HP_TYPE_NONE,
-                               HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type of lights in dealer, inventory, repair and ship "
-                               "view screens. It has the same effect as armor_hp_type."),
-            DecompExtended::Enum("Equipment", "attached_fx_hp_type", &s_AttachedFXHPType,
-                               HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type of attached effects in dealer, inventory, repair "
-                               "and ship view screens. It has the same effect as armor_hp_type."),
         };
 
         DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
@@ -136,6 +99,7 @@ namespace Archetype
         , Lootable(true)
     {
         TractoredExplosion.Clear();
+        HPType.Clear();
         HitPts = 1.0f;
     }
 
@@ -202,10 +166,16 @@ namespace Archetype
             return true;
         }
 
+        if (reader.IsValue("hp_type"))
+        {
+            HPType.ID = CreateID(reader.GetValueString(0));
+            return true;
+        }
+
         return false;
     }
 
-    // TractoredExplosion stays.
+    // TractoredExplosion and HPType stay.
     void CEquipmentArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
@@ -221,10 +191,39 @@ namespace Archetype
         return A_CLASS_EQUIPMENT;
     }
 
-    // Retail: 0x06325390
-    HPAttachmentType CEquipmentArchetype::GetHPType() const
+    bool CEquipmentArchetype::IsAmmunition() const
     {
-        return HP_TYPE_NONE;
+        const AClassType classType = GetClassType();
+        return classType == A_CLASS_MUNITION || classType == A_CLASS_MINE || classType == A_CLASS_COUNTER_MEASURE;
+    }
+
+    bool CEquipmentArchetype::IsTradeGood() const
+    {
+        const AClassType classType = GetClassType();
+        return !NeedsHardpoint() && !IsAmmunition() && classType != A_CLASS_REPAIR_KIT &&
+               classType != A_CLASS_SHIELD_BATTERY;
+    }
+
+    bool CEquipmentArchetype::NeedsHardpoint() const
+    {
+        switch (GetClassType())
+        {
+        case A_CLASS_GUN:
+        case A_CLASS_MINE_DROPPER:
+        case A_CLASS_COUNTER_MEASURE_DROPPER:
+        case A_CLASS_SHIELD_GENERATOR:
+        case A_CLASS_THRUSTER:
+        case A_CLASS_ENGINE:
+        case A_CLASS_POWER:
+        case A_CLASS_SCANNER:
+        case A_CLASS_TRACTOR:
+        case A_CLASS_REPAIR_DROID:
+        case A_CLASS_ARMOR:
+        case A_CLASS_CLOAKING_DEVICE:
+            return true;
+        default:
+            return false;
+        }
     }
 
     // Retail: 0x06261260
@@ -420,12 +419,6 @@ namespace Archetype
         return A_CLASS_POWER;
     }
 
-    // Retail: 0x062d1740
-    HPAttachmentType CPowerArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CEngineArchetype::CEngineArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
         , ThrustMultiplier(0.0f)
@@ -507,11 +500,6 @@ namespace Archetype
         return A_CLASS_ENGINE;
     }
 
-    HPAttachmentType CEngineArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CArmorArchetype::CArmorArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
         , HitPtsScale(1.0f)
@@ -544,11 +532,6 @@ namespace Archetype
         return A_CLASS_ARMOR;
     }
 
-    HPAttachmentType CArmorArchetype::GetHPType() const
-    {
-        return (HPAttachmentType)s_ArmorHPType;
-    }
-
     // Attached armor is still no CAttachedEquipmentArchetype: it has no HPChild.
     bool CArmorArchetype::IsAttached() const
     {
@@ -568,7 +551,6 @@ namespace Archetype
 
     CShieldGeneratorArchetype::CShieldGeneratorArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
-        , HPType(HP_TYPE_SHIELD_GENERATOR)
         , RegenerationRate(0.0f)
         , MaxCapacity(0.0f)
         , ConstantPowerDraw(0.0f)
@@ -579,19 +561,11 @@ namespace Archetype
         ShieldType.Clear();
     }
 
-    // An unknown hp_type gives the elite type. Unknown names in hp_shield_type are skipped.
     // Retail: 0x062f5980
     bool CShieldGeneratorArchetype::Read(INIReader& reader)
     {
         if (CAttachedEquipmentArchetype::Read(reader))
             return true;
-
-        if (reader.IsValue("hp_type"))
-        {
-            HPType = HP_TYPE_ELITE_SHIELD_GENERATOR;
-            ReadHPType(reader, 0, Nickname, "it is hp_elite_shield_generator", &HPType);
-            return true;
-        }
 
         if (reader.IsValue("shield_type"))
         {
@@ -635,14 +609,10 @@ namespace Archetype
             return true;
         }
 
-        if (!reader.IsValue("hp_shield_type"))
-            return false;
-
-        ReadHPTypes(reader, Nickname, HPShieldTypes);
-        return true;
+        return false;
     }
 
-    // HPType and MaxCapacity stay.
+    // MaxCapacity stays.
     // Retail: 0x062f5d50
     void CShieldGeneratorArchetype::Redefine(const CRootArchetype& other)
     {
@@ -662,12 +632,6 @@ namespace Archetype
         return A_CLASS_SHIELD_GENERATOR;
     }
 
-    // Retail: 0x06262d50
-    HPAttachmentType CShieldGeneratorArchetype::GetHPType() const
-    {
-        return (HPAttachmentType)HPType;
-    }
-
     CThrusterArchetype::CThrusterArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
         , PowerUsage(0.0f)
@@ -678,12 +642,6 @@ namespace Archetype
     AClassType CThrusterArchetype::GetClassType() const
     {
         return A_CLASS_THRUSTER;
-    }
-
-    // Retail: 0x0626dec0
-    HPAttachmentType CThrusterArchetype::GetHPType() const
-    {
-        return HP_TYPE_THRUSTER;
     }
 
     // Retail: 0x062f5f40
@@ -765,11 +723,6 @@ namespace Archetype
         return A_CLASS_SCANNER;
     }
 
-    HPAttachmentType CScannerArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CLightArchetype::CLightArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
         , AlwaysOn(true)
@@ -799,11 +752,6 @@ namespace Archetype
     AClassType CLightArchetype::GetClassType() const
     {
         return A_CLASS_LIGHT;
-    }
-
-    HPAttachmentType CLightArchetype::GetHPType() const
-    {
-        return (HPAttachmentType)s_LightHPType;
     }
 
     CTractorArchetype::CTractorArchetype(ICliObj* companion)
@@ -843,11 +791,6 @@ namespace Archetype
         return A_CLASS_TRACTOR;
     }
 
-    HPAttachmentType CTractorArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CCargoPodArchetype::CCargoPodArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
     {
@@ -859,12 +802,6 @@ namespace Archetype
         return A_CLASS_CARGO_POD;
     }
 
-    // Retail: 0x0626ded0
-    HPAttachmentType CCargoPodArchetype::GetHPType() const
-    {
-        return HP_TYPE_CARGO_POD;
-    }
-
     CAttachedFXEquipArchetype::CAttachedFXEquipArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
     {
@@ -873,11 +810,6 @@ namespace Archetype
     AClassType CAttachedFXEquipArchetype::GetClassType() const
     {
         return A_CLASS_ATTACHED_FX;
-    }
-
-    HPAttachmentType CAttachedFXEquipArchetype::GetHPType() const
-    {
-        return (HPAttachmentType)s_AttachedFXHPType;
     }
 
     CInternalFXEquipArchetype::CInternalFXEquipArchetype(ICliObj* companion)
@@ -944,11 +876,6 @@ namespace Archetype
         return A_CLASS_REPAIR_DROID;
     }
 
-    HPAttachmentType CRepairDroidArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CCloakingDeviceArchetype::CCloakingDeviceArchetype(ICliObj* companion)
         : CAttachedEquipmentArchetype(companion)
         , PowerUsage(0.0f)
@@ -1010,11 +937,6 @@ namespace Archetype
         return A_CLASS_CLOAKING_DEVICE;
     }
 
-    HPAttachmentType CCloakingDeviceArchetype::GetHPType() const
-    {
-        return (HPAttachmentType)s_CloakingDeviceHPType;
-    }
-
     CCommodityArchetype::CCommodityArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
         , DecayPerSecond(0.0f)
@@ -1062,12 +984,6 @@ namespace Archetype
         return A_CLASS_COMMODITY;
     }
 
-    // Retail: 0x063624b0
-    HPAttachmentType CCommodityArchetype::GetHPType() const
-    {
-        return HP_TYPE_COMMODITY;
-    }
-
     float CCommodityArchetype::GetDecayPerSecond() const
     {
         float cap = HitPts * MAX_DECAY_FRACTION;
@@ -1095,11 +1011,6 @@ namespace Archetype
         return A_CLASS_REPAIR_KIT;
     }
 
-    HPAttachmentType CRepairKitArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CShieldBatteryArchetype::CShieldBatteryArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
         , LootAppearance(nullptr)
@@ -1119,11 +1030,6 @@ namespace Archetype
         return A_CLASS_SHIELD_BATTERY;
     }
 
-    HPAttachmentType CShieldBatteryArchetype::GetHPType() const
-    {
-        return HP_TYPE_INTERNAL;
-    }
-
     CTradeLaneEquipArchetype::CTradeLaneEquipArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
     {
@@ -1134,49 +1040,4 @@ namespace Archetype
         return A_CLASS_TRADE_LANE;
     }
 
-    namespace
-    {
-        // Four general types and ten special types for each of the three shield classes.
-        const int DEFAULT_SHIELD_HP_COUNT = 34;
-    } // namespace
-
-    // Retail: 0x062f5e20
-    int CShieldGeneratorArchetype::GetNumberOfHPTypes() const
-    {
-        return !HPShieldTypes.empty() ? (int)HPShieldTypes.size() : DEFAULT_SHIELD_HP_COUNT;
-    }
-
-    // Retail: 0x062f5e40
-    HPAttachmentType CShieldGeneratorArchetype::GetHPTypeByIndex(int index) const
-    {
-        // For a generator without hp_shield_type.
-        static const HPAttachmentType DEFAULT_SHIELD_HP_TYPES[DEFAULT_SHIELD_HP_COUNT] = {
-            HP_TYPE_SHIELD_GENERATOR,          HP_TYPE_FIGHTER_SHIELD_GENERATOR,
-            HP_TYPE_ELITE_SHIELD_GENERATOR,     HP_TYPE_FREIGHTER_SHIELD_GENERATOR,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL1,    HP_TYPE_FIGHTER_SHIELD_SPECIAL2,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL3,    HP_TYPE_FIGHTER_SHIELD_SPECIAL4,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL5,    HP_TYPE_FIGHTER_SHIELD_SPECIAL6,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL7,    HP_TYPE_FIGHTER_SHIELD_SPECIAL8,
-            HP_TYPE_FIGHTER_SHIELD_SPECIAL9,    HP_TYPE_FIGHTER_SHIELD_SPECIAL10,
-            HP_TYPE_ELITE_SHIELD_SPECIAL1,      HP_TYPE_ELITE_SHIELD_SPECIAL2,
-            HP_TYPE_ELITE_SHIELD_SPECIAL3,      HP_TYPE_ELITE_SHIELD_SPECIAL4,
-            HP_TYPE_ELITE_SHIELD_SPECIAL5,      HP_TYPE_ELITE_SHIELD_SPECIAL6,
-            HP_TYPE_ELITE_SHIELD_SPECIAL7,      HP_TYPE_ELITE_SHIELD_SPECIAL8,
-            HP_TYPE_ELITE_SHIELD_SPECIAL9,      HP_TYPE_ELITE_SHIELD_SPECIAL10,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL1,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL2,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL3,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL4,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL5,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL6,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL7,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
-            HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL10};
-
-        if (HPShieldTypes.empty())
-        {
-            if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
-                return DEFAULT_SHIELD_HP_TYPES[index];
-            return HP_TYPE_NONE;
-        }
-        if (index >= 0 && (unsigned)index < HPShieldTypes.size())
-            return (HPAttachmentType)HPShieldTypes[index];
-        return HP_TYPE_NONE;
-    }
 }

@@ -44,12 +44,6 @@ namespace Archetype
         // The name of the INI section that defines archetypes of this class.
         const char* SectionNameOf(AClassType classType);
 
-        // Reads a hardpoint type of the current line. An unknown name leaves outValue as it is and is
-        // logged with its section and with effect, which says what happens instead.
-        bool ReadHPType(INIReader& reader, unsigned index, const IDString& nickname, const char* effect,
-                        unsigned* outValue);
-        // Adds the hardpoint types of the line to out. Unknown names are left out and logged.
-        void ReadHPTypes(INIReader& reader, const IDString& nickname, std::vector<unsigned>& out);
         // "fuse, start offset, hit point threshold"
         GroupFuse ReadGroupFuse(INIReader& reader);
 

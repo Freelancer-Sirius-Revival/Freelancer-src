@@ -391,10 +391,11 @@ namespace Hk::Client
 		{
 			case Archetype::A_CLASS_GUN: {
 				const auto* gun = static_cast<const Archetype::CGunArchetype*>(eq);
-				const auto type = gun->GetNumberOfHPTypes() > 0 ? gun->GetHPTypeByIndex(0) : HP_TYPE_NONE;
-				if (type == HP_TYPE_TORPEDO_SPECIAL1)
+				static const unsigned TORPEDO_ID = CreateID("hp_torpedo_special_1");
+				static const unsigned DISRUPTOR_ID = CreateID("hp_torpedo_special_2");
+				if (gun->HPType.ID == TORPEDO_ID)
 					return ET_TORPEDO;
-				if (type == HP_TYPE_TORPEDO_SPECIAL2)
+				if (gun->HPType.ID == DISRUPTOR_ID)
 					return ET_CD;
 
 				const auto* ammo = Archetype::GetEquipment((ArchId)gun->ProjectileArchetype.ID);

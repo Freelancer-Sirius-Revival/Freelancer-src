@@ -246,11 +246,7 @@ void CNNInventory::ShowInfoCard(GameArchetypeID archID, unsigned ids)
         const CGoodInfo* const good = GoodList::FindByArchetype(archID);
         if (good != nullptr)
         {
-            // HP_TYPE_COMMODITY stands for an item without a hardpoint. Both out-values are
-            // ignored.
-            const Archetype::CEquipmentArchetype* outWeapon = nullptr;
-            const Archetype::CEquipmentArchetype* outShield = nullptr;
-            tradeText = ShipViewEquipmentHPClass(archID, &outWeapon, &outShield) == HP_TYPE_COMMODITY;
+            tradeText = equip != nullptr && equip->IsTradeGood();
             idsName = good->IDsName;
             idsFirst = good->IDsInfo;
         }

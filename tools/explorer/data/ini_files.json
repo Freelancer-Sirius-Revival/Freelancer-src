@@ -481,6 +481,15 @@
           "tables": [{ "heading": "world-data.md#11-weapon-modifier-table-data-weaponmoddb", "sections": ["WeaponType"] }]
         },
         {
+          "id": "hardpoint_types",
+          "name": "hardpoint_types.ini",
+          "path": "DATA\\hardpoint_types.ini",
+          "title": "Hardpoint types and their display in the inventory",
+          "named_by": "freelancer/Data/hardpoint_types",
+          "decomp_only": true,
+          "tables": ["world-data.md#13-hardpoint-types-data-hardpoint_types"]
+        },
+        {
           "id": "constants",
           "name": "constants.ini",
           "path": "DATA\\constants.ini",

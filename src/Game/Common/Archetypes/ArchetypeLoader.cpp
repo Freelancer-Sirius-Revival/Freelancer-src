@@ -540,7 +540,7 @@ int __cdecl Archetype::LoadShips(const char* path, bool reload, ICliObjFactory* 
             groupIDs.Reset();
             const bool hasMass = ReadInheritingValues(reader, record.get(), g_ShipDB);
             // The props of the cutscenes have neither a mass nor an hp_type.
-            if (!hasMass && !record->LegalHps.empty())
+            if (!hasMass && !record->LegalHardpoints.empty())
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: [Ship] %s has no mass; its mass is %g\n",

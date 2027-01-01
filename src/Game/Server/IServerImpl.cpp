@@ -447,7 +447,8 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
     (void)cargo;
     (void)sessionID;
 }
-// The client gets the id of the new item.
+// The client gets the id of the new item. An item that the ship does not take on the hardpoint goes
+// into the hold.
 // Retail: 0x06d17460
 void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
                     bool mounted, GameClientID sessionID)
@@ -455,9 +456,10 @@ void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int 
     if (!CanChangeShip(sessionID) || !std::isfinite(health) || count <= 0) return;
     if (ExceedsCountLimit(g_Players[sessionID].Equipment, archID, count)) return;
     if (!AntiCheat::AcceptAddItem(archID, sessionID)) return;
+    const bool toHold = mounted && !AntiCheat::AcceptMount(archID, hardpoint, sessionID);
     CacheString hp;
-    hp.Value = StringAlloc(hardpoint, false);
-    const unsigned short equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
+    hp.Value = StringAlloc(toHold ? EquipDesc::CARGO_BAY_HP_NAME.Value : hardpoint, false);
+    const unsigned short equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted && !toHold,
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
@@ -480,7 +482,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
                        bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health) || count < 0) return;
-    if (!AntiCheat::AcceptModifyItem(equipID, count, sessionID)) return;
+    if (!AntiCheat::AcceptModifyItem(equipID, hardpoint, count, mounted, sessionID)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);

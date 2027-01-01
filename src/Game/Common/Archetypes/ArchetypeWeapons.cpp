@@ -22,19 +22,11 @@
 #include <map>
 #include <math.h>
 #include <memory>
-#include <set>
-#include <stdlib.h>
-#include <string.h>
 #include <vector>
 
 namespace Archetype
 {
-    namespace
-    {
-        // The guns whose missing projectile has been logged.
-        std::set<unsigned> s_ReportedGunsWithoutProjectile;
-    } // namespace
-
+    // Constants local to this file.
     namespace
     {
         // The range of a valid gun_azimuth or gun_elevation.
@@ -192,11 +184,7 @@ namespace Archetype
             return true;
         }
 
-        if (!reader.IsValue("hp_gun_type"))
-            return false;
-
-        ReadHPTypes(reader, Nickname, HPGunTypes);
-        return true;
+        return false;
     }
 
     // CachedMunitionRange stays.
@@ -207,58 +195,6 @@ namespace Archetype
         DispersionAngle = donor->DispersionAngle;
         TurnRate = donor->TurnRate;
         MuzzleCone = donor->MuzzleCone;
-    }
-
-    // The type comes from the munition. A turret always has HP_TYPE_TURRET.
-    // Retail: 0x062f67f0
-    HPAttachmentType CGunArchetype::GetHPType() const
-    {
-        if (AutoTurret)
-            return HP_TYPE_TURRET;
-        if (ProjectileArchetype.IsEmpty())
-            return HP_TYPE_NONE;
-        CEquipmentArchetype* found = g_EquipmentDB.Find((GameArchetypeID)ProjectileArchetype.ID);
-        if (found == nullptr)
-        {
-            if (s_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: [Gun] 0x%08x names projectile_archetype 0x%08x, which "
-                      "does not exist; the gun fits no hardpoint\n",
-                      __FILE__, __LINE__, Nickname.ID, ProjectileArchetype.ID);
-            }
-            return HP_TYPE_NONE;
-        }
-        return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
-    }
-
-    namespace
-    {
-        // Without the HP_TYPE_NONE at the end of the table.
-        const int DEFAULT_GUN_HP_COUNT = 23;
-    } // namespace
-
-    HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
-    {
-        // For a gun without hp_gun_type.
-        static const HPAttachmentType EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
-            HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
-            HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
-            HP_TYPE_GUN_SPECIAL8,    HP_TYPE_GUN_SPECIAL9,    HP_TYPE_GUN_SPECIAL10,   HP_TYPE_TURRET_SPECIAL1,
-            HP_TYPE_TURRET_SPECIAL2, HP_TYPE_TURRET_SPECIAL3, HP_TYPE_TURRET_SPECIAL4, HP_TYPE_TURRET_SPECIAL5,
-            HP_TYPE_TURRET_SPECIAL6, HP_TYPE_TURRET_SPECIAL7, HP_TYPE_TURRET_SPECIAL8, HP_TYPE_TURRET_SPECIAL9,
-            HP_TYPE_TURRET_SPECIAL10, HP_TYPE_TORPEDO_SPECIAL1, HP_TYPE_TORPEDO_SPECIAL2,
-            HP_TYPE_NONE};
-
-        if (HPGunTypes.empty())
-        {
-            if (index >= 0 && index < (int)_countof(EMPTY_GUN_HP_TYPES))
-                return EMPTY_GUN_HP_TYPES[index];
-            return HP_TYPE_NONE;
-        }
-        if (index >= 0 && (unsigned)index < HPGunTypes.size())
-            return (HPAttachmentType)HPGunTypes[index];
-        return HP_TYPE_NONE;
     }
 
     AClassType CGunArchetype::GetClassType() const
@@ -274,12 +210,6 @@ namespace Archetype
     AClassType CMineDropperArchetype::GetClassType() const
     {
         return A_CLASS_MINE_DROPPER;
-    }
-
-    // Retail: 0x0626d450
-    HPAttachmentType CMineDropperArchetype::GetHPType() const
-    {
-        return HP_TYPE_MINE_DROPPER;
     }
 
     CCounterMeasureDropperArchetype::CCounterMeasureDropperArchetype(ICliObj* companion)
@@ -314,12 +244,6 @@ namespace Archetype
     AClassType CCounterMeasureDropperArchetype::GetClassType() const
     {
         return A_CLASS_COUNTER_MEASURE_DROPPER;
-    }
-
-    // Retail: 0x0626db50
-    HPAttachmentType CCounterMeasureDropperArchetype::GetHPType() const
-    {
-        return HP_TYPE_COUNTERMEASURE_DROPPER;
     }
 
     CProjectileArchetype::CProjectileArchetype(ICliObj* companion)
@@ -398,7 +322,6 @@ namespace Archetype
         , SeekerFovCos(1.0f)
         , MaxAngularVelocity(100.0f)
         , DetonationDistSq(0.0f)
-        , HPType(HP_TYPE_GUN)
         , CruiseDisruptor(false)
     {
         WeaponType.Clear();
@@ -486,13 +409,6 @@ namespace Archetype
             return true;
         }
 
-        if (reader.IsValue("hp_type"))
-        {
-            HPType = HP_TYPE_GUN;
-            ReadHPType(reader, 0, Nickname, "it is hp_gun", &HPType);
-            return true;
-        }
-
         if (reader.IsValue("cruise_disruptor"))
         {
             CruiseDisruptor = reader.GetValueBool(0);
@@ -570,11 +486,10 @@ namespace Archetype
         return A_CLASS_MUNITION;
     }
 
-    // The type for the gun is the field HPType.
-    // Retail: 0x0626c9a0
-    HPAttachmentType CMunitionArchetype::GetHPType() const
+    bool CMunitionArchetype::IsTorpedo() const
     {
-        return HP_TYPE_MUNITION;
+        static const unsigned TORPEDO_ID = CreateID("hp_torpedo");
+        return HPType.ID == TORPEDO_ID;
     }
 
     CMineArchetype::CMineArchetype(ICliObj* companion)
@@ -643,12 +558,6 @@ namespace Archetype
         return A_CLASS_MINE;
     }
 
-    // Retail: 0x0626c9a0
-    HPAttachmentType CMineArchetype::GetHPType() const
-    {
-        return HP_TYPE_MUNITION;
-    }
-
     CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* companion)
         : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
@@ -698,12 +607,6 @@ namespace Archetype
         return A_CLASS_COUNTER_MEASURE;
     }
 
-    // Retail: 0x0626c9a0
-    HPAttachmentType CCounterMeasureArchetype::GetHPType() const
-    {
-        return HP_TYPE_MUNITION;
-    }
-
     // The way before, during and after the burn of the motor.
     // Retail: 0x062f6910
     float CGunArchetype::GetMunitionRange() const
@@ -751,11 +654,5 @@ namespace Archetype
         CachedMunitionRange = (float)(postBurn + sum);
         RangeCached = true;
         return CachedMunitionRange;
-    }
-
-    // Retail: 0x062f68a0
-    int CGunArchetype::GetNumberOfHPTypes() const
-    {
-        return !HPGunTypes.empty() ? (int)HPGunTypes.size() : DEFAULT_GUN_HP_COUNT;
     }
 }

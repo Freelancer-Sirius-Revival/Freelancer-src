@@ -508,6 +508,24 @@ Room files can use slider setting names as priorities (section 5). The loader ac
 
 The original limits the frame rate on bases to 20 or 30 fps with `fps_20_cap` and `fps_30_cap`. The [decomp ignores these limits](../deviations.md#built-in-client-and-server-changes), so `[Graphics] max_fps` in `decomp_extended.ini` (default 200) applies.
 
+---
+
+## 13. Hardpoint types (`[Data] hardpoint_types`)
+
+Not in the original. `HardpointTypesLoad` in [HardpointTypes.cpp](../../src/Game/Common/Archetypes/HardpointTypes.cpp) reads the sections `[HardpointTypes]` and `[HpTypeCombinedDisplay]` of `hardpoint_types.ini`. Equipment stores the id of its type and ships the ids of the types of each hardpoint (`hp_type`), and the inventory, the equipment dealer, the ship view and the weapon list of the HUD work with them. In multiplayer the server checks the equipment of players with them ([mounted equipment](../security.md#mounted-equipment)). The loader logs an error if it cannot open the file or finds an unknown inventory filter, and leaves out a line with an unknown filter.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `[HardpointTypes] hp_type` | id, filter, int, int, int | none | Repeatable `hp_type = key, inventory filter, ids name, ids info, class ids`. The filter is `Filter_Weapons`, `Filter_Equipment`, `Filter_Ammo` or `Filter_Internal` (the cargo bay page). A name of 0 hides the hardpoint and what is mounted on it in the inventory. The class text, without brackets, follows the item's name in brackets and is a line of its own on the item's info card; 0 shows none. The hardpoints are listed in the order of the lines. Items in the hold are on the page of their own type. |
+| `[HpTypeCombinedDisplay] hp_combination` | filter, int, int, id... | none | Repeatable `hp_combination = inventory filter, ids name, ids info, key, key, ...`: the display of a hardpoint that has exactly these types. The last line of the same types counts. |
+
+Two functions answer the questions the game asks about a hardpoint:
+
+* `CShipArchetype::CanMount`: a hardpoint takes an item when the ship lists the item's `hp_type` for it. An item without `hp_type` fits nowhere. The player's inventory, the dealer and in multiplayer the server ask; loadouts are not checked.
+* `HardpointDisplayFind`: a hardpoint shows as the `hp_combination` line of exactly its types, else as the type whose line comes last in the file.
+
+Example (synthetic): `hp_type = hp_type_a, Filter_Weapons, 1525, 907, 0`.
+
 ## See also
 
 * [parsers.md](parsers.md): `INIReader` grammar and number parsing.

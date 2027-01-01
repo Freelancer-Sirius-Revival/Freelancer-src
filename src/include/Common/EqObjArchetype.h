@@ -8,6 +8,9 @@
 #include "Common/PubTypes.h"
 #include "Common/Watchable.h"
 
+#include <set>
+#include <vector>
+
 namespace Archetype
 {
     // A docking ring launches from its second docking sphere.
@@ -76,13 +79,11 @@ namespace Archetype
         IDString Loadout;
     };
 
-    // One "hp_type" line: a hardpoint type and the hardpoints that take it.
-    struct LegalHPTypes
+    // A hardpoint in the "hp_type" lines of a ship, with the types it takes. Not in the original.
+    struct LegalHardpoint
     {
-        LegalHPTypes() : Type(HP_TYPE_NONE) {}
-
-        HPAttachmentType Type;
-        std::vector<CacheString> Hardpoints;
+        CacheString Name;
+        std::set<unsigned> TypeIDs;  // names of HardpointTypeFind
     };
 
     // NanobotLimit and ShieldBatteryLimit of a ship without these keys.
@@ -103,9 +104,12 @@ namespace Archetype
         virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        // Null if no "hp_type" line of the ship names type.
-        // retail: get_legal_hps
-        const std::vector<CacheString>* GetLegalHps(HPAttachmentType type) const;
+        // The entry of LegalHardpoints with this name, which ignores case. Null if no hp_type line names
+        // the hardpoint. Not in the original, like the next one.
+        const LegalHardpoint* FindHardpoint(const char* name) const;
+        // Whether the hardpoint takes the hp_type of the item. False for an item without hp_type and
+        // for munitions, whose hp_type only tells torpedoes.
+        bool CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const;
 
         CacheString BayDoorAnim;
         CacheString HPBaySurface;
@@ -129,7 +133,9 @@ namespace Archetype
         float StrafePowerUsage;
         float MaxBankAngle;                     // radians
 
-        std::vector<LegalHPTypes> LegalHps;
+        // The "hp_type" lines by hardpoint, in file order. The original keeps the lines: a type and its
+        // hardpoints.
+        std::vector<LegalHardpoint> LegalHardpoints;
         int NanobotLimit;
         int ShieldBatteryLimit;
     };

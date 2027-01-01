@@ -4,6 +4,7 @@
 #include "Common/DataConfig.h"
 #include "Common/Archetype.h"
 #include "Common/Fuse.h"
+#include "Common/HardpointTypes.h"
 #include "Common/PetalInterfaceDatabase.h"
 #include "Common/WeaponModDB.h"
 #include "Common/BaseData.h"
@@ -118,6 +119,10 @@ namespace
         {
             WeaponModDBLoad(GetDataPath(reader).c_str());
         }
+        else if (reader.IsValue("hardpoint_types"))
+        {
+            HardpointTypesLoad(GetDataPath(reader).c_str());
+        }
         else if (reader.IsValue("NewCharDB"))
         {
             NewChar::g_TheDB->Load(GetDataPath(reader).c_str());
@@ -205,5 +210,6 @@ void __cdecl DataConfig::Shutdown()
     Reputation::Shutdown();
     FuseDB::Shutdown();
     WeaponModDBDestroy();
+    HardpointTypesDestroy();
     NewChar::g_TheDB->Shutdown();
 }

@@ -604,6 +604,29 @@ namespace Archetype
 
     const int CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
+    // Helpers local to this file.
+    namespace
+    {
+        // Adds the type to the ship's hardpoint of this name, which is created if missing.
+        // StringAlloc keeps one string for each name, so the pointers are compared.
+        void AddHardpointType(std::vector<LegalHardpoint>& hardpoints, const CacheString& name, unsigned typeID)
+        {
+            for (LegalHardpoint& hardpoint : hardpoints)
+            {
+                if (hardpoint.Name.Value == name.Value)
+                {
+                    hardpoint.TypeIDs.insert(typeID);
+                    return;
+                }
+            }
+
+            LegalHardpoint hardpoint;
+            hardpoint.Name = name;
+            hardpoint.TypeIDs.insert(typeID);
+            hardpoints.push_back(hardpoint);
+        }
+    } // namespace
+
     CShipArchetype::CShipArchetype(ICliObj* companion)
         : CEqObjArchetype(companion)
         , CCommReferrable()
@@ -624,7 +647,6 @@ namespace Archetype
         , StrafeForce(0.0f)
         , StrafePowerUsage(0.0f)
         , MaxBankAngle(0.0f)
-        , LegalHps()
         , NanobotLimit(CARGO_LIMIT_UNLIMITED)
         , ShieldBatteryLimit(CARGO_LIMIT_UNLIMITED)
     {
@@ -773,35 +795,33 @@ namespace Archetype
         if (!reader.IsValue("hp_type"))
             return false;
 
-        // A line with an unknown type is ignored.
-        unsigned value = 0;
-        if (!ReadHPType(reader, 0, Nickname, "the line is ignored", &value) || value == HP_TYPE_NONE)
-            return true;
-        const HPAttachmentType type = (HPAttachmentType)value;
-
-        LegalHps.push_back(LegalHPTypes());
-        LegalHPTypes& entry = LegalHps.back();
-        entry.Type = type;
-
+        const unsigned typeID = CreateID(reader.GetValueString(0));
         for (int index = 1; !reader.IsValueEmpty(index); ++index)
         {
             CacheString hp;
             hp.Value = StringAlloc(reader.GetValueString(index), false);
-            entry.Hardpoints.push_back(hp);
+            AddHardpointType(LegalHardpoints, hp, typeID);
         }
+
         return true;
     }
 
-    // An empty list is not null: the server's equipment check needs the difference.
-    // Retail: 0x062f29a0
-    const std::vector<CacheString>* CShipArchetype::GetLegalHps(HPAttachmentType type) const
+    const LegalHardpoint* CShipArchetype::FindHardpoint(const char* name) const
     {
-        for (const LegalHPTypes& legal : LegalHps)
+        for (const LegalHardpoint& hardpoint : LegalHardpoints)
         {
-            if (legal.Type == type)
-                return &legal.Hardpoints;
+            if (CallDacomStricmp(hardpoint.Name.Value, name) == 0)
+                return &hardpoint;
         }
         return nullptr;
+    }
+
+    bool CShipArchetype::CanMount(const CEquipmentArchetype& equipment, const char* hardpoint) const
+    {
+        if (equipment.HPType.IsEmpty() || equipment.GetClassType() == A_CLASS_MUNITION)
+            return false;
+        const LegalHardpoint* found = FindHardpoint(hardpoint);
+        return found != nullptr && found->TypeIDs.count(equipment.HPType.ID) != 0;
     }
 
     // The other values stay.

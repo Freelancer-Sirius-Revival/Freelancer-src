@@ -471,10 +471,9 @@ void CNNRepair::AddEquipmentItems()
     const ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     for (const EquipDesc& desc : equipment)
     {
-        // Items without a hardpoint type need no repair.
-        const Archetype::CEquipmentArchetype* weapon = nullptr;
-        const Archetype::CEquipmentArchetype* shield = nullptr;
-        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == HP_TYPE_COMMODITY)
+        // Trade goods need no repair.
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
+        if (arch == nullptr || arch->IsTradeGood())
             continue;
 
         const TradeGoodID goodID = Arch2Good(desc.ArchID);
@@ -484,9 +483,6 @@ void CNNRepair::AddEquipmentItems()
         const float stackRepairCost =
             (float)((uint32_t)unitRepairCost * (1.0 - desc.Health) * desc.Count);
 
-        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
-        if (arch == nullptr)
-            continue;
         const int idsName = arch->IDsName;
         if (idsName == 0 && !s_ListUnnamedEquipment)
             continue;
@@ -701,9 +697,8 @@ bool CNNRepair::PlayerNeedsRepair()
     {
         if (equip.Health == 1.0f)
             continue;
-        const Archetype::CEquipmentArchetype* weapon = nullptr;
-        const Archetype::CEquipmentArchetype* shield = nullptr;
-        if (ShipViewEquipmentHPClass(equip.ArchID, &weapon, &shield) != HP_TYPE_COMMODITY)
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(equip.ArchID);
+        if (arch == nullptr || !arch->IsTradeGood())
             return true;
     }
     return false;

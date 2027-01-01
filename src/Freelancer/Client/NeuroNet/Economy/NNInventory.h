@@ -10,10 +10,13 @@
 #include "Common/CmnMisc.h"
 #include "NeuroNet/ListRow.h"
 
+#include "Common/HardpointTypes.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
 struct CGoodInfo;
+struct EquipDesc;
 class CShipViewControl;
 class CNNDealer;
 class CRichTextWin;
@@ -35,7 +38,7 @@ enum NNItemFilter : int
     NN_FILTER_WEAPONS = 0,
     NN_FILTER_AMMO = 1,
     NN_FILTER_EQUIPMENT = 2,
-    NN_FILTER_CARGO_BAY = 3,
+    NN_FILTER_INTERNAL = 3,
     NN_FILTER_COMMODITY = 4,
     NN_FILTER_NONE = 5,  // not shown by any filter
 };
@@ -333,7 +336,14 @@ extern const GameArchetypeID NANOBOT_ARCH_ID;
 extern const GameArchetypeID SHIELD_BATTERY_ARCH_ID;
 extern const VoiceLineID NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
 
+// The page of the item: the one of its hardpoint type, else the one of its class.
 NNItemFilter NNItemFilterMode(GameArchetypeID archID);
+NNItemFilter NNFilterOfHardpoint(HardpointFilter filter);
+// CEquipmentArchetype::NeedsHardpoint of an archetype id, false for an unknown one. Not in the
+// original.
+bool NNItemNeedsHardpoint(GameArchetypeID archID);
+// Whether such an item is mounted on one. The hardpoint rows show it.
+bool NNIsMountedOnHardpoint(const EquipDesc& item);
 // Equipment whose good has a price of 0 belongs to the ship: the player cannot unmount, sell or
 // transfer it.
 bool NNIsFixedEquipment(GameArchetypeID archID);

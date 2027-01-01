@@ -13,6 +13,7 @@
 #include "Common/EquipmentArchetype.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/Explosion.h"
+#include "Common/HardpointTypes.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/DecompStrings.h"
 #include "Resources/StringIDs.h"
@@ -100,31 +101,6 @@ namespace
         bool m_ValuesHidden = false;
     };
 
-    // A mount type with the classes 1 to 10.
-    struct MountClassRange
-    {
-        HPAttachmentType First;
-        HPAttachmentType Last;
-        unsigned NameIDs;
-    };
-    const MountClassRange MOUNT_CLASS_RANGES[] = {
-        {HP_TYPE_GUN_SPECIAL1, HP_TYPE_GUN_SPECIAL10, IDS_GUN_MISSILE_CLASS},
-        {HP_TYPE_TURRET_SPECIAL1, HP_TYPE_TURRET_SPECIAL10, IDS_TURRET_CLASS},
-        {HP_TYPE_FIGHTER_SHIELD_SPECIAL1, HP_TYPE_FIGHTER_SHIELD_SPECIAL10, IDS_FIGHTER_SHIELD_CLASS},
-        {HP_TYPE_ELITE_SHIELD_SPECIAL1, HP_TYPE_ELITE_SHIELD_SPECIAL10, IDS_ELITE_SHIELD_CLASS},
-        {HP_TYPE_FREIGHTER_SHIELD_SPECIAL1, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
-         IDS_FREIGHTER_SHIELD_CLASS}};
-
-    // Nothing for a mount type without classes.
-    void WriteMountClass(StatWriter& writer, HPAttachmentType hp)
-    {
-        for (const MountClassRange& range : MOUNT_CLASS_RANGES)
-        {
-            if (hp >= range.First && hp <= range.Last)
-                writer.Line(range.NameIDs, std::to_wstring((int)hp - (int)range.First + 1));
-        }
-    }
-
     void LoadExplosionDamage(const IDString& explosionName, float& outHull, float& outEnergy)
     {
         outHull = 0.0f;
@@ -146,8 +122,6 @@ namespace
 
     void BuildShieldGenerator(StatWriter& writer, const Archetype::CShieldGeneratorArchetype* gen)
     {
-        WriteMountClass(writer, gen->GetHPType());
-
         // The shield is offline at offline_threshold, so only the capacity above it counts
         // (CB-173).
         float capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
@@ -165,23 +139,8 @@ namespace
         writer.Line(IDS_THRUSTER_TOP_SPEED, DecimalText(speed));
     }
 
-    HPAttachmentType MaxGunHPType(const Archetype::CGunArchetype* gun)
-    {
-        HPAttachmentType best = HP_TYPE_NONE;
-        const int count = gun->GetNumberOfHPTypes();
-        for (int index = 0; index < count; ++index)
-        {
-            const HPAttachmentType hp = gun->GetHPTypeByIndex(index);
-            if ((int)best < (int)hp)
-                best = hp;
-        }
-        return best;
-    }
-
     void BuildGun(StatWriter& writer, const Archetype::CGunArchetype* gun)
     {
-        WriteMountClass(writer, MaxGunHPType(gun));
-
         if (gun->ProjectileArchetype.IsEmpty())
             return;
         Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(gun->ProjectileArchetype);
@@ -364,6 +323,14 @@ namespace
     }
 } // namespace
 
+int EquipmentClassIDs(const Archetype::CEquipmentArchetype& equip)
+{
+    if (equip.GetClassType() == Archetype::A_CLASS_MUNITION)
+        return 0;
+    const HardpointType* const type = HardpointTypeFind(equip.HPType.ID);
+    return type != nullptr ? type->IDsClass : 0;
+}
+
 // Retail: 0x00484090
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, GameArchetypeID archID, bool emitLabels,
                                   bool emitValues)
@@ -375,6 +342,10 @@ void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, GameArchetypeID arc
         return;
 
     StatWriter writer(outRdl, emitLabels, emitValues);
+    // The class text has no value.
+    const int classIDs = EquipmentClassIDs(*equip);
+    if (classIDs != 0)
+        writer.Line((unsigned)classIDs, std::wstring());
     switch (equip->GetClassType())
     {
     case Archetype::A_CLASS_SHIELD_GENERATOR:
