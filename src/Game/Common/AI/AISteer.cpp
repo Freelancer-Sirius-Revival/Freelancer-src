@@ -547,12 +547,13 @@ namespace
 // Retail: 0x062e37e0
 bool ComputeBankedSteeringFrame(AITarget* elem, const Vector& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
-    // Only fighters and freighters bank.
-    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
+    // Only fighters and freighters bank, and every ship of a player. Without this function the
+    // steering of a player stays in ship space, but the ship needs it in world space.
+    const IObjInspect* const ship = elem->Iface;
+    if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0 && !ship->IsPlayer())
         return false;
 
     // The ship flies along its negative z axis.
-    const IObjInspect* const ship = elem->Iface;
     const Matrix& shipFrame = ship->GetTransform().rotation;
     const Vector shipZ = MatrixColumn2(shipFrame);
     const Vector wantedZ = MatrixColumn2(workingFrame);
