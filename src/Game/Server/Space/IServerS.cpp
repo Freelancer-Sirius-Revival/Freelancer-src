@@ -75,94 +75,6 @@ Vector ClientLaunchStart(CStarSystem* sys, WorldObjectID launchObjID, const Vect
     return LaunchPathStart(*launchEq, shipPos, shipOrient);
 }
 
-// Decomp-only: a move to another system without a gate. It waits until the client reports the
-// switch.
-struct PendingSystemMove
-{
-    WorldObjectID ShipID;
-    StarSystemID SystemID;
-    Vector Position;
-    Matrix Orientation;
-    unsigned long long SentTicks;  // GetTickCount64
-};
-
-// Decomp-only: by session id.
-std::map<GameClientID, PendingSystemMove> s_PendingSystemMoves;
-
-// Decomp-only: an older move is dropped.
-const unsigned long long PENDING_SYSTEM_MOVE_TIMEOUT_MS = 60000;
-
-// Decomp-only.
-const PendingSystemMove* FindPendingSystemMove(GameClientID sessionID)
-{
-    const std::map<GameClientID, PendingSystemMove>::const_iterator entry =
-        s_PendingSystemMoves.find(sessionID);
-    if (entry == s_PendingSystemMoves.end())
-        return nullptr;
-    if (GetTickCount64() - entry->second.SentTicks > PENDING_SYSTEM_MOVE_TIMEOUT_MS)
-        return nullptr;
-    return &entry->second;
-}
-
-// The ship and the player leave sys. outParms gets the state of the ship.
-void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sys,
-                   WorldObjectID gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
-{
-    const StarSystemID destSystemID = destSys->GetSystemInfo()->NicknameID;
-
-    pub::Controller::ShipLeftSystemMessage shipLeft;
-    shipLeft.ShipID = ship->GetID();
-    shipLeft.GateID = gateID;
-    shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
-    SendToAll<Message::SHIP_LEFT_SYSTEM>(shipLeft);
-
-    sys->RemoveShip(ship, &outParms);
-    sys->PlayerSwitchedOut(sessionID, destSystemID);
-    destSys->AddPlayer(sessionID);
-}
-
-// The ship appears in destSys and the clients are told. gateTypeBits are those of the gate that the
-// ship left through, 0 without one. arrival can be null.
-void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* ship,
-                  CStarSystem* sys, CStarSystem* destSys, PhySys::CreateParms& parms,
-                  unsigned int gateTypeBits, const CSrvGameObject* arrival, const Vector& pos,
-                  const Matrix& orient)
-{
-    destSys->AddShip(ship, &parms, pos, orient);
-    AntiCheat::OnServerMove(sessionID, pos);
-    destSys->ArriveShip(ship, gateTypeBits, pos, orient);
-
-    player->SystemID = destSys->GetSystemInfo()->NicknameID;
-
-    pub::Controller::SystemEnterMessage systemEnter;
-    systemEnter.SystemID = destSys->GetSystemInfo()->NicknameID;
-    systemEnter.PlayerID = sessionID;
-    systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
-    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : NO_OBJECT_ID;
-    systemEnter.Position = pos;
-    SendToAll<Message::SYSTEM_ENTER>(systemEnter);
-}
-
-// Decomp-only: the client has reported a switch without a gate. There is no automatic save.
-void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* ship,
-                               CStarSystem* sys)
-{
-    const PendingSystemMove* const pending = FindPendingSystemMove(sessionID);
-    if (pending == nullptr || pending->ShipID != ship->GetID())
-        return;
-    const PendingSystemMove move = *pending;
-    s_PendingSystemMoves.erase(sessionID);
-
-    CStarSystem* const destSys = SysDB_LookupSystem(move.SystemID);
-    if (destSys == nullptr || destSys == sys)
-        return;
-
-    PhySys::CreateParms parms;
-    SwitchShipOut(sessionID, ship, sys, NO_OBJECT_ID, destSys, parms);
-    SwitchShipIn(player, sessionID, ship, sys, destSys, parms, 0, nullptr, move.Position,
-                 move.Orientation);
-}
-
 } // namespace
 
 // The jump animation at the gate has ended on the client. The ship goes to the other system.
@@ -188,14 +100,7 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     // CompleteDock has stored the gate in DockedObjID.
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
     const CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
-    if (gate == nullptr)
-    {
-        // Decomp-only.
-        CompletePendingSystemMove(player, sessionID, obj, sys);
-        return;
-    }
-    // Decomp-only.
-    s_PendingSystemMoves.erase(sessionID);
+    if (gate == nullptr) return;
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
@@ -227,9 +132,17 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
         return;
     }
 
+    pub::Controller::ShipLeftSystemMessage shipLeft;
+    shipLeft.ShipID = shipObjectID;
+    shipLeft.GateID = dockedShip->DockedObjID;
+    shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
+    SendToAll<Message::SHIP_LEFT_SYSTEM>(shipLeft);
+
     // In single player this deletes the objects of the old system, the gate too.
     PhySys::CreateParms parms;
-    SwitchShipOut(sessionID, obj, sys, dockedShip->DockedObjID, destSys, parms);
+    sys->RemoveShip(obj, &parms);
+    sys->PlayerSwitchedOut(sessionID, destSystemID);
+    destSys->AddPlayer(sessionID);
 
     // Without the arrival object the ship comes out of another gate: most systems have a star at the
     // origin, which would destroy it.
@@ -251,7 +164,19 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     if (arrival != nullptr)
         static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
 
-    SwitchShipIn(player, sessionID, obj, sys, destSys, parms, gateTypeBits, arrival, pos, orient);
+    destSys->AddShip(obj, &parms, pos, orient);
+    AntiCheat::OnServerMove(sessionID, pos);
+    destSys->ArriveShip(obj, gateTypeBits, pos, orient);
+
+    player->SystemID = destSystemID;
+
+    pub::Controller::SystemEnterMessage systemEnter;
+    systemEnter.SystemID = destSystemID;
+    systemEnter.PlayerID = sessionID;
+    systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
+    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : NO_OBJECT_ID;
+    systemEnter.Position = pos;
+    SendToAll<Message::SYSTEM_ENTER>(systemEnter);
 
     player->AutoSave();
 }
@@ -311,7 +236,7 @@ bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID)
     if (!IsSetID(player->CreatedShipID)) return false; // has not called RequestCreateShip
     if (shipID != player->CreatedShipID) return false;
     if (SysDB_LookupSystem(player->SystemID) == nullptr) return false;
-    // A mission or a plugin can have taken the ship away. Freelancer 1.1 crashes here.
+    // A mission can have taken the ship away. Freelancer 1.1 crashes here.
     return Archetype::GetShip(player->GetShipArchetype()) != nullptr;
 }
 
@@ -1466,13 +1391,10 @@ void IServerImpl::DumpPacketStats(const char* name)
     if (g_ClientInterface) g_ClientInterface->DumpPacketStats(name);
 }
 
-// The client is told with LAUNCH without a launch object, or for another system with
-// SYSTEM_SWITCH_OUT, which then names the system instead of a gate. SystemSwitchOutComplete ends
-// such a move.
+// The client is told with LAUNCH without a launch object.
 //
 // Decomp-only.
-bool Server_MovePlayerShip(GameClientID playerID, const Vector& position, const Matrix* orientation,
-                           StarSystemID systemID)
+bool Server_MovePlayerShip(GameClientID playerID, const Vector& position)
 {
     if (!g_Players.IsValid(playerID))
         return false;
@@ -1487,22 +1409,7 @@ bool Server_MovePlayerShip(GameClientID playerID, const Vector& position, const 
     if (!inSpace)
         return false;
 
-    const Matrix rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
-    if (systemID != NO_SYSTEM_ID && systemID != player.SystemID)
-    {
-        // not while the ship uses a dock or gate or waits for another move
-        if (static_cast<CSrvShip*>(ship)->DockedObjID != NO_OBJECT_ID ||
-            FindPendingSystemMove(playerID) != nullptr || SysDB_LookupSystem(systemID) == nullptr)
-        {
-            return false;
-        }
-        s_PendingSystemMoves[playerID] = {shipID, systemID, position, rotation, GetTickCount64()};
-        ServerSystemSwitchOutInfo switchOut;
-        switchOut.ShipID = shipID;
-        switchOut.GateID = (WorldObjectID)systemID;  // a system instead of a gate
-        g_ClientInterface->SendServerSystemSwitchOut(playerID, switchOut);
-        return true;
-    }
+    const Matrix rotation = ship->Cobj()->GetOrientation();
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
     launch.LaunchObjID = NO_OBJECT_ID;

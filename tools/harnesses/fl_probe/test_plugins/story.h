@@ -1,4 +1,4 @@
-// The C interface between fl_probe.dll (probe/story.cpp) and the plugin fl_probe_story_server.dll
+// The C interface between fl_probe.dll (probe/story.cpp) and the test DLL fl_probe_story_server.dll
 // (test_plugins/story_server.cpp). Both run in the process and on the thread of the game in
 // single player. The runner builds both from the same tree.
 
@@ -12,7 +12,7 @@ struct StoryPluginApi
 {
     unsigned int Size;
 
-    // 0 before Connect. The server loads the plugin again when it starts again.
+    // 0 before Connect and after the server has ended.
     int(__cdecl* IsConnected)();
     // activeControllers: s_ActiveControllers of Server.dll. clientObjects: s_ClientObjDB of
     // freelancer.exe.
@@ -51,6 +51,13 @@ struct StoryPluginApi
     // Destroys the objects with this label, as an explosion does, also when the mission has made
     // them invulnerable. Returns their number.
     int(__cdecl* DestroyObjects)(const char* label);
+
+    // The same for the target of the player's ship. 0 when it has none.
+    int(__cdecl* DestroyTarget)();
+
+    // Saves the game as an automatic save, with the state of all missions. 0 when the player's ship
+    // is not in space.
+    int(__cdecl* SaveGame)();
 };
 
 #define STORY_PLUGIN_MODULE "fl_probe_story_server.dll"

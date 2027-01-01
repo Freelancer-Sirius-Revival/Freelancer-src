@@ -13,6 +13,7 @@ struct CEqObj;
 class CSrvGameObject;
 class IClient;
 class IChatClient;
+struct IServer;
 
 constexpr int ASCII_DELETE = 0x7f;
 
@@ -119,9 +120,10 @@ void Server_LoadSinglePlayerState(INIReader& reader);
 // Space/IServerS.cpp
 // Decomp-only: false when PlayerLaunch ignores the request.
 bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID);
-// Decomp-only: moves the ship of a player to position in systemID (0 is his own system). A null
-// orientation keeps the present one. A move to another system is complete when the client reports
-// the switch. false when the player has no ship in space, and for another system also when it
-// does not exist, the ship is leaving through a dock or gate, or another move waits.
-bool Server_MovePlayerShip(GameClientID playerID, const Vector& position, const Matrix* orientation,
-                           StarSystemID systemID = NO_SYSTEM_ID);
+// Decomp-only: moves the ship of a player to position in its system. false when the player has no
+// ship in space.
+bool Server_MovePlayerShip(GameClientID playerID, const Vector& position);
+
+// ClientCallChecks.cpp
+// Decomp-only: the server as its clients see it, with tests against the sender of a call.
+IServer* Server_GetClientCallInterface();

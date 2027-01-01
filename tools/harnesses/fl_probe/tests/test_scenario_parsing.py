@@ -355,10 +355,6 @@ class OutsideHostsTest(unittest.TestCase):
             "line 3: ip = 10.0.0.5",
         ])
         self.assertEqual(runner.find_outside_hosts("ip = 10.0.0.5\n", {"10.0.0.5"}), [])
-        # The [Plugins] keys of decomp_extended.ini name plugins.
-        self.assertEqual(runner.find_outside_hosts("[Plugins]\nserver = fl_probe_sample\n"
-                                                   "[Net]\nserver = other\n"),
-                         ["line 4: server = other"])
 
     def test_loopback_names(self):
         for name in ("localhost", "LOCALHOST.", "::1", "[::1]", "127.0.0.1", "127.255.1.2"):
@@ -418,23 +414,3 @@ class TestPluginStagingTest(unittest.TestCase):
                 with self.subTest(entry=entry), self.assertRaises(ValueError):
                     runner.resolve_test_plugins([entry])
 
-    def test_stage_plugin_folder(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo_bin = Path(temp, "bin")
-            staging_bin = Path(temp, "staged")
-            (repo_bin / "plugins").mkdir(parents=True)
-            (repo_bin / "plugins" / "afk.dll").write_bytes(b"dll")
-            (repo_bin / "plugins" / "afk.pdb").write_bytes(b"pdb")
-            (staging_bin / "plugins").mkdir(parents=True)
-            (staging_bin / "plugins" / "old.dll").write_bytes(b"old")
-            (staging_bin / "plugins" / "notes.txt").write_bytes(b"txt")
-            (staging_bin / "config").mkdir()
-            (staging_bin / "config" / "afk.json").write_bytes(b"{}")
-            runner.stage_plugin_folder(repo_bin, staging_bin)
-            self.assertEqual(sorted(entry.name for entry in (staging_bin / "plugins").iterdir()),
-                             ["afk.dll", "afk.pdb", "notes.txt"])
-            self.assertFalse((staging_bin / "config").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

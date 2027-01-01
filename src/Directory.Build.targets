@@ -2,8 +2,8 @@
   <!-- Release keeps the iterator checks of the standard containers on (level 1): an access
        outside a container or through a stale iterator ends the program. Debug and DebugASan keep
        the default, level 2. The level is part of the size of every container, and the modules
-       pass containers to each other: all of them, and the plugins, are built with the same
-       value (Decomp/PluginBuild.h checks it). -->
+       pass containers to each other: all of them are built with the same
+       value. -->
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>

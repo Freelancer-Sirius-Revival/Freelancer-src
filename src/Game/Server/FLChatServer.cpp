@@ -30,7 +30,6 @@
 #include "RPC/IClientArgs.h"
 #include "Server/CreateInfo.h"
 #include "AntiCheat.h"
-#include "ServerPlugins.h"
 #include <cmath>
 #include <cstdarg>
 #include <cstdlib>
@@ -496,7 +495,7 @@ namespace
             return;
         }
 
-        if (!Server_MovePlayerShip(playerID, pos, nullptr))
+        if (!Server_MovePlayerShip(playerID, pos))
             ChatCommand_Reply(ctx, L"Teleport works only for a ship in space.");
     }
 
@@ -802,14 +801,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 
 void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID)
 {
-    // Decomp-only: a plugin can drop the message or change its target.
-    ServerPluginsChatLine line;
-    if (!ServerPluginsSubmitChatBefore(line, sender, size, data, target, systemID,
-                                       IsWholeRdlBuffer(data, size)))
-    {
-        Server_SubmitChat(sender, size, data, ChatID(line.Args.Target), systemID);
-    }
-    ServerPluginsSubmitChatAfter(line);
+    Server_SubmitChat(sender, size, data, target, systemID);
 }
 
 // The hooks get the decoded text.

@@ -4,7 +4,6 @@
 // Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj.
 
 #include "SrvGameObject.h"
-#include "../ServerPluginEvents.h"
 #include "Common/Constants.h"
 #include "Common/Timing.h"
 #include "Server/StarSystem.h"
@@ -773,8 +772,10 @@ bool CSrvEqObj::DamageShield(const CEShield* shield, float damage, DamageList& o
     if (newHitPts == current)
         return false;
 
-    if (!ServerPluginsAddDamageEntry(*this, out, shield->GetID(), current, newHitPts))
-        return false;
+    if (newHitPts > current)
+        out.AddRepairEntry(shield->GetID(), newHitPts);
+    else
+        out.AddDamageEntry(shield->GetID(), newHitPts, DamageEntry::SubObjFate::NONE);
 
     const float maximum = shield->GetMaxHitPoints();
     const float relNew = (maximum != 0.0f) ? newHitPts / maximum : 0.0f;

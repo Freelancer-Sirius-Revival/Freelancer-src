@@ -1,37 +1,37 @@
-// fl_probe_false_sale_server.dll: a plugin of the server for the scenario mp_false_sale.ini. It adds one unit
-// to the first sale that a client announces, so that the removal of the item does not fit it.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
+// fl_probe_false_sale_server.dll: a test DLL (test_plugin.h) for the scenario mp_false_sale.ini. It
+// adds one unit to the first sale that a client announces, so that the removal of the item does not
+// fit it.
 
-#include "Decomp/PluginServer.h"
+#include "test_plugin.h"
 #include "Server/IServerTypes.h"
-
-DECOMP_PLUGIN_DECLARE("fl_probe_false_sale", "");
 
 namespace
 {
+    typedef void(__fastcall* GoodSellFn)(void* server, void* unusedEdx, const GFGoodSellInfo& info, unsigned int clientID);
+
+    GoodSellFn s_GoodSell = nullptr;
     bool s_Done = false;
 
-    int __cdecl OnGoodSell(void* context, void* args)
+    // IServer::GFGoodSell(info, sessionID).
+    void __fastcall OnGoodSell(void* server, void* unusedEdx, const GFGoodSellInfo& info, unsigned int clientID)
     {
+        GFGoodSellInfo sale = info;
         if (!s_Done)
         {
             s_Done = true;
-            const DecompServerCallArgs* const call = static_cast<DecompServerCallArgs*>(args);
-            ++const_cast<GFGoodSellInfo*>(static_cast<const GFGoodSellInfo*>(call->Info))->Count;
+            ++sale.Count;
         }
-        return DECOMP_CONTINUE;
+        s_GoodSell(server, unusedEdx, sale, clientID);
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
-        return 0;
-    host->RegisterHook(host->Plugin, DECOMP_SERVER_GOOD_SELL, DECOMP_HOOK_BEFORE, 0, OnGoodSell, nullptr);
-    return 1;
+    s_GoodSell = reinterpret_cast<GoodSellFn>(TestPlugin::ReplaceServerFunction(
+        "GetServerInterface", TestPlugin::SLOT_GF_GOOD_SELL, reinterpret_cast<void*>(&OnGoodSell)));
+    return s_GoodSell != nullptr ? 1 : 0;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float /*deltaSeconds*/)
 {
 }

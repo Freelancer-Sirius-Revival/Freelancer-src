@@ -887,14 +887,6 @@ void IClientImpl::SendServerSystemSwitchOut(GameClientID /*clientID*/, const Ser
     }
 
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, ClientGameobjKind::SOLAR);
-    // Decomp-only: a server plugin (MovePlayer) names a system instead of a gate. The switch
-    // starts at once, and SYSTEM_SWITCH_IN places the ship.
-    if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem((StarSystemID)info.GateID) != nullptr)
-    {
-        const StarSystemID destSystem = (StarSystemID)info.GateID;
-        SetPendingJumpSystem(&destSystem);
-        return;
-    }
     if (gate == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,

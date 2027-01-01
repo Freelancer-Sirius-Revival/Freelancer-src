@@ -153,7 +153,7 @@ The comments at the top of the source files in `fl_probe/probe/` describe the ho
 - `[ListServer]` names `127.0.0.1`. The runner refuses staged `.ini` and `.cfg` files with an address outside this machine, also in comments.
 - `[Login]` names the character of `save_file`.
 
-The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), `[Plugins] game =` and `[Plugins] server =` (no plugins), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first two. Staged saves have a name with `fl_probe_` and are removed after the run.
+The runner writes a settings file beside the staged EXE for every run: `[Graphics] frame_cap_sleep = true` (the virtual clock needs it), the name of the log file (`[Log] spew_file`) and, in single player, `[Paths] folders_beside_game = true`. A scenario line of the same key replaces the first. Staged saves have a name with `fl_probe_` and are removed after the run.
 
 A build needs its PDBs in the binary folder: control lookup, cursor position, game state, scene cameras, zone and effect markers and the fault log read addresses and offsets from them.
 
@@ -233,10 +233,10 @@ The original client writes saves and settings to the user's documents folder and
 
 Clicks, keys, `wait_state`, screenshots, the packet trace and the events of the client work as with the decomp's client. Keys that need the PDB of the EXE (`read_value`), `render_device`, `frame_dissect` and the settings of `decomp_extended.ini` for the client do not. The client draws with Direct3D 8 in a window, so the run needs a desktop.
 
-To see that a scenario notices a packet that the server refuses wrongly, let a plugin ignore one kind of packet. The run must fail:
+To see that a scenario notices a packet that the server refuses wrongly, let a test DLL ignore one kind of packet. The run must fail:
 
 ```
-python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/compat_original_two_players.ini --set "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll" --setting "[Plugins] server = fl_probe_refuse_fire"
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/compat_original_two_players.ini --set "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll"
 ```
 
 `fl_probe/test_plugins/refuse_call_server.cpp` lists the kinds.
@@ -363,7 +363,7 @@ The entries of this table can repeat and are undone after the run.
 |---|---|
 | `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
 | `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. |
-| `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. For a Debug or DebugASan build (`--bin`) the plugin is built with the debug runtime. |
+| `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. For a Debug or DebugASan build (`--bin`) the DLL is built with the debug runtime. The probe loads it: `*_client.dll` into the game, `*_server.dll` into FLServer and into the single player game (`fl_probe/test_plugins/test_plugin.h`). |
 | `resource_dll = <src>.rc -> <name>.dll` | Builds a DLL with only the resources of `<src>.rc` (strings, infocards) and puts it beside the staged EXE. `<name>.dll` must not exist in `bin`. The game loads it with `freelancer_ini = [Resources] DLL += <name>.dll`. |
 | `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
 | `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
@@ -560,13 +560,12 @@ A scenario of the group `story_*` plays an original mission with the script of t
 ```ini
 [probe]
 test_plugin = story_server
-decomp_extended = [Plugins] game = fl_probe_story
 skip_animations = all
 trace = true
 stop_event = mission_message.failure
 ```
 
-The plugin `test_plugins/story_server.cpp` reads the triggers of the running script missions once per frame and puts a report in front of the actions of each trigger. The scenario presses keys and clicks as a player does. These steps help the player. Each one waits until the game accepts it, at most `timeout` seconds (10), and it waits while a message stops the game.
+The test DLL `test_plugins/story_server.cpp` reads the triggers of the running script missions once per frame and puts a report in front of the actions of each trigger. The scenario presses keys and clicks as a player does. These steps help the player. Each one waits until the game accepts it, at most `timeout` seconds (10), and it waits while a message stops the game.
 
 | Action | Keys (default) |
 |---|---|
@@ -577,7 +576,8 @@ The plugin `test_plugins/story_server.cpp` reads the triggers of the running scr
 | `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
 | `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `attacker` (the player's ship): the ship whose hits they are, for example `label:<label>` of an enemy that destroys a friend. `target = none` ends it. |
 | `protect` | The objects with the label `target` take no damage. `target = none` ends it for all labels. |
-| `destroy` | The objects with the label `target` explode, also those that the mission has made invulnerable to weapons. In the game a collision destroys such a ship. |
+| `destroy` | The objects with the label `target` explode, also those that the mission has made invulnerable to weapons. `target = selected`: the target of the player's ship. In the game a collision destroys such a ship. |
+| `save_game` | Saves the game in space as an automatic save, with the state of all missions. The save of `Act_Save` has no ships. |
 
 `label:<label>` is the object with this label or nickname in the script that is nearest to the player.
 
@@ -723,7 +723,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
 | `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
-| `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of the test DLLs too. |
 | `spew.known` | Text of a warning or error that the run may log. With this key every other line with `WARNING` or `ERROR` fails the run. |
 | `trace.formation = <m>, <x y z>, ...` | In one `state` line some NPC ship has another one within `<m>` metres of each place: right, up and back of it in metres, as `pos` of `formations.ini`. Needs `trace`. |
 | `trace.path = <m>, <length>, <x y z>, <x y z>, ...` | Every NPC ship of the trace stays within `<m>` metres of the line through the points, and one flies `<length>` metres. Needs `trace`. |
@@ -778,7 +778,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `rm_critical_loot.ini` | A mission of a person in a bar: the player leaves the combat area and comes back within the countdown, collects the loot of the target and docks with it. |
 | `rm_won_mission.ini` | The player docks in the 5 seconds between the last goal of a random mission and its reward (GA-278). |
 | `mission_save.ini`, `mission_load.ini` | A mission with a wing, a ship, a depot and a random encounter in space is saved on a base and loaded; all of them are in space again after the launch. A trigger that waits for an NPC ship to enter the system (`Cnd_NPCSystemEnter`) goes on after the load. |
-| `mission_save_leader.ini` | A formation with a new leader is saved and loaded in space with the console. The leader has the order it had at the save (GA-281). |
+| `mission_save_leader.ini` | A formation with a new leader is saved in space (`save_game`) and loaded. The leader has the order it had at the save (GA-281). |
 | `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
@@ -801,7 +801,6 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_wreck_destroyed.ini` | A player who enters the system after two wrecks have lost their parts and one of them is destroyed sees the first without the parts (GA-246) and does not see the other (GA-247). |
 | `mp_unknown_base.ini` | A character whose base the server does not have starts at its `last_base` with its equipment (GA-250). |
-| `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server and of chat run, an answer from the plugin, a dropped chat line. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `compat_original_client.ini` | The original game's client on the decomp's server: new character, trade with a dealer, flight, guns, dock, chat, second login. |
 | `compat_original_two_players.ini` | The original game's client and `second_player.exe` on the decomp's server: group, chat, the actions of the ship, a trade. |

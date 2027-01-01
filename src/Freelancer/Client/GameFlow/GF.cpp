@@ -343,8 +343,7 @@ namespace
                 EnterGameflowBase(base, location, state->m_FromIntro);
             RefreshLoadingProgress();
             state->m_BaseEntered = true;
-            // Decomp-only: single player gets the chat window too when ChatWindowAllowed allows it.
-            if (ChatWindowAllowed() && !ClientQuitRequested())
+            if (!SinglePlayer() && !ClientQuitRequested())
             {
                 ChatShowMsgWin(true);
             }

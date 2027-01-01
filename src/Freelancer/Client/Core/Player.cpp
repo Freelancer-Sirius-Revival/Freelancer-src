@@ -501,14 +501,11 @@ void SetPlayerBaseID(UniverseBaseID baseID)
     MarkPlayerSystemVisited(s_PlayerStarSystemID);
 }
 
-bool g_PlayerVisitAll = false;
-
 // Retail: 0x004c4da0
 unsigned char GetPlayerVisitFlags(unsigned id)
 {
     const std::map<unsigned, unsigned char>::const_iterator it = s_PlayerVisitMap.find(id);
-    const unsigned char flags = it != s_PlayerVisitMap.end() ? it->second : 0;
-    return g_PlayerVisitAll ? (unsigned char)(flags | VISIT_SHOWN) : flags;
+    return it != s_PlayerVisitMap.end() ? it->second : 0;
 }
 
 // Retail: 0x004c4e00

@@ -5,7 +5,6 @@
 #include "ChatTextInputDisplay.h"
 
 #include "ChatInit.h"
-#include "Core/ClientPlugins.h"
 #include "Space/Effects/EffectVertexBatch.h"
 #include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
@@ -435,27 +434,15 @@ void CChatTextInputDisplay::SubmitLine()
             GetText(sent, (int)_countof(sent));
             RememberSentLine(sent);
         }
-        // Not in Freelancer 1.1: a plugin can take the line or change its target (ClientPlugins.h).
-        ChatID target = m_Target;
-        bool send = true;
-        if (ClientPluginsHaveHook(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE))
-        {
-            wchar_t line[0x200];
-            GetText(line, (int)_countof(line));
-            DecompChatSubmitArgs args = {sizeof(args), line, target.ID};
-            send = !ClientPluginsRun(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE, &args);
-            target = ChatID(args.Target);
-        }
         char buffer[0x400];
         unsigned outSize = 0;
-        if (send &&
-            m_Writer.WriteBuffer(m_TextDisplay, buffer, sizeof(buffer), outSize))
+        if (m_Writer.WriteBuffer(m_TextDisplay, buffer, sizeof(buffer), outSize))
         {
             IChatServer* const chatServer = g_ChatServer;
             if (chatServer != nullptr)
             {
                 chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), outSize,
-                                       buffer, target, NO_CHAT_SYSTEM_ID);
+                                       buffer, m_Target, NO_CHAT_SYSTEM_ID);
             }
         }
     }

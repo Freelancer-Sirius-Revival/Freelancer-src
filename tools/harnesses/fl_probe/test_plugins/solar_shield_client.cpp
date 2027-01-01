@@ -1,34 +1,19 @@
-// fl_probe_solar_shield_client.dll: a plugin of the game for the scenario mp_solar_shield.ini. It logs
+// fl_probe_solar_shield_client.dll: a test DLL (test_plugin.h) for the scenario mp_solar_shield.ini. It logs
 // the shields of three solars (solar_shield_watch.h).
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
 #include "solar_shield_watch.h"
-#include "Decomp/PluginClient.h"
-
-DECOMP_PLUGIN_DECLARE("fl_probe_solar_shield", "");
 
 namespace
 {
-    const DecompPluginHost* s_Host = nullptr;
-
-    int __cdecl OnFrame(void* context, void* args)
-    {
-        SolarShieldWatch::Update(s_Host);
-        return DECOMP_CONTINUE;
-    }
+    const char* const PLUGIN_NAME = "fl_probe_solar_shield";
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_GAME)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float /*deltaSeconds*/)
 {
-    s_Host = nullptr;
+    SolarShieldWatch::Update(PLUGIN_NAME);
 }

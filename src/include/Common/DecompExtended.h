@@ -308,17 +308,6 @@ namespace DecompExtended
 
     COMMON_API void Unregister(const Key* keys);
 
-    // The value as the file has it, cut to fit capacity. Returns the length of the whole text, -1
-    // for an unknown key.
-    COMMON_API int GetText(const char* section, const char* name, char* buffer,
-                           unsigned int capacity);
-
-    // Sets the key in all tables, with the rules of the file, and keeps the value for tables
-    // registered later. origin names the source in the log when the value is refused.
-    // mustMatchAllowed permits keys with SIDE_MUST_MATCH.
-    COMMON_API bool SetText(const char* section, const char* name, const char* text,
-                            const char* origin, bool mustMatchAllowed);
-
     // Reads the file from dataPath (null: the folder of the data file system), then from the folder
     // of the EXE, which wins. The last decomp_extended line in [Data] of iniPath can name another
     // file, or switch the file off with "none" or an empty value. Only the first call reads. Errors

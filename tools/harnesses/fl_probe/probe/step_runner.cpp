@@ -411,7 +411,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
-        // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect, destroy:
+        // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect, destroy, save_game:
         // tried every frame until the game accepts the step; a timeout counts as wait_event_timeout.
         if (step.action == StepAction::Story) {
             if (!g_StepTimerStarted) {

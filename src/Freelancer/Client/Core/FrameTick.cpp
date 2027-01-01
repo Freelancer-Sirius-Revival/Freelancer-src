@@ -6,7 +6,6 @@
 
 #include "Space/Effects/ClientEquipFX.h"
 #include "ClientState.h"
-#include "ClientPlugins.h"
 #include "Space/CockpitLoad.h"
 #include "GameFlow/GF.h"
 #include "Common/Audio/ClientSoundArch.h"
@@ -135,7 +134,6 @@ void TickClientFrame(double deltaSeconds)
     Win3DUpdateAll(deltaSeconds);
     TickLocalServer((float)deltaSeconds);
     UpdateClientState(deltaSeconds, serverChanged);
-    ClientPluginsFrame((float)deltaSeconds);
 }
 
 // Retail: 0x0041b2e0

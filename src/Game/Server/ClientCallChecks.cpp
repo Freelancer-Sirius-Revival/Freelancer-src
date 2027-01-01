@@ -1,42 +1,16 @@
-// The calls that clients make: tests against the sender, and the hooks of Decomp/PluginServer.h.
+// The calls that clients make: tests against the sender.
 //
 // Decomp-only.
-
-#include "ServerPlugins.h"
 
 #include "AntiCheat.h"
 #include "ServerInternal.h"
 #include "Server/IServerImpl.h"
-#include "Common/PluginHost.h"
 
 namespace
 {
-    // One call of a client with hooks: the BEFORE hooks run at its start, the AFTER hooks at its end.
-    class CClientCall
-    {
-    public:
-        CClientCall(DecompServerHook hookID, GameClientID clientID, unsigned int objectID,
-                    unsigned int value, const void* info)
-            : m_HookID(hookID),
-              m_Args{sizeof(DecompServerCallArgs), (unsigned int)clientID, objectID, value, info, 0}
-        {
-            m_Args.Skipped = ServerPluginsClientCall(m_HookID, DECOMP_HOOK_BEFORE, m_Args) ? 1 : 0;
-        }
-        ~CClientCall() { ServerPluginsClientCall(m_HookID, DECOMP_HOOK_AFTER, m_Args); }
-        CClientCall(const CClientCall&) = delete;
-        CClientCall& operator=(const CClientCall&) = delete;
-
-        bool IsRefused() const { return m_Args.Skipped != 0; }
-
-    private:
-        const DecompServerHook m_HookID;
-        DecompServerCallArgs m_Args;
-    };
-
     // The server as its clients see it. The other functions are those of IServerImpl, which has no
     // data. A call that one of them makes on itself also comes through here. Calls without a
-    // session are tested here against the sender of the packet, because a plugin that calls
-    // g_Server may name any player or ship.
+    // session are tested here against the sender of the packet.
     class CClientCallFilter : public IServerImpl
     {
     public:
@@ -46,13 +20,6 @@ namespace
             if (baseID == NO_BASE_ID)
                 return;
             IServerImpl::BaseEnter(baseID, sessionID);
-        }
-
-        void GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID) override
-        {
-            const CClientCall call(DECOMP_SERVER_GOOD_SELL, sessionID, 0, 0, &info);
-            if (!call.IsRefused())
-                IServerImpl::GFGoodSell(info, sessionID);
         }
 
         void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override
@@ -73,9 +40,7 @@ namespace
         {
             if (!AntiCheat::AcceptLaunchComplete(baseObjID, objectID))
                 return;
-            const CClientCall call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, nullptr);
-            if (!call.IsRefused())
-                IServerImpl::LaunchComplete(baseObjID, objectID);
+            IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
         void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
@@ -101,7 +66,7 @@ namespace
     CClientCallFilter s_ClientCallFilter;
 } // namespace
 
-IServer* ServerPluginsClientInterface()
+IServer* Server_GetClientCallInterface()
 {
     return &s_ClientCallFilter;
 }

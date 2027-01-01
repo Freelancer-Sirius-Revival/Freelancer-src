@@ -76,7 +76,7 @@ Differences from the original:
 
 1. [[UpdateClientTiming]] waits for the frame cap and measures the frame time.
 2. [[PumpMessages]] dispatches the DirectInput mouse queue through [[MouseDispatchEvents]] ([mouse input](#/guide/hud-and-interface?section=mouse-input)), then empties the Windows message queue. A message that the input method or [[KeyMapRouteInputMessage]] claims is not dispatched to the window. `WM_QUIT` ends the loop.
-3. When [[ClientPresentAllowed]] returns true, [[TickClientFrame]] advances the global game clock, handles a lost connection and calls [[Win3DUpdateAll]], [[TickLocalServer]] and the `Update` of the current state ([[CSpaceApp::Update]] in flight). Each state draws and presents its own frame inside `Update`. [[ClientPluginsFrame]] then calls the frame function of each plugin.
+3. When [[ClientPresentAllowed]] returns true, [[TickClientFrame]] advances the global game clock, handles a lost connection and calls [[Win3DUpdateAll]], [[TickLocalServer]] and the `Update` of the current state ([[CSpaceApp::Update]] in flight). Each state draws and presents its own frame inside `Update`.
 
 :::excerpt RunMainLoop
 from: for \(;;\)

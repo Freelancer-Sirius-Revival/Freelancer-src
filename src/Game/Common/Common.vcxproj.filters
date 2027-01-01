@@ -78,9 +78,6 @@
     <ClCompile Include="Core\DataConfig.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\PluginHost.cpp">
-      <Filter>Core</Filter>
-    </ClCompile>
     <ClCompile Include="Core\DecompExtended.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -819,12 +816,6 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\Constants.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\Decomp\Plugin.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\Common\PluginHost.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\DecompExtended.h">

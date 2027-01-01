@@ -720,9 +720,8 @@ bool CSpaceApp::Init(int)
     if (!*GetPlayerLaunchAcknowledged())
         QuitOrDisconnect();
 
-    // Single player shows the chat only when it is allowed there.
     s_SpaceNextState = CLIENT_STATE_STAY;
-    if (ChatWindowAllowed())
+    if (!SinglePlayer())
         ChatShowMsgWin(true);
 
     RefreshLoadingProgress();

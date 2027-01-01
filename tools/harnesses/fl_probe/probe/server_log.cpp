@@ -1326,6 +1326,7 @@ void ServerSideTick() {
     WindowLogTick();
     ShipPositionLogTick();
     ServerWindowWatchTick();
+    TestPluginsTick();
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();

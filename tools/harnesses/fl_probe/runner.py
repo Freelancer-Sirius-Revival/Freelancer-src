@@ -292,8 +292,8 @@ def uses_debug_runtime(game_bin: Path) -> bool:
 
 
 def build_test_plugin(name: str, force: bool = False, debug: bool = False) -> Path:
-    """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests, a plugin of
-    the plugin interface. A source that includes a header of Missions/ reads the objects of
+    """fl_probe_<name>.dll from test_plugins/<name>.cpp: a test DLL that the
+    probe loads (test_plugins/test_plugin.h). A source that includes a header of Missions/ reads the objects of
     Content.dll: it is built with the include folders and the container layout of
     src/Game/Content. debug: for a build with the debug runtime."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
@@ -304,8 +304,7 @@ def build_test_plugin(name: str, force: bool = False, debug: bool = False) -> Pa
     out_dir = BUILD_DIR / ("test_plugins_debug" if debug else "test_plugins")
     out_dir.mkdir(parents=True, exist_ok=True)
     dll_path = out_dir / f"fl_probe_{name}.dll"
-    sources = [cpp_path, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h",
-               *REPO_ROOT.glob("src/include/Decomp/*.h")]
+    sources = [cpp_path, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h"]
     cpp_text = cpp_path.read_text(encoding="utf-8")
     content = '#include "Missions/' in cpp_text
     content_dir = REPO_ROOT / "src" / "Game" / "Content"
@@ -846,7 +845,7 @@ def resolve_exe_files(scenario_path: Path, entries: list[str]) -> list[tuple[Pat
         if not src.is_file():
             raise FileNotFoundError(f"exe_file source not found: {src}")
         low = name.lower()
-        # A library named fl_probe_* (a plugin of a test) cannot be one the staging writes.
+        # A library named fl_probe_* (a test DLL) cannot be one the staging writes.
         library_ok = Path(low).suffix == ".dll" and low.startswith("fl_probe_")
         if not name or "/" in name or "\\" in name or name in (".", "..") or low in STAGED_EXE_NAMES or \
                 (Path(low).suffix in (".exe", ".dll", ".pdb") and not library_ok):
@@ -897,11 +896,9 @@ def settings_file_names(ini_lines: list[tuple[str, str]]) -> list[str]:
 # decomp_extended.ini lines of every run, before the scenario's own lines. The virtual clock stands
 # still while the game polls the time, so the frame-rate cap has to sleep ([Graphics]
 # frame_cap_sleep, false by default). A scenario that stages its own settings file with exe_file
-# gets none of these lines. The plugins of the game and of FLServer are off unless a scenario
-# names them with its own [Plugins] line. With heap_check the server needs half a minute to load all
+# gets none of these lines. With heap_check the server needs half a minute to load all
 # systems, so it loads them only in the scenarios that switch it on.
-PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Plugins] game =",
-                  "[Plugins] server =", "[Server] preload_systems = false"]
+PROBE_SETTINGS = ["[Graphics] frame_cap_sleep = true", "[Server] preload_systems = false"]
 # The game's log of this working copy's runs, in the owner's local application data folder, so a
 # run of another working copy does not write the same file.
 SPEW_FILE = f"fl_probe_spew_{hashlib.sha1(str(REPO_ROOT).lower().encode()).hexdigest()[:8]}.txt"
@@ -1543,7 +1540,6 @@ _HOST_KEY_RE = re.compile(r"^[\s;]*(hostname|host|server|listserver|address|url|
 _DOMAIN_RE = re.compile(
     r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|info|biz|io|de|uk|ru|fr|us|eu|co|gg|tv|cc|edu|gov)\b", re.I)
 _URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.I)
-_SECTION_RE = re.compile(r"^\s*\[([^\]]*)\]")
 
 
 def is_loopback_name(name: str) -> bool:
@@ -1562,20 +1558,15 @@ def is_local_name(name: str, own: set[str]) -> bool:
 def find_outside_hosts(text: str, own: set[str] | None = None) -> list[str]:
     """Everything in a configuration text that can name a host other than loopback and this
     machine's own addresses: IPv4 literals, values of host-like keys (commented ones included),
-    domain names and URLs. The keys of a [Plugins] section (decomp_extended.ini) name plugins,
-    not hosts."""
+    domain names and URLs."""
     own = own or set()
     found: list[str] = []
-    section = ""
     for number, line in enumerate(text.splitlines(), 1):
-        header = _SECTION_RE.match(line)
-        if header:
-            section = header.group(1).strip().lower()
         for match in _IPV4_RE.finditer(line):
             if all(int(g) <= 255 for g in match.groups()) and not is_local_name(match.group(0), own):
                 found.append(f"line {number}: {match.group(0)}")
         key = _HOST_KEY_RE.match(line)
-        if key and section != "plugins" and not is_local_name(key.group(2), own):
+        if key and not is_local_name(key.group(2), own):
             found.append(f"line {number}: {key.group(1)} = {key.group(2)}")
         found.extend(f"line {number}: {m.group(0)}" for m in _DOMAIN_RE.finditer(line))
         found.extend(f"line {number}: URL {line.strip()[:80]!r}" for _ in _URL_RE.finditer(line))
@@ -1764,26 +1755,6 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
             time.sleep(pause)
 
 
-def stage_plugin_folder(repo_bin: Path, staging_bin: Path) -> None:
-    """The DLLs and PDBs of bin/plugins into the staged bin/plugins; a
-    staged DLL or PDB that bin/plugins no longer has is removed. Other files of the staged folder
-    (a test's DLL is removed after its run) stay. The settings that the plugins of an earlier run
-    wrote (bin/config) are removed, so each run starts with the defaults or its own files."""
-    shutil.rmtree(staging_bin / "config", ignore_errors=True)
-    source = repo_bin / "plugins"
-    target = staging_bin / "plugins"
-    wanted = {entry.name.lower(): entry for entry in source.iterdir()
-              if entry.is_file() and entry.suffix.lower() in (".dll", ".pdb")} if source.is_dir() else {}
-    if target.is_dir():
-        for entry in target.iterdir():
-            if entry.is_file() and entry.suffix.lower() in (".dll", ".pdb") and entry.name.lower() not in wanted:
-                entry.unlink()
-    if wanted:
-        target.mkdir(parents=True, exist_ok=True)
-        for entry in wanted.values():
-            copy_if_newer(entry, target / entry.name)
-
-
 def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool | str = False,
                     lockable: bool = True) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
@@ -1810,7 +1781,6 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     if not same_source:
         source_marker.unlink(missing_ok=True)
     stage_bin_files(repo_bin, staging_bin, same_source)
-    stage_plugin_folder(repo_bin, staging_bin)
     source_marker.write_text(source_text, encoding="utf-8")
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
@@ -2416,6 +2386,8 @@ class MultiplayerServer:
         self.freelancer_ini: Path | None = None
         # FLServer.cfg's player limit (mp_max_players).
         self.max_players = 4
+        # FL_PROBE_PLUGINS: the staged test DLLs.
+        self.test_plugins = ""
 
     def start(self) -> None:
         exe = self.staging_bin / "FLServer.exe"
@@ -2435,6 +2407,7 @@ class MultiplayerServer:
         env["FL_PROBE_LOG"] = str(self.log_path)
         env["FL_PROBE_TRACE"] = str(self.trace_path)
         env["FL_PROBE_USER_DIR"] = str(MP_SERVER_USER_DIR)
+        env["FL_PROBE_PLUGINS"] = self.test_plugins
         if self.freelancer_ini is not None:
             env["FL_PROBE_FREELANCER_INI"] = str(self.freelancer_ini)
         settings = [f"{k}={v}" for k, v in self.overrides if k != "max_seconds"]
@@ -2793,7 +2766,7 @@ def summarize_mp_server(server: MultiplayerServer, checks: list[tuple[str, str]]
     server_allow, checks = split_net_allow(checks)
     guard = net_guard_result(events, allow + server_allow)
     # server.spew.contains / lacks / once: lines of FLServer's console log (the server's log
-    # lines, plugin lines included).
+    # lines, those of test DLLs included).
     spew_checks = [(k, v) for k, v in checks if k in SPEW_KEYS]
     checks = [(k, v) for k, v in checks if k not in SPEW_KEYS]
     expect_results = check_expectations(events, checks)
@@ -3182,7 +3155,7 @@ def _run_scenario(
         key, sep, value = item.partition("=")
         if not sep or not key.strip() or ";" in item:
             raise ValueError(f"--set needs key=value without ';': {item!r}")
-        if key.strip().lower() == "test_plugin":  # one more plugin; only the runner reads the key
+        if key.strip().lower() == "test_plugin":  # one more test DLL; only the runner reads the key
             parsed["test_plugins"].append(value.strip())
             continue
         overrides.append((key.strip().lower(), value.strip()))
@@ -3322,7 +3295,11 @@ def _run_scenario(
         repo_bin = REPO_ROOT / "bin"
     else:
         repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
-    stage_files += resolve_test_plugins(parsed["test_plugins"], force_build, uses_debug_runtime(repo_bin))
+    test_plugin_files = resolve_test_plugins(parsed["test_plugins"], force_build, uses_debug_runtime(repo_bin))
+    stage_files += test_plugin_files
+    # The probe loads them (probe/test_plugins.cpp).
+    test_plugin_names = ";".join(str(dst.relative_to((STAGING_DIR / "bin").resolve()))
+                                 for _, dst in test_plugin_files)
     stage_files += resolve_resource_dlls(scenario_path, parsed["resource_dlls"], repo_bin)
 
     if out_dir is None:
@@ -3452,6 +3429,7 @@ def _run_scenario(
     env["FL_PROBE_LOG"] = str(log_path)
     env["FL_PROBE_TRACE"] = str(trace_path)
     env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
+    env["FL_PROBE_PLUGINS"] = test_plugin_names
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
     # -w: the framed window (the harness's default); without it the game opens in its [Display] mode.
     # original_client = <folder>: the original installation's freelancer.exe (a copy of it) joins the
@@ -3511,6 +3489,7 @@ def _run_scenario(
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
                                    overrides)
         server.freelancer_ini = server_ini
+        server.test_plugins = test_plugin_names
         server.shown = probe_meta.get("server_window", "").lower() == "shown"
         server.max_players = int(probe_meta.get("mp_max_players", "4"))
         if not 1 <= server.max_players <= 128:
@@ -3650,7 +3629,7 @@ def _run_scenario(
             audio_sessions_muted = muter.stop()
         # Before the staged files go and PerfOptions.ini gets its old text back.
         user_file_results = check_user_files(user_fl_dir, user_file_checks)
-        # FLServer may hold a staged file (a plugin DLL) until it has stopped.
+        # FLServer may hold a staged file (a test DLL) until it has stopped.
         if server is None:
             remove_staged_files(staged_extra)
         if server_ini is not None and server_ini.exists():

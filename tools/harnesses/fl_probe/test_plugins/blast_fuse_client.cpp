@@ -1,11 +1,9 @@
-// fl_probe_blast_fuse_client.dll: a plugin of the game for the scenario blast_planet_tumble.ini. It
+// fl_probe_blast_fuse_client.dll: a test DLL (test_plugin.h) for the scenario blast_planet_tumble.ini. It
 // searches for objects like an explosion 100 m and 300 m above the surface of Planet Manhattan, and
 // lights the stock fuse death_comm on five ships without an AI. It logs the objects that it finds
 // and how the ships turn.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
-#include "Decomp/PluginClient.h"
+#include "test_plugin.h"
 #include "Server/SpaceObjInfo.h"
 #include "../export_lookup.h"
 
@@ -13,12 +11,12 @@
 #include <math.h>
 #include <stdio.h>
 
-DECOMP_PLUGIN_DECLARE("fl_probe_blast_fuse", "");
-
 class CObject;
 
 namespace
 {
+    const char* const PLUGIN_NAME = "fl_probe_blast_fuse";
+
     // The planet Li01_01 of li01.ini and its archetype.
     const Vector PLANET_POSITION = {-33270.0f, 0.0f, -33039.0f};
     const float PLANET_RADIUS = 4000.0f;
@@ -47,9 +45,7 @@ namespace
         PHASE_DONE
     };
 
-    const DecompPluginHost* s_Host = nullptr;
     float s_SessionTime = 0.0f;
-    bool s_InSession = false;
     Phase s_Phase = PHASE_CREATE;
     unsigned int s_ShipIDs[SHIP_COUNT] = {};
 
@@ -61,7 +57,7 @@ namespace
 
     void Log(const char* text)
     {
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
+        TestPlugin::Log(PLUGIN_NAME, text);
     }
 
     unsigned int ID(const char* nickname)
@@ -135,50 +131,31 @@ namespace
         sprintf_s(text, "%d of %d ships roll", rolling, SHIP_COUNT);
         Log(text);
     }
-
-    int __cdecl OnSessionStart(void* context, void* args)
-    {
-        s_InSession = true;
-        return DECOMP_CONTINUE;
-    }
-
-    int __cdecl OnFrame(void* context, void* args)
-    {
-        if (!s_InSession)
-            return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
-        if (s_Phase == PHASE_CREATE && s_SessionTime >= CREATE_TIME)
-        {
-            SearchAbovePlanet(100.0f);
-            SearchAbovePlanet(300.0f);
-            CreateShips();
-            s_Phase = PHASE_FUSE;
-        }
-        else if (s_Phase == PHASE_FUSE && s_SessionTime >= FUSE_TIME)
-        {
-            LightFuses();
-            s_Phase = PHASE_MEASURE;
-        }
-        else if (s_Phase == PHASE_MEASURE && s_SessionTime >= MEASURE_TIME)
-        {
-            MeasureTumble();
-            s_Phase = PHASE_DONE;
-        }
-        return DECOMP_CONTINUE;
-    }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_GAME)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0, OnSessionStart, nullptr);
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float deltaSeconds)
 {
-    s_Host = nullptr;
+    s_SessionTime += deltaSeconds;
+    if (s_Phase == PHASE_CREATE && s_SessionTime >= CREATE_TIME)
+    {
+        SearchAbovePlanet(100.0f);
+        SearchAbovePlanet(300.0f);
+        CreateShips();
+        s_Phase = PHASE_FUSE;
+    }
+    else if (s_Phase == PHASE_FUSE && s_SessionTime >= FUSE_TIME)
+    {
+        LightFuses();
+        s_Phase = PHASE_MEASURE;
+    }
+    else if (s_Phase == PHASE_MEASURE && s_SessionTime >= MEASURE_TIME)
+    {
+        MeasureTumble();
+        s_Phase = PHASE_DONE;
+    }
 }

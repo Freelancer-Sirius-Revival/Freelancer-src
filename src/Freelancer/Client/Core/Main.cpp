@@ -8,7 +8,6 @@
 #include "FrameTick.h"
 #include "Interface/ClientIMEFocus.h"
 #include "ClientState.h"
-#include "ClientPlugins.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "DeveloperSwitches.h"
 #include "Network/IntroConnect.h"
@@ -834,14 +833,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         if (InitializeEngine(&commandLine))
         {
             ClientNoteEngineReady(); // asks now about a close that came during the start
-            ClientPluginsAttach();
 
             g_ClientGlobals.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
 
             RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT");
 
             RunMainLoop(&exitCode);
-            ClientPluginsDetach();
         }
     }
     __except (ClientWinMainFilter())

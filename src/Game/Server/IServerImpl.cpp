@@ -29,7 +29,6 @@
 #include "Common/AnimDB.h"
 #include "ServerInternal.h"
 #include "AntiCheat.h"
-#include "ServerPlugins.h"
 #include <windows.h>
 #include <mmsystem.h>
 #include <algorithm>
@@ -147,16 +146,13 @@ bool IServerImpl::Startup(const StartupInfo& info)
     RefreshLoadingProgress();
     Server_LoadClientDll(info.ModulePath);
     g_ClientInterface = Server_GetLoadedClientInterface();
-    // Decomp-only: chat for the clients passes the hooks of the plugins.
-    g_ChatClientInterface = ServerPluginsWrapChatClient(Server_GetLoadedChatClientInterface());
+    g_ChatClientInterface = Server_GetLoadedChatClientInterface();
     RefreshLoadingProgress();
     memset(&g_ServerStats, 0, sizeof(g_ServerStats));
     // 0 is success.
     const bool configOk = (DataConfig::Startup(info.INIPath, nullptr, nullptr) == 0);
     if (configOk)
     {
-        // Decomp-only: needs decomp_extended.ini.
-        ServerPluginsAttach();
         ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
@@ -172,15 +168,12 @@ bool IServerImpl::Startup(const StartupInfo& info)
     }
     g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
-    ServerPluginsStartupComplete(configOk);
     return configOk;
 }
 
 // The players must be logged out while the controllers and the client interface still work.
 void IServerImpl::Shutdown()
 {
-    // Decomp-only: the plugins come first, while everything they use still exists.
-    ServerPluginsDetach();
     g_Players.LogoutAll();
     Server_CleanupPhysics();
     CObject::ShrinkHeaps();
@@ -199,9 +192,7 @@ void IServerImpl::Shutdown()
 // Handles the packets of the clients; for RemoteClient that is where the requests arrive.
 void IServerImpl::Update()
 {
-    ServerPluginsUpdate(DECOMP_HOOK_BEFORE);
     g_ClientInterface->Update();
-    ServerPluginsUpdate(DECOMP_HOOK_AFTER);
 }
 
 // The clock of the server uses the measured time, all others use dt.
@@ -251,9 +242,7 @@ void IServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 // Retail: 0x06d45090
 void IServerImpl::OnConnect(GameClientID sessionID)
 {
-    ServerPluginsConnect(sessionID, DECOMP_HOOK_BEFORE);
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
-    ServerPluginsConnect(sessionID, DECOMP_HOOK_AFTER);
 }
 
 // The controllers know the player before the client gets the answer.
@@ -815,7 +804,7 @@ IServerImpl g_Server;
 
 extern "C" {
     // Retail: 0x06d44760
-    SERVER_API IServer* __cdecl GetServerInterface() { return ServerPluginsClientInterface(); }
+    SERVER_API IServer* __cdecl GetServerInterface() { return Server_GetClientCallInterface(); }
     // Retail: 0x06d44770
     SERVER_API void* __cdecl GetChatServerInterface()
     {

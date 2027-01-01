@@ -213,7 +213,7 @@ Rules ([Loadout.cpp](../../src/Game/Common/Archetypes/Loadout.cpp)):
 | `nickname` | id (whole value) | none | Name of the loadout. Ships, solars and missions refer to it. |
 | `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item: `equip = equipment, hardpoint, health`. Without a hardpoint the item lies in the cargo hold. Health is 1.0 if it is missing. Equipment is a nickname or a number. A nickname that starts with a digit is read as a number, because `2fast` counts as 2. Do not use such nicknames. |
 | `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Item in the cargo hold: `cargo = item, count, hardpoint, health, mission`. Only the item is required, written as in `equip`. Leave the hardpoint empty for the cargo hold. **A number as hardpoint makes the game ignore the rest of the line.** `true` as last value marks a mission item. Units of a `combinable` good form one stack if their mission flags and hardpoints are the same. Original: the game hangs if the first earlier entry of the item differs in one of them. |
-| `archetype` | id (whole value) | 0 | Ship archetype that this loadout is for. Only the server console plugin uses it. |
+| `archetype` | id (whole value) | - | Ship archetype that this loadout is for. The game ignores it. |
 
 Example (synthetic):
 

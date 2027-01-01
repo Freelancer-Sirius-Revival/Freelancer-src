@@ -230,7 +230,7 @@ The server loads model geometry and hardpoints for the simulation, so `dacomsrv.
 5. **Engine components.** [[DALib::Startup]] reads `DACOM.INI`, loads the libraries and initialises the system container, sound device and `Engine` component. [[SendEngineSettings]] passes the decomp settings to the loaded DLLs, and [[DALib::OpenData]] creates the `FileSystem` component from `ReadFile.dll` at the data path. `InitializeEngine` then checks for the filesystem, hardpoints, renderer, texture and material libraries, vertex buffers, material batcher and Alchemy. A missing Alchemy component is logged as an error and startup continues. Any other missing component is logged through `g_Fdump` and stops startup.
 6. **Graphics device and intro.** [[StartupRenderPipeline]] starts the pipeline. After the saved mode check in `PerfOptions.ini` and any low-hardware warning, [[SelectStartRenderMode]] creates the Direct3D 9 device with the display mode of the command line, the player's choice in `PerfOptions.ini` or `[Display] mode`, in this order. [[PlayStartupMovies]] plays the intro only with `[Startup] play_movies = true`, and the startup image and loading screen follow.
 7. **Data and UI.** `CreateID("Freelancer")` initialises ID generation. [[DataConfig::Startup]] reads every `[Data]` entry in `freelancer.ini` and the AI state graph ([data files and archetypes](#/atlas/data-files-and-archetypes)), and [[LoadClientINIData]] reads the client entries and loads the six DLLs in `[Resources]`. The client then sets up the window manager and UI sounds, calls `PreInit` for the main menu, base, space and mission briefing states, and initialises fonts, chat and tooltips.
-8. **Plugins and initial client state.** `ClientPluginsAttach` loads the plugins of `[Plugins] game`. [[ComputeInitialEnvironment]] selects the main menu or a saved game specified in `[Login]` before the frame loop starts.
+8. **Initial client state.** [[ComputeInitialEnvironment]] selects the main menu or a saved game specified in `[Login]` before the frame loop starts.
 
 :::excerpt WinMain
 from: if \(InitializeEngine
@@ -257,7 +257,7 @@ Inside the game process, `Server.dll` loads the client module and calls [[DataCo
 3. **Headless DACOM startup.** [[DALib::Startup]] uses `DACOMsrv.ini` without a game window.
 4. **Server data and resources.** [[CFLServerApp::ReadFreelancerINI]] reads `freelancer.ini` and then `SrvLocal-freelancer.ini` in the same folder. `[Freelancer] data path` selects the filesystem root, `AppGUID` and `[ListServer]` configure the list server, and `[Resources]` lists the resource DLLs. The server then reads `decomp_extended.ini`.
 5. **FLServer.cfg options.** The dialog saves the server name, description, password, player limit and PvP setting. The `/c` option loads the saved configuration without opening the dialog.
-6. **Server world.** [[StartupThreadProc]] calls `Startup` in `Server.dll`, which loads `RemoteClient.dll`, data, the plugins of `[Plugins] server`, world settings, the `[Initial MP DLLs]` controllers, saved world state, bases and players. Finally, `Startup` in `RemoteClient.dll` hosts the DirectPlay session.
+6. **Server world.** [[StartupThreadProc]] calls `Startup` in `Server.dll`, which loads `RemoteClient.dll`, data, world settings, the `[Initial MP DLLs]` controllers, saved world state, bases and players. Finally, `Startup` in `RemoteClient.dll` hosts the DirectPlay session.
 7. **Worker threads.** [[CFLServerApp::OnServerStartupFinished]] starts [[ServerThreadProc]] and, with list server reporting enabled, the list server thread. It passes the session name, password and host enumeration response to `RemoteClient.dll`.
 
 [[ServerLogf]] writes to the console view and, with `/l<file>`, to a file ([FLServer configuration and logs](../re/server.md#flserverexe)).
@@ -384,7 +384,6 @@ A shutdown thread then calls `Shutdown` in `Server.dll` while a wait dialog is o
 | `DACOM.INI`, `dacomsrv.ini` `[Libraries]`, `[System]`, `[Engine]` | game, server | The engine DLLs and the components created from them. `[DACOM] DllPath` is the folder they are loaded from. Libraries built for the original program files cannot be added ([dll_inventory.md](../dll_inventory.md#plugins-and-mods-built-for-the-original)). |
 | `decomp_extended.ini` `[Graphics] max_fps` | game | The client frame cap, default 200 fps. In single player it also limits the local server update rate. |
 | `decomp_extended.ini` `[Startup] play_movies`, `[Display] mode`, `[Log] spew_log`, `spew_file`, `spew_to_console` | game | Intro movies, display mode at start, the spew log ([reference](../ini/decomp_extended.md)). |
-| `decomp_extended.ini` `[Plugins] game`, `server` | game, server | The [plugins](../plugins.md) of the game and of the dedicated server, in load order. An empty value loads none. |
 | `FLServer.exe` `/c`, `/p<port>`, `/l<file>` | server | `/c` skips the options dialog, `/p` sets the port and `/l` writes the console log to a file. |
 
 The server's 30 ticks a second (`SERVER_FRAME_PERIOD`, 1/30 s), the 0.2 s cap of a system's step in multiplayer and the run-permission timeouts are constants in the code.

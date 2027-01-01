@@ -118,7 +118,6 @@ int __cdecl Loadout::Load(const char* path, bool reload)
                 const unsigned nicknameID = CreateNicknameID(reader.GetValueString());
                 Loadout::Map fresh;
                 fresh.NicknameID = 0;
-                fresh.ShipArchetypeID = NO_ARCHETYPE_ID;
                 const std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> inserted =
                     s_Loadouts.insert(std::pair<const unsigned, Loadout::Map>(nicknameID, fresh));
                 current = &inserted.first->second;
@@ -127,7 +126,6 @@ int __cdecl Loadout::Load(const char* path, bool reload)
                 {
                     current->Items.Clear();
                     current->IDMaker.Reset();
-                    current->ShipArchetypeID = NO_ARCHETYPE_ID;
                 }
             }
             else if (current == nullptr)
@@ -159,10 +157,9 @@ int __cdecl Loadout::Load(const char* path, bool reload)
                 if (current->Items.AddEquipmentItem(desc, combinable) == 0)
                     current->Items.Back().SetID(current->IDMaker.CreateEquipID());
             }
-            else if (reader.IsValue("archetype"))
+            else
             {
-                // For the plugin interface (GetLoadoutArchetype).
-                current->ShipArchetypeID = (GameArchetypeID)CreateNicknameID(reader.GetValueString());
+                reader.IsValue("archetype");
             }
         }
     }

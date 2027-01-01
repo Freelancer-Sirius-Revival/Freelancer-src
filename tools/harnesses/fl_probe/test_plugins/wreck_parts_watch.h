@@ -7,7 +7,7 @@
 // header comes first in a plugin.
 #define _ITERATOR_DEBUG_LEVEL 1
 
-#include "Decomp/Plugin.h"
+#include "test_plugin.h"
 #include "Common/ArchGroupManager.h"
 #include "Common/EqObj.h"
 
@@ -45,7 +45,7 @@ namespace WreckPartsWatch
     }
 
     // Logs each change. Returns the number of parts or one of the COUNT_ values.
-    inline int Update(const DecompPluginHost* host, Wreck* wreck)
+    inline int Update(const char* pluginName, Wreck* wreck)
     {
         int livingCount = COUNT_NOT_LOADED;
         char text[0x40] = "";
@@ -64,7 +64,7 @@ namespace WreckPartsWatch
         if (livingCount != wreck->LivingCount && livingCount != COUNT_NOT_LOADED)
         {
             wreck->LivingCount = livingCount;
-            host->Log(host->Plugin, DECOMP_LOG_NOTICE, text);
+            TestPlugin::Log(pluginName, text);
         }
         return livingCount;
     }

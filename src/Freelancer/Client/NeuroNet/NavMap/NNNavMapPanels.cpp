@@ -367,7 +367,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
             for (CWinControl* const label : m_FactionLabels)
-                label->SetVisible(g_NavMapPluginSwitches.HouseLabels);
+                label->Show();
         }
         else
         {

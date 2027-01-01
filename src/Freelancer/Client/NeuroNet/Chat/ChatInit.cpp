@@ -642,22 +642,6 @@ void ChatPostNewAffiliation(const wchar_t* name)
     PostNotice(s_ChatPrefixNewAffiliation, name);
 }
 
-// Not in Freelancer 1.1: a plugin can switch the chat on in single player.
-namespace
-{
-    bool s_ChatInSinglePlayer = false;
-} // namespace
-
-void ChatSetInSinglePlayer(bool enabled)
-{
-    s_ChatInSinglePlayer = enabled;
-}
-
-bool ChatWindowAllowed()
-{
-    return !SinglePlayer() || s_ChatInSinglePlayer;
-}
-
 // Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {
@@ -719,7 +703,7 @@ namespace
     {
         if (msgID != USER_CHAT)
             return false;
-        if (!ChatWindowAllowed())
+        if (SinglePlayer())
             return false;
         if (!ChatIsMsgWinWanted())
             return false;

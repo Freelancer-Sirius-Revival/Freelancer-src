@@ -1,23 +1,19 @@
-// fl_probe_solar_shield_server.dll: a server plugin for the scenario mp_solar_shield.ini. After the first
+// fl_probe_solar_shield_server.dll: a test DLL (test_plugin.h) for the scenario mp_solar_shield.ini. After the first
 // launch of a player it drains the shield of one solar and sets the hull of two solars to 0. It logs
 // the shields of three solars (solar_shield_watch.h).
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
 #include "solar_shield_watch.h"
-#include "Decomp/PluginServer.h"
 #include "../export_lookup.h"
-
-DECOMP_PLUGIN_DECLARE("fl_probe_solar_shield", "");
 
 namespace
 {
+    const char* const PLUGIN_NAME = "fl_probe_solar_shield";
+
     const double DELAY_AFTER_LAUNCH = 3.0;
 
     typedef int(__cdecl* DrainShieldsFn)(unsigned int objID);
     typedef int(__cdecl* SetRelativeHealthFn)(const unsigned int& objID, float ratio);
 
-    const DecompPluginHost* s_Host = nullptr;
     bool s_Launched = false;
     double s_LaunchTime = 0.0;
     bool s_Done = false;
@@ -39,37 +35,34 @@ namespace
         setHealth(up, 0.0f);
     }
 
-    int __cdecl OnLaunch(void* context, void* args)
+    typedef void(__fastcall* LaunchCompleteFn)(void* server, void* unusedEdx, unsigned int baseObjID,
+                                               unsigned int objectID);
+
+    LaunchCompleteFn s_LaunchComplete = nullptr;
+
+    // IServer::LaunchComplete(baseObjID, objectID).
+    void __fastcall OnLaunchComplete(void* server, void* unusedEdx, unsigned int baseObjID, unsigned int objectID)
     {
+        s_LaunchComplete(server, unusedEdx, baseObjID, objectID);
         if (!s_Launched)
             s_LaunchTime = Timing::GetGlobalTime();
         s_Launched = true;
-        return DECOMP_CONTINUE;
-    }
-
-    int __cdecl OnUpdate(void* context, void* args)
-    {
-        if (s_Launched && !s_Done && Timing::GetGlobalTime() - s_LaunchTime >= DELAY_AFTER_LAUNCH)
-        {
-            s_Done = true;
-            DestroyHulls();
-        }
-        SolarShieldWatch::Update(s_Host);
-        return DECOMP_CONTINUE;
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_SERVER_LAUNCH_COMPLETE, DECOMP_HOOK_AFTER, 0, OnLaunch, nullptr);
-    host->RegisterHook(host->Plugin, DECOMP_SERVER_UPDATE, DECOMP_HOOK_AFTER, 0, OnUpdate, nullptr);
-    return 1;
+    s_LaunchComplete = reinterpret_cast<LaunchCompleteFn>(TestPlugin::ReplaceServerFunction(
+        "GetServerInterface", TestPlugin::SLOT_LAUNCH_COMPLETE, reinterpret_cast<void*>(&OnLaunchComplete)));
+    return s_LaunchComplete != nullptr ? 1 : 0;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float /*deltaSeconds*/)
 {
-    s_Host = nullptr;
+    if (s_Launched && !s_Done && Timing::GetGlobalTime() - s_LaunchTime >= DELAY_AFTER_LAUNCH)
+    {
+        s_Done = true;
+        DestroyHulls();
+    }
+    SolarShieldWatch::Update(PLUGIN_NAME);
 }

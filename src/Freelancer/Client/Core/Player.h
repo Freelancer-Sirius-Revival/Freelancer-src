@@ -74,9 +74,6 @@ void NotifyCharacterSelectComplete(const ServerCharSelectVerifiedInfo& response)
 
 wchar_t* GetPlayerCharacterName();
 
-// Decomp-only: every system, object, zone and faction counts as seen.
-extern bool g_PlayerVisitAll;
-
 // VISIT_ flags; 0 for an object that the player does not know.
 unsigned char GetPlayerVisitFlags(unsigned id);
 // Replaces the flags, so pass the old ones too. Does nothing when all flags are set already.

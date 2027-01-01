@@ -1,5 +1,5 @@
-// fl_probe_story_server.dll: a plugin of the single player server for scenarios that play the
-// original missions (tier story). It reports the triggers of every script mission and helps the
+// fl_probe_story_server.dll: a test DLL (test_plugin.h) in the single player game for scenarios that
+// play the original missions (tier story). It reports the triggers of every script mission and helps the
 // player: it moves the ship, selects a target, reports hits of the player's gun and protects
 // objects. probe/story.cpp calls it through story.h.
 //
@@ -9,6 +9,7 @@
 // that the trigger fires.
 
 #include "story.h"
+#include "test_plugin.h"
 
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
@@ -17,10 +18,9 @@
 #include "Common/IObjDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Decomp/Plugin.h"
-#include "Decomp/PluginServer.h"
 #include "Missions/MissionAct.h"
 #include "Missions/MissionScript.h"
+#include "RPC/IClient.h"
 #include "Server/IServer.h"
 #include "Server/PlayerDB.h"
 #include "Server/Pub.h"
@@ -39,9 +39,6 @@
 #pragma comment(lib, "Common.lib")
 #pragma comment(lib, "Server.lib")
 #pragma comment(lib, "x86math.lib")
-
-// The plugin does not use the build stamp: Connect tests the layout of the list instead.
-DECOMP_PLUGIN_DECLARE("fl_probe_story", "");
 
 // Content.dll does not export these two.
 CAct::CAct(CMissionScript* mission)
@@ -124,6 +121,14 @@ namespace
         WorldObjectID Target = NO_OBJECT_ID;
     };
 
+    // The arguments of pub::SpaceObj::SetInvincible2.
+    struct Invincibility
+    {
+        bool FromPlayers = false;
+        bool Protect = false;
+        float MaxLoss = 0.0f;
+    };
+
     const int MAX_TARGETS = 256;
 
     // A repeatable trigger can fire in every other frame of a mission.
@@ -132,7 +137,9 @@ namespace
     // The frames in which the server was not paused.
     int s_Tick = 0;
 
-    const DecompPluginHost* s_Host = nullptr;
+    typedef void(__fastcall* ShutdownFn)(void* server, void* unusedEdx);
+
+    ShutdownFn s_Shutdown = nullptr;
     const std::list<LoadedController>* s_Controllers = nullptr;
     IObjDB* s_ClientObjects = nullptr;
     StoryEventFn s_Event = nullptr;
@@ -140,7 +147,8 @@ namespace
     std::map<unsigned int, TrackedMission> s_Missions;
     ShootOrder s_Shoot;
     std::vector<std::string> s_ProtectedLabels;
-    std::set<WorldObjectID> s_ProtectedObjects;
+    // With the protection that the mission gives them.
+    std::map<WorldObjectID, Invincibility> s_ProtectedObjects;
 
     std::string LowerCase(std::string text)
     {
@@ -346,14 +354,15 @@ namespace
         }
     }
 
-    GameClientID FirstPlayer(DecompPlayerInfo& info)
+    // The player with a ship in space, or null.
+    const PlayerData* PlayerInSpace()
     {
-        info = {};
-        info.Size = sizeof(info);
-        const unsigned int clientID = s_Host->Server->NextPlayer(0);
-        if (clientID == 0 || s_Host->Server->GetPlayer(clientID, &info) == 0)
-            return NO_CLIENT_ID;
-        return (GameClientID)clientID;
+        for (const PlayerData& player : g_Players.ActivePlayers())
+        {
+            if (!IsSetID(player.CurrentBase) && IsSetID(player.ShipObjectID))
+                return &player;
+        }
+        return nullptr;
     }
 
     int __cdecl FindObjects(const char* label, unsigned int* objects, int capacity)
@@ -393,19 +402,33 @@ namespace
         return count;
     }
 
+    // The client gets LAUNCH without a launch object, as for the chat command /teleport.
     int __cdecl MovePlayer(const float position[3], const float orientation[9])
     {
-        DecompPlayerInfo player;
-        const GameClientID clientID = FirstPlayer(player);
-        if (clientID == NO_CLIENT_ID || player.ShipID == 0)
+        typedef IClient*(__cdecl * GetClientInterfaceFn)();
+        const GetClientInterfaceFn getClient = reinterpret_cast<GetClientInterfaceFn>(
+            GetProcAddress(GetModuleHandleA("rpclocal.dll"), "GetClientInterface"));
+        const PlayerData* const player = PlayerInSpace();
+        if (player == nullptr || getClient == nullptr || pub::SpaceObj::ExistsAndAlive(player->ShipObjectID) != 0)
             return 0;
-        return s_Host->Server->MovePlayer((unsigned int)clientID, player.SystemID, position, orientation);
+        Matrix rotation;
+        static_assert(sizeof(rotation) == 9 * sizeof(float), "Matrix has nine numbers");
+        memcpy(&rotation, orientation, sizeof(rotation));
+        ServerLaunchInfo launch;
+        launch.ShipID = player->ShipObjectID;
+        launch.LaunchObjID = NO_OBJECT_ID;
+        launch.LaunchPosIndex = (unsigned int)pub::AI::NO_DOCK_PORT;
+        launch.Orientation = MatrixToQuaternion(rotation);
+        launch.Position = {position[0], position[1], position[2]};
+        getClient()->SendServerLaunch(player->ClientID, launch);
+        pub::SpaceObj::Relocate(player->ShipObjectID, player->SystemID, launch.Position, rotation);
+        return 1;
     }
 
     int __cdecl FlyPlayer(const float position[3], unsigned int object, float range)
     {
-        DecompPlayerInfo player;
-        if (FirstPlayer(player) == NO_CLIENT_ID || player.ShipID == 0)
+        const PlayerData* const player = PlayerInSpace();
+        if (player == nullptr)
             return 0;
         pub::AI::CDirectiveGotoOp order;
         if (object != 0)
@@ -423,30 +446,29 @@ namespace
         order.ArrivalRange = range;
         // A ship with an order does not take another one.
         pub::AI::CDirectiveCancelOp cancel;
-        pub::AI::SubmitDirective((WorldObjectID)player.ShipID, &cancel);
-        return pub::AI::SubmitDirective((WorldObjectID)player.ShipID, &order) == pub::AI::OP_R_TYPE_ACCEPTED ? 1 : 0;
+        pub::AI::SubmitDirective(player->ShipObjectID, &cancel);
+        return pub::AI::SubmitDirective(player->ShipObjectID, &order) == pub::AI::OP_R_TYPE_ACCEPTED ? 1 : 0;
     }
 
     int __cdecl SetTarget(unsigned int object)
     {
-        DecompPlayerInfo player;
-        const GameClientID clientID = FirstPlayer(player);
-        if (clientID == NO_CLIENT_ID || player.ShipID == 0 || s_ClientObjects == nullptr)
+        const PlayerData* const player = PlayerInSpace();
+        if (player == nullptr || s_ClientObjects == nullptr)
             return 0;
-        const WorldObjectID shipID = (WorldObjectID)player.ShipID;
+        const WorldObjectID shipID = player->ShipObjectID;
         const WorldObjectID targetID = (WorldObjectID)object;
         IObjRW* const ship = s_ClientObjects->FindByID(&shipID);
         IObjRW* const target = s_ClientObjects->FindByID(&targetID);
         if (ship == nullptr || target == nullptr)
             return 0;
-        static_cast<IObjAffect*>(ship)->SetTarget(target, SUBOBJ_ID_NONE, clientID);
+        static_cast<IObjAffect*>(ship)->SetTarget(target, SUBOBJ_ID_NONE, player->ClientID);
         return 1;
     }
 
     // The munition of the first gun that the player's ship carries on a hardpoint, or 0.
-    GameArchetypeID FirstGunMunition(GameClientID clientID)
+    GameArchetypeID FirstGunMunition(const PlayerData& player)
     {
-        for (const EquipDesc& item : g_Players[clientID].GetEquipment())
+        for (const EquipDesc& item : player.GetEquipment())
         {
             if (item.IsEquipped() == 0)
                 continue;
@@ -463,13 +485,12 @@ namespace
         s_Shoot = ShootOrder();
         if (label[0] == '\0')
             return 1;
-        DecompPlayerInfo player;
-        const GameClientID clientID = FirstPlayer(player);
+        const PlayerData* const player = PlayerInSpace();
         GameArchetypeID munitionID = NO_ARCHETYPE_ID;
         if (munition[0] != '\0')
             munitionID = (GameArchetypeID)CreateID(munition);
-        else if (clientID != NO_CLIENT_ID)
-            munitionID = FirstGunMunition(clientID);
+        else if (player != nullptr)
+            munitionID = FirstGunMunition(*player);
         if (munitionID == NO_ARCHETYPE_ID || Archetype::GetEquipment(munitionID) == nullptr)
             return 0;
         s_Shoot.Label = label;
@@ -494,9 +515,8 @@ namespace
     {
         if (s_Shoot.Label.empty())
             return;
-        DecompPlayerInfo player;
-        const GameClientID clientID = FirstPlayer(player);
-        if (clientID == NO_CLIENT_ID || player.ShipID == 0)
+        const PlayerData* const player = PlayerInSpace();
+        if (player == nullptr)
             return;
         for (int hit = 0; hit < s_Shoot.HitsPerFrame; ++hit)
         {
@@ -519,12 +539,12 @@ namespace
             }
             SPMunitionCollisionInfo info;
             info.ProjectileArchID = s_Shoot.Munition;
-            info.AttackerID = s_Shoot.Attacker != NO_OBJECT_ID ? s_Shoot.Attacker : (WorldObjectID)player.ShipID;
+            info.AttackerID = s_Shoot.Attacker != NO_OBJECT_ID ? s_Shoot.Attacker : player->ShipObjectID;
             info.ObjectID = s_Shoot.Target;
             info.SubObjID = SUBOBJ_ID_ROOT;
             Matrix orientation;
             pub::SpaceObj::GetLocation(s_Shoot.Target, info.HitPos, orientation);
-            GetServerInterface()->SPMunitionCollision(info, clientID);
+            GetServerInterface()->SPMunitionCollision(info, player->ClientID);
             ++s_Shoot.DoneHits;
             if (s_Shoot.DoneHits == s_Shoot.Hits)
             {
@@ -551,15 +571,64 @@ namespace
         return count;
     }
 
-    void FindProtectedObjects()
+    int __cdecl DestroyTarget()
     {
-        s_ProtectedObjects.clear();
+        const PlayerData* const player = PlayerInSpace();
+        WorldObjectID target = NO_OBJECT_ID;
+        if (player == nullptr || pub::SpaceObj::GetTarget(player->ShipObjectID, target) != 0)
+            return 0;
+        if (target == NO_OBJECT_ID || pub::SpaceObj::ExistsAndAlive(target) != 0)
+            return 0;
+        pub::SpaceObj::Destroy(target, DESTROY_FUSE);
+        return 1;
+    }
+
+    // The save of Act_Save has only one trigger and no ships. This one has all of them.
+    int __cdecl SaveGame()
+    {
+        const PlayerData* const player = PlayerInSpace();
+        if (player == nullptr)
+            return 0;
+        constexpr unsigned int AUTO_SAVE_TEXT = 1;
+        GetServerInterface()->MissionSaveB(player->ClientID, AUTO_SAVE_TEXT);
+        return 1;
+    }
+
+    // Makes the objects with the labels invincible, again in every frame because the mission can
+    // change it. An object whose label has been removed gets back what the mission has set.
+    void ProtectObjects()
+    {
+        std::set<WorldObjectID> wanted;
         for (const std::string& label : s_ProtectedLabels)
         {
             unsigned int objects[MAX_TARGETS];
             const int count = FindObjects(label.c_str(), objects, MAX_TARGETS);
             for (int index = 0; index < count; ++index)
-                s_ProtectedObjects.insert((WorldObjectID)objects[index]);
+                wanted.insert((WorldObjectID)objects[index]);
+        }
+        for (const WorldObjectID object : wanted)
+        {
+            Invincibility now;
+            if (pub::SpaceObj::GetInvincible(object, now.FromPlayers, now.Protect, now.MaxLoss) != 0)
+                continue;
+            const bool isOurs = now.FromPlayers && now.Protect && now.MaxLoss == 0.0f;
+            if (!isOurs || s_ProtectedObjects.count(object) == 0)
+                s_ProtectedObjects[object] = now;
+            if (!isOurs)
+                pub::SpaceObj::SetInvincible(object, true, false, 0.0f);
+        }
+        for (std::map<WorldObjectID, Invincibility>::iterator entry = s_ProtectedObjects.begin();
+             entry != s_ProtectedObjects.end();)
+        {
+            if (wanted.count(entry->first) != 0)
+            {
+                ++entry;
+                continue;
+            }
+            const Invincibility& mission = entry->second;
+            if (pub::SpaceObj::ExistsAndAlive(entry->first) == 0)
+                pub::SpaceObj::SetInvincible2(entry->first, mission.Protect, mission.FromPlayers, mission.MaxLoss);
+            entry = s_ProtectedObjects.erase(entry);
         }
     }
 
@@ -595,18 +664,21 @@ namespace
         if (paused == 0)
             ++s_Tick;
         ReadMissions();
-        FindProtectedObjects();
+        ProtectObjects();
         if (paused == 0)
             RunShooting();
     }
 
-    int __cdecl BeforeDamage(void*, void* args)
+    // IServer::Shutdown(). It deletes the missions and their objects.
+    void __fastcall OnShutdown(void* server, void* unusedEdx)
     {
-        const DecompServerDamageArgs* const damage = static_cast<const DecompServerDamageArgs*>(args);
-        return s_ProtectedObjects.count((WorldObjectID)damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
+        s_Controllers = nullptr;
+        s_Missions.clear();
+        s_ProtectedObjects.clear();
+        s_Shutdown(server, unusedEdx);
     }
 
-    const StoryPluginApi s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect, DestroyObjects};
+    const StoryPluginApi s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect, DestroyObjects, DestroyTarget, SaveGame};
 } // namespace
 
 extern "C" __declspec(dllexport) const StoryPluginApi* __cdecl StoryPluginGetApi()
@@ -614,22 +686,18 @@ extern "C" __declspec(dllexport) const StoryPluginApi* __cdecl StoryPluginGetApi
     return &s_Api;
 }
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_LOCAL_SERVER)
-        return 0;
-    // The missions are deleted after the plugin is detached, and with them its actions.
+    // The actions in the missions are code of this DLL.
     HMODULE module = nullptr;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
                        reinterpret_cast<const char*>(&s_Api), &module);
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_BEFORE, 0, BeforeDamage, nullptr);
-    return 1;
+    s_Shutdown = reinterpret_cast<ShutdownFn>(TestPlugin::ReplaceServerFunction(
+        "GetServerInterface", TestPlugin::SLOT_SHUTDOWN, reinterpret_cast<void*>(&OnShutdown)));
+    return s_Shutdown != nullptr ? 1 : 0;
 }
 
-void __cdecl DecompPluginDetach()
+// The probe calls Tick of the interface instead.
+void __cdecl TestPluginFrame(float /*deltaSeconds*/)
 {
-    s_Controllers = nullptr;
-    s_Host = nullptr;
-    s_Missions.clear();
 }

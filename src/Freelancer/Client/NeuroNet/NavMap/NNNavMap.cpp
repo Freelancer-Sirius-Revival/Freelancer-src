@@ -50,7 +50,6 @@
 
 NavMapChoices g_NavMapChoices;
 NavMapEvents g_NavMapEvents;
-NavMapPluginSwitches g_NavMapPluginSwitches;
 
 NavMapSettings g_NavMapSettings;
 

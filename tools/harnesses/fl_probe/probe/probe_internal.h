@@ -381,7 +381,7 @@ enum class StepAction {
     TypeText,
     WaitState,
     Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
-    Story,  // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect, destroy (RunStoryStep)
+    Story,  // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect, destroy, save_game (RunStoryStep)
     Quit
 };
 
@@ -1018,6 +1018,9 @@ bool ReadDwordsGuarded(const void* src, unsigned int* out, int count);
 
 // story.cpp
 void StoryTick();
+
+// test_plugins.cpp
+void TestPluginsTick();
 unsigned int StoryObjectOf(const std::string& label);
 // False while the game does not accept the step yet.
 bool RunStoryStep(const ProbeStep& step);

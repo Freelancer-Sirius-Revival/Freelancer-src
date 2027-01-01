@@ -112,7 +112,6 @@ These `[Player]` keys decide where and with what the character starts:
 | Return to the character list | - | character file |
 | Disconnect, kick, server shutdown | - | character file |
 | `Act_Save` of a mission script | `AutoSave.fl`, or a new save and a copy of it as `AutoSave.fl` when the action has a text | - |
-| `SaveCharacter` of a [server plugin](../plugins.md#server-functions-decompserverapi) | - | character file |
 
 The save at the launch has the `base`, so in single player the automatic save starts in the base that the player has left.
 
@@ -138,15 +137,13 @@ flowchart TD
   Open --> Player["[Player]"]
   Player --> Content["PLAYER_SAVE:<br/>sections of Content.dll"]
   Content --> SP["single player:<br/>[Time], [Group], SAVE_GAME"]
-  SP --> Plug["lines of plugins"]
-  Plug --> Close["close, encode if FLS1"]
+  SP --> Close["close, encode if FLS1"]
   Close --> Move["multiplayer: temp.fl<br/>replaces the character file"]
   %% anchor Cheat -> PlayerData::CheckForCheats
   %% anchor Dead -> PlayerData::ReloadShipData
   %% anchor Open -> PlayerData::SerializeToFile
   %% anchor Player -> PlayerData::WritePlayerSection
   %% anchor SP -> Server_SaveSinglePlayerState
-  %% anchor Plug -> ServerPluginsCharacterSave
   %% anchor Close -> CSaveGameWriter::Close
   %% anchor Move -> PlayerData::SerializeToFile
 ```
@@ -249,7 +246,7 @@ character names 1: time size name save
 
 ## Editing a file
 
-1. Single player: leave the game. Multiplayer: the player must be logged out, or the server stopped. [A server plugin](../plugins.md#server-functions-decompserverapi) can read and write the files of a running server.
+1. Single player: leave the game. Multiplayer: the player must be logged out, or the server stopped.
 2. Copy the file.
 3. If the file starts with `FLS1`, decode it, or let the decomp save it once.
 4. Change the text. Keep the encoding of the file: ANSI, without a byte order mark.

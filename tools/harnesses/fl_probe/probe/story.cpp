@@ -9,10 +9,9 @@ namespace probe {
 // Original missions (test_plugin = story_server)
 // ---------------------------------------------------------------------------
 //
-// A scenario with `test_plugin = story_server` and `decomp_extended = [Plugins] game =
-// fl_probe_story` loads the plugin of test_plugins/story_server.cpp into the single player server.
-// The plugin reads the script missions of Content.dll once per frame and reports their
-// triggers. StoryTick connects it as soon as Server.dll has loaded it and gives it the addresses of
+// A scenario with `test_plugin = story_server` loads test_plugins/story_server.cpp into the single
+// player game (test_plugins.cpp). It reads the script missions of Content.dll once per frame and reports their
+// triggers. StoryTick connects it as soon as it is loaded and gives it the addresses of
 // two statics from the PDB files: the controllers of the server and the objects of the client.
 //
 // Events: story_mission.<script>, trigger_on.<name>, trigger_fired.<name>, trigger_off.<name>,
@@ -39,7 +38,7 @@ namespace probe {
 //   With `attacker` they are the hits of that ship.
 // - protect: the objects with the label `target` take no damage. `none` ends it for all labels.
 // - destroy: the objects with the label `target` explode, as after a collision, also those that the
-//   mission has made invulnerable to weapons.
+//   mission has made invulnerable to weapons. `selected` is the target of the player's ship.
 
 namespace {
 
@@ -307,7 +306,12 @@ bool RunStoryStep(const ProbeStep& step) {
         return RunPlayerShoot(step);
     }
     if (step.sceneAction == "destroy") {
-        return g_StoryApi->DestroyObjects(StepValue(step, "target").c_str()) != 0;
+        const std::string label = StepValue(step, "target");
+        return (ToLower(label) == "selected" ? g_StoryApi->DestroyTarget()
+                                             : g_StoryApi->DestroyObjects(label.c_str())) != 0;
+    }
+    if (step.sceneAction == "save_game") {
+        return g_StoryApi->SaveGame() != 0;
     }
     const std::string target = StepValue(step, "target");
     g_StoryApi->Protect(ToLower(target) == "none" ? "" : target.c_str());

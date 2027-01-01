@@ -40,8 +40,7 @@ affected object, item or action. The session ends only in the cases listed under
 Mods use their own hardpoint names, so unknown names are accepted. Common.dll keeps every name
 until the program ends. When the pool is full, it logs `StringCache overflow! (1536 KB)`. The
 first time it also logs how many bytes came from the game data and from clients, with the three
-clients that sent the most. A plugin that adds names for a client calls the Common.dll export
-`StringCacheSetSource`, so that they are counted for this client.
+clients that sent the most.
 
 Script file names in GFSCRIPTBEHAVIOR, GFUPDATEAMBIENTSCRIPT and GFUPDATECHAR must stay inside the
 data folder. The client refuses a name that starts with `\`, `/` or `..`, contains `:`, or leaves
@@ -166,8 +165,7 @@ The session ends in these cases:
   space entry waits for the launch until its time runs out. Multiplayer then disconnects and single
   player quits.
 - **SYSTEM_SWITCH_OUT of the player's ship through an unknown solar:** the game stops with a message
-  that names the solar. When the ID names a system instead, the jump starts at once; a server plugin
-  uses this to move a player.
+  that names the solar.
 
 All other refused packets are ignored, unless the last column says otherwise.
 

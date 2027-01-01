@@ -1,5 +1,5 @@
-// The types of the IDs. Files, packets, log lines and the plugin interface carry an ID as a plain
-// number. The code converts it there with a cast: (StarSystemID)number, (unsigned int)systemID.
+// The types of the IDs. Files, packets and log lines carry an ID as a plain number. The
+// code converts it there with a cast: (StarSystemID)number, (unsigned int)systemID.
 //
 // Decomp-only: no retail counterpart.
 

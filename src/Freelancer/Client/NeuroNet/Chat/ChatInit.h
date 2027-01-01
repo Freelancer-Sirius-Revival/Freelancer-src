@@ -172,11 +172,6 @@ RenderDisplayList* ChatFindPlayerName(GameClientID playerID);
 void ChatPostLostAffiliation(const wchar_t* name);
 void ChatPostNewAffiliation(const wchar_t* name);
 
-// Not in Freelancer 1.1: with enabled the chat also works in single player.
-void ChatSetInSinglePlayer(bool enabled);
-// False in single player unless a plugin has switched the chat on.
-bool ChatWindowAllowed();
-
 // Also counts while the window does not exist or the chat panel covers it.
 void ChatShowMsgWin(bool show);
 // The last value of ChatShowMsgWin.

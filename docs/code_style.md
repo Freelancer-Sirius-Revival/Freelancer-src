@@ -164,7 +164,7 @@ docs](#fixes), the comment gives the ID or heading of the entry.
   integer type of the format.
 - An ID has the type of its kind, an `enum class` in `src/include/Common/IDTypes.h`, such as
   `StarSystemID`. The compiler refuses two swapped IDs, an ID of another kind and a plain number.
-  - Hashes of nicknames, INI values, packets, save files, log lines and the plugin interface have the
+  - Hashes of nicknames, INI values, packets, save files and log lines have the
     ID as a plain number. The code converts it there with a cast: `(StarSystemID)CreateID(nickname)`,
     `(unsigned int)systemID`. The compiler does not ask for the cast in the arguments of `printf`.
   - The value without an object is a constant of the type (`NO_SYSTEM_ID`).

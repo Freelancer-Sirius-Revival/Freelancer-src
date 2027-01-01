@@ -261,9 +261,8 @@ void CNNNavMap::EnterUniverseView()
 
     m_UniverseButton->Hide();
     ShowFilterControls(false);
-    // A plugin can hide the labels of the houses.
     for (CWinControl* const label : m_FactionLabels)
-        label->SetVisible(g_NavMapPluginSwitches.HouseLabels);
+        label->Show();
 
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();

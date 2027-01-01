@@ -748,17 +748,6 @@ struct NavMapEvents
 
 extern NavMapEvents g_NavMapEvents;
 
-// Not in Freelancer 1.1: switches that a plugin can change (ClientValues.cpp).
-struct NavMapPluginSwitches
-{
-    // The labels of the houses in the universe view.
-    bool HouseLabels = true;
-    // The political and patrol modes show only the band of the zone filter.
-    bool ZoneBandFilter = true;
-};
-
-extern NavMapPluginSwitches g_NavMapPluginSwitches;
-
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
 // CNNNavMap::CachedBasePosition without the cache.

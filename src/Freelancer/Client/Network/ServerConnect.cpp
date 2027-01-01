@@ -22,7 +22,6 @@
 #include "LoginMgr.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "Space/PlayerSpawn.h"
-#include "Core/ClientPlugins.h"
 
 #include <string.h>
 #include <windows.h>
@@ -98,8 +97,6 @@ void ShutdownServerConnection()
         ChatResetForDisconnect(); // returns at once in single player
         if (g_Server != nullptr)
         {
-            // Decomp-only: the plugins learn the session ends (ClientPlugins.h).
-            ClientPluginsSessionEnd();
             g_LoginMgr.Logout();
             g_Server->Shutdown();
             FreeServerModule();
@@ -149,11 +146,7 @@ bool StartServer(const char* iniPath)
     info.Port = DEFAULT_GAME_SERVER_PORT;
     info.AllowPvp = true;
     info.AllowNewPlayers = true;
-    if (!g_Server->Startup(info))
-        return false;
-    // Decomp-only: the plugins learn of the new session (ClientPlugins.h).
-    ClientPluginsSessionStart();
-    return true;
+    return g_Server->Startup(info);
 }
 
 void QuitOrDisconnect()

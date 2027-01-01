@@ -1,59 +1,60 @@
-// fl_probe_affiliation_server.dll: a plugin of the server for the scenario mp_affiliation.ini. The chat line
-// "fl_probe affiliation" of a player sets the reputation of the other players in space with the
-// Liberty Navy to 0. The plugin drops the line.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
+// fl_probe_affiliation_server.dll: a test DLL (test_plugin.h) for the scenario mp_affiliation.ini. The
+// chat line "fl_probe affiliation" of a player sets the reputation of the other players in space with
+// the Liberty Navy to 0. The line is not delivered.
 
-// As in the Release build of the game's libraries, whose headers this plugin includes.
+// As in the Release build of the game's libraries, whose headers this DLL includes.
 #define _ITERATOR_DEBUG_LEVEL 1
 
-#include "Decomp/PluginServer.h"
+#include "test_plugin.h"
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
+#include "Server/PlayerDB.h"
 #include "Server/Pub.h"
 
-#include <wchar.h>
-
+#pragma comment(lib, "../../../../../bin/Common.lib")
 #pragma comment(lib, "../../../../../bin/server.lib")
-
-DECOMP_PLUGIN_DECLARE("fl_probe_affiliation", "");
 
 namespace
 {
     const char* const LOST_FACTION = "li_n_grp";
 
-    const DecompPluginHost* s_Host = nullptr;
+    typedef void(__fastcall* SubmitChatFn)(void* server, void* unusedEdx, unsigned int sender, unsigned long size,
+                                           const void* data, unsigned int target, unsigned int systemID);
 
-    int __cdecl OnSubmitChat(void* context, void* args)
+    SubmitChatFn s_SubmitChat = nullptr;
+
+    void LoseReputation(GameClientID sender)
     {
-        const DecompServerSubmitChatArgs* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
-        if (chat->Text == nullptr || wcscmp(chat->Text, L"fl_probe affiliation") != 0)
-            return DECOMP_CONTINUE;
-
         ReputationGroupID group = NO_AFFILIATION;
         pub::Reputation::GetReputationGroup(group, LOST_FACTION);
-        for (unsigned int id = s_Host->Server->NextPlayer(0); id != 0; id = s_Host->Server->NextPlayer(id))
+        for (const PlayerData& player : g_Players.ActivePlayers())
         {
-            DecompPlayerInfo player = {sizeof(player)};
-            if (id == chat->Sender || s_Host->Server->GetPlayer(id, &player) == 0 || player.ShipID == 0)
+            if (player.ClientID == sender || IsSetID(player.CurrentBase) || !IsSetID(player.ShipObjectID))
                 continue;
             int reputation = NO_VIBE_ID;
-            pub::Player::GetRep((GameClientID)id, reputation);
+            pub::Player::GetRep(player.ClientID, reputation);
             pub::Reputation::SetReputation(reputation, group, 0.0f);
         }
-        return DECOMP_SKIP;
+    }
+
+    // IChatServer::SubmitChat(sender, size, data, target, systemID).
+    void __fastcall OnSubmitChat(void* server, void* unusedEdx, unsigned int sender, unsigned long size,
+                                 const void* data, unsigned int target, unsigned int systemID)
+    {
+        if (TestPlugin::ChatDataHasText(data, size, L"fl_probe affiliation"))
+            LoseReputation((GameClientID)sender);
+        else
+            s_SubmitChat(server, unusedEdx, sender, size, data, target, systemID);
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_DEDICATED_SERVER || host->Server == nullptr)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, 0, OnSubmitChat, nullptr);
-    return 1;
+    s_SubmitChat = reinterpret_cast<SubmitChatFn>(TestPlugin::ReplaceServerFunction(
+        "GetChatServerInterface", TestPlugin::SLOT_SUBMIT_CHAT, reinterpret_cast<void*>(&OnSubmitChat)));
+    return s_SubmitChat != nullptr ? 1 : 0;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float /*deltaSeconds*/)
 {
-    s_Host = nullptr;
 }

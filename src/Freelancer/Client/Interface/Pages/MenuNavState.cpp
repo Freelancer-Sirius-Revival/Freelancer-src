@@ -202,11 +202,7 @@ bool MenuNavState::StartSinglePlayer()
 {
     SetMultiPlayer(false);
     FromMultiplayer = false;
-    // Decomp-only: the message window stays when chat is allowed in single player.
-    if (ChatWindowAllowed())
-        ChatCreateMsgWin();
-    else
-        ChatDestroyMsgWin();
+    ChatDestroyMsgWin();
     g_LoginMgr.SetLoginName(L"SinglePlayer");
     g_LoginMgr.SetLoginPassword(L"");
     g_LoginMgr.SetServerPassword(L"");
@@ -375,8 +371,7 @@ void MenuNavState::EnterServerSelect()
     ShutdownServerConnection();
     ReleaseActivePage();
     SetClientMouseCursorDrawFlag(true);
-    // Decomp-only: also in single player when chat is allowed.
-    if (ChatWindowAllowed())
+    if (!SinglePlayer())
         ChatShowMsgWin(false);
     CPageServerSelect& serverPage = GetPageServerSelect();
     g_LoginMgr.ResetServerLists();
@@ -395,8 +390,7 @@ void MenuNavState::EnterAccountSelect()
 {
     ReleaseActivePage();
     SetClientMouseCursorDrawFlag(true);
-    // Decomp-only: also in single player when chat is allowed.
-    if (ChatWindowAllowed())
+    if (!SinglePlayer())
         ChatShowMsgWin(false);
     CPageAccountSelect& accountPage = GetPageAccountSelect();
     if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_ACCOUNT_SELECT)))
@@ -412,8 +406,7 @@ void MenuNavState::EnterCharacterSelect()
 {
     PreConnectReset();
     ReleaseActivePage();
-    // Decomp-only: also in single player when chat is allowed.
-    if (ChatWindowAllowed())
+    if (!SinglePlayer())
         ChatShowMsgWin(false);
     CPageCharacterSelect& characterPage = GetPageCharacterSelect();
     if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_CHARACTER_SELECT)))

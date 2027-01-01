@@ -1,10 +1,8 @@
-// fl_probe_comm_system_client.dll: a plugin of the game for the scenario comm_other_system.ini. It
+// fl_probe_comm_system_client.dll: a test DLL (test_plugin.h) for the scenario comm_other_system.ini. It
 // sends the message that the AI sends when a pilot loses his target (COMBAT_DRIFT) for the ship of
 // the mission: first with another system, then twice with the ship's own system, 1 s apart.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
-#include "Decomp/PluginClient.h"
+#include "test_plugin.h"
 #include "Common/Archetype.h"
 #include "Server/Controller.h"
 #include "Server/ControllerMessages.h"
@@ -13,10 +11,10 @@
 #include <windows.h>
 #include <stdio.h>
 
-DECOMP_PLUGIN_DECLARE("fl_probe_comm_system", "");
-
 namespace
 {
+    const char* const PLUGIN_NAME = "fl_probe_comm_system";
+
     const char* const SYSTEMS[] = {"Li02", "Li01", "Li01"};
     // Seconds after the ship of the mission exists.
     const float FIRST_MESSAGE_TIME = 2.0f;
@@ -32,11 +30,9 @@ namespace
                                         const void* data);
     typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
 
-    const DecompPluginHost* s_Host = nullptr;
     float s_SessionTime = 0.0f;
     float s_ShipTime = 0.0f;
     unsigned int s_ShipID = 0;
-    bool s_InSession = false;
     int s_SentCount = 0;
 
     template <class Function>
@@ -81,46 +77,27 @@ namespace
         Broadcast<pub::Controller::Message::COMBAT_DRIFT>(message);
         char text[0x40];
         sprintf_s(text, "message %d with system %s", s_SentCount + 1, system);
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
-    }
-
-    int __cdecl OnSessionStart(void* context, void* args)
-    {
-        s_InSession = true;
-        return DECOMP_CONTINUE;
-    }
-
-    int __cdecl OnFrame(void* context, void* args)
-    {
-        if (!s_InSession)
-            return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
-        if (s_ShipID == 0)
-        {
-            FindMissionShip();
-            return DECOMP_CONTINUE;
-        }
-        if (s_SentCount < (int)_countof(SYSTEMS) &&
-            s_SessionTime - s_ShipTime >= FIRST_MESSAGE_TIME + MESSAGE_INTERVAL * (float)s_SentCount)
-        {
-            SendDrift(SYSTEMS[s_SentCount]);
-            ++s_SentCount;
-        }
-        return DECOMP_CONTINUE;
+        TestPlugin::Log(PLUGIN_NAME, text);
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_GAME)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0, OnSessionStart, nullptr);
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float deltaSeconds)
 {
-    s_Host = nullptr;
+    s_SessionTime += deltaSeconds;
+    if (s_ShipID == 0)
+    {
+        FindMissionShip();
+        return;
+    }
+    if (s_SentCount < (int)_countof(SYSTEMS) &&
+        s_SessionTime - s_ShipTime >= FIRST_MESSAGE_TIME + MESSAGE_INTERVAL * (float)s_SentCount)
+    {
+        SendDrift(SYSTEMS[s_SentCount]);
+        ++s_SentCount;
+    }
 }

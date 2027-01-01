@@ -308,12 +308,11 @@ namespace
     }
 
     // Whether the political and patrol modes show a zone of this reputation. The other modes show
-    // every zone. A plugin can turn the filter off with g_NavMapPluginSwitches.ZoneBandFilter.
+    // every zone.
     bool IsInZoneFilterBand(float feel)
     {
         const NavMapFilterMode mode = g_NavMapChoices.FilterMode;
-        if (!g_NavMapPluginSwitches.ZoneBandFilter ||
-            (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL))
+        if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL)
             return true;
         switch (g_NavMapChoices.ZoneFilter)
         {

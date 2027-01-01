@@ -1,4 +1,4 @@
-// The pub:: functions that Server.dll exports for Content.dll, FLServer.exe and plugins, and
+// The pub:: functions that Server.dll exports for Content.dll, FLServer.exe, and
 // CPlayerGroup.
 //
 // Retail: Server.dll, pub:: exports.
@@ -381,8 +381,6 @@ SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, WorldObjectID* 
                                    unsigned int typeMask, unsigned int& outCount);
 // The solar with this nickname. outID is set only on success.
 SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, WorldObjectID& outID);
-// Loads the objects of the system. -1 for an unknown system.
-SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID);
 } // namespace System
 
 namespace Zone
@@ -687,9 +685,6 @@ namespace Player
                                           CCargoEnumerator& enumerator);
     SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short cargoSlot,
                                        unsigned int quantity);
-    // Into the ship in space or, on a base, into the equipment of the player.
-    SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID& goodID,
-                                    unsigned int quantity, float health, bool missionFlag);
     SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArchetypeID shipArchID,
                                              const EquipDescVector& loadout);
     // The volume of the hold minus the cargo. Below 0 for an overloaded ship.
@@ -711,9 +706,6 @@ namespace Player
     SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& outShipArch);
     // The object in space.
     SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipObjID);
-    // Also on a base.
-    SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& outSystemID);
-    SERVER_API int __cdecl GetBase(const GameClientID& playerID, UniverseBaseID& outBaseID);
     SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const GameClientID& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(GameClientID playerID, int rank);
@@ -742,10 +734,6 @@ namespace Player
     SERVER_API int __cdecl GetName(GameClientID playerID, std::wstring& outName);
     SERVER_API int __cdecl IsGroupMember(GameClientID playerID, GameClientID otherID, bool& outResult);
     SERVER_API int __cdecl RemoveFromGroup(GameClientID playerID);
-    // The client shows the costume from the next landing on.
-    SERVER_API int __cdecl SetMonkey(GameClientID playerID);
-    SERVER_API int __cdecl SetRobot(GameClientID playerID);
-    SERVER_API int __cdecl SetTrent(GameClientID playerID);
     SERVER_API int __cdecl SetMissionObjectives(const GameClientID& playerID,
                                                 const ContentControllerID& missionID,
                                                 const MissionObjective* objs, unsigned int count,
@@ -814,13 +802,6 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetRadius(const WorldObjectID& objID, float& outRadius,
                                      Vector& outCenter);
-
-    // The range of the atmosphere around the object.
-    SERVER_API int __cdecl GetBurnRadius(const WorldObjectID& objID, float& outRadius,
-                                         Vector& outCenter);
-
-    // Of a ship or solar.
-    SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID& outArchID);
 
     SERVER_API int __cdecl GetTarget(const WorldObjectID& objID, WorldObjectID& outTargetID);
 

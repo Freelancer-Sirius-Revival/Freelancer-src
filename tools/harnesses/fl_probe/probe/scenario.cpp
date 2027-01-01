@@ -652,7 +652,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                     curStep->sceneAction = act;
                 } else if (act == "player_move" || act == "player_follow" || act == "player_fly" ||
                            act == "player_ring" || act == "player_target" || act == "player_shoot" ||
-                           act == "protect" || act == "destroy") {
+                           act == "protect" || act == "destroy" || act == "save_game") {
                     curStep->action = StepAction::Story;
                     curStep->sceneAction = act;
                     if (!curStep->hasTimeout) {

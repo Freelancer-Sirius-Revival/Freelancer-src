@@ -27,7 +27,7 @@
 //
 // Clients call most of them with their packets (RemoteClient/FLServerPacketHandler.cpp). No value of
 // a client is trusted. The checks are in
-//   ServerPluginCalls.cpp  the sender, for functions without a session parameter (LaunchComplete,
+//   ClientCallChecks.cpp   the sender, for functions without a session parameter (LaunchComplete,
 //                          JumpInComplete, Hail), and the base of BaseEnter and BaseExit
 //   the function itself    the session and the owner of the object
 //   AntiCheat.cpp          movement, hits, mining, purchases and trades; the function calls it

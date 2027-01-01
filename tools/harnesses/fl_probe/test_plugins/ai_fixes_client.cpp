@@ -1,13 +1,11 @@
-// fl_probe_ai_fixes_client.dll: a plugin of the game for the scenario ai_fixes.ini. It finds the ships
+// fl_probe_ai_fixes_client.dll: a test DLL (test_plugin.h) for the scenario ai_fixes.ini. It finds the ships
 // of ai_fixes/msn.ini at the places where they appear and logs
 // - the top speed that the AI expects, the real one and where the ship stops, for the ships Open and
 //   Zoned,
 // - the priority of the current order of the ships First and Second,
 // - whether the maneuvers of the player are locked.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
-#include "Decomp/PluginClient.h"
+#include "test_plugin.h"
 #include "Server/SpaceObjInfo.h"
 #include "../export_lookup.h"
 
@@ -15,13 +13,13 @@
 #include <math.h>
 #include <stdio.h>
 
-DECOMP_PLUGIN_DECLARE("fl_probe_ai_fixes", "");
-
 class CObject;
 class IBehaviorManager;
 
 namespace
 {
+    const char* const PLUGIN_NAME = "fl_probe_ai_fixes";
+
     const float FLIGHT_DISTANCE = 2000.0f;
     const float SEARCH_RADIUS = 60.0f;
     // The seconds after the first ship was found.
@@ -71,7 +69,6 @@ namespace
         SHIP_COUNT
     };
 
-    const DecompPluginHost* s_Host = nullptr;
     Ship s_Ships[SHIP_COUNT] = {
         {"Open", {-32900.0f, 150.0f, -26700.0f}},
         {"Zoned", {-32900.0f, 3150.0f, -26700.0f}},
@@ -80,7 +77,6 @@ namespace
         {"Player", {-33000.0f, 150.0f, -26800.0f}},
     };
     float s_Time = 0.0f;
-    bool s_InSession = false;
     bool s_ShipsFound = false;
     bool s_EstimateLogged = false;
     bool s_PriorityLogged = false;
@@ -97,7 +93,7 @@ namespace
 
     void Log(const char* text)
     {
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
+        TestPlugin::Log(PLUGIN_NAME, text);
     }
 
     bool FindShips()
@@ -207,57 +203,37 @@ namespace
             s_FreeManeuvers = count;
         }
     }
-
-    int __cdecl OnSessionStart(void* context, void* args)
-    {
-        s_InSession = true;
-        return DECOMP_CONTINUE;
-    }
-
-    int __cdecl OnFrame(void* context, void* args)
-    {
-        if (!s_InSession)
-            return DECOMP_CONTINUE;
-        if (!s_ShipsFound)
-        {
-            s_ShipsFound = FindShips();
-            return DECOMP_CONTINUE;
-        }
-        const float deltaSeconds = static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
-        s_Time += deltaSeconds;
-        UpdateFlight(deltaSeconds);
-        if (!s_EstimateLogged && s_Time >= ESTIMATE_TIME)
-        {
-            s_EstimateLogged = true;
-            LogEstimate();
-        }
-        if (!s_PriorityLogged && s_Time >= PRIORITY_TIME)
-        {
-            s_PriorityLogged = true;
-            LogPriority();
-        }
-        if (!s_StopLogged && s_Time >= STOP_TIME)
-        {
-            s_StopLogged = true;
-            LogStop();
-        }
-        if (s_StopLogged)
-            UpdateManeuvers();
-        return DECOMP_CONTINUE;
-    }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_GAME)
-        return 0;
-    s_Host = host;
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0, OnSessionStart, nullptr);
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float deltaSeconds)
 {
-    s_Host = nullptr;
+    if (!s_ShipsFound)
+    {
+        s_ShipsFound = FindShips();
+        return;
+    }
+    s_Time += deltaSeconds;
+    UpdateFlight(deltaSeconds);
+    if (!s_EstimateLogged && s_Time >= ESTIMATE_TIME)
+    {
+        s_EstimateLogged = true;
+        LogEstimate();
+    }
+    if (!s_PriorityLogged && s_Time >= PRIORITY_TIME)
+    {
+        s_PriorityLogged = true;
+        LogPriority();
+    }
+    if (!s_StopLogged && s_Time >= STOP_TIME)
+    {
+        s_StopLogged = true;
+        LogStop();
+    }
+    if (s_StopLogged)
+        UpdateManeuvers();
 }

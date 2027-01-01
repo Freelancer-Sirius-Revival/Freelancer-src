@@ -7,7 +7,7 @@
 // header comes first in a plugin.
 #define _ITERATOR_DEBUG_LEVEL 1
 
-#include "Decomp/Plugin.h"
+#include "test_plugin.h"
 #include "Common/EqObj.h"
 #include "Common/EShield.h"
 #include "Common/Timing.h"
@@ -46,16 +46,16 @@ namespace SolarShieldWatch
         return (unsigned int)CreateID(nickname);
     }
 
-    inline void LogSolar(const DecompPluginHost* host, const Solar& solar, const char* when)
+    inline void LogSolar(const char* pluginName, const Solar& solar, const char* when)
     {
         char text[0x80];
         sprintf_s(text, "%s, solar with %s: hull %s, shield %s", when, solar.Name,
                   solar.HullDown ? "0" : "not 0", solar.ShieldOn ? "on" : "off");
-        host->Log(host->Plugin, DECOMP_LOG_NOTICE, text);
+        TestPlugin::Log(pluginName, text);
     }
 
     // Logs each change, and all solars at both check times after the start.
-    inline void Update(const DecompPluginHost* host)
+    inline void Update(const char* pluginName)
     {
         const double now = Timing::GetGlobalTime();
         for (Solar& solar : s_Solars)
@@ -81,7 +81,7 @@ namespace SolarShieldWatch
             solar.ShieldOn = shieldOn;
             char when[0x20];
             sprintf_s(when, "%.1f s", s_Started ? now - s_StartTime : 0.0);
-            LogSolar(host, solar, when);
+            LogSolar(pluginName, solar, when);
         }
         if (!s_Started || s_CheckCount == 2)
             return;
@@ -89,6 +89,6 @@ namespace SolarShieldWatch
             return;
         s_CheckCount++;
         for (const Solar& solar : s_Solars)
-            LogSolar(host, solar, s_CheckCount == 1 ? "check" : "check after the repair");
+            LogSolar(pluginName, solar, s_CheckCount == 1 ? "check" : "check after the repair");
     }
 } // namespace SolarShieldWatch

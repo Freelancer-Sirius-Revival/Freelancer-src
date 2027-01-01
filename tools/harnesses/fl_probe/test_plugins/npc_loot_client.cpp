@@ -1,12 +1,10 @@
-// fl_probe_npc_loot_client.dll: a plugin of the game for the scenarios npc_loot.ini and
+// fl_probe_npc_loot_client.dll: a test DLL (test_plugin.h) for the scenarios npc_loot.ini and
 // scene_npc_loot.ini. It has the server place the crates of fl_probe_npc_loot.txt, a file beside
 // the EXE with a line for each crate:
 //   <seconds after the start of the session> <seconds until it is removed> <equipment> <x> <y> <z>
 // When the time of a crate is over, it logs whether an NPC has taken it, and removes it if not.
-//
-// The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
-#include "Decomp/PluginClient.h"
+#include "test_plugin.h"
 #include "Server/SpaceObjInfo.h"
 #include "../export_lookup.h"
 
@@ -15,10 +13,10 @@
 #include <string>
 #include <vector>
 
-DECOMP_PLUGIN_DECLARE("fl_probe_npc_loot", "");
-
 namespace
 {
+    const char* const PLUGIN_NAME = "fl_probe_npc_loot";
+
     const char* const LIST_FILE = "fl_probe_npc_loot.txt";
 
     struct Crate
@@ -36,10 +34,8 @@ namespace
     typedef int(__cdecl* DestroyFn)(unsigned int objID, DestroyType type);
     typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
 
-    const DecompPluginHost* s_Host = nullptr;
     std::vector<Crate> s_Crates;
     float s_SessionTime = 0.0f;
-    bool s_InSession = false;
 
     template <class Function>
     Function Export(const char* module, const char* name)
@@ -51,7 +47,7 @@ namespace
     {
         char text[0x100];
         sprintf_s(text, "%s %s", contents, result);
-        s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
+        TestPlugin::Log(PLUGIN_NAME, text);
     }
 
     void ReadCrates()
@@ -113,43 +109,24 @@ namespace
         Log(crate->Contents, "left");
         destroy(crate->ObjectID, DESTROY_VANISH);
     }
-
-    int __cdecl OnSessionStart(void* context, void* args)
-    {
-        s_InSession = true;
-        return DECOMP_CONTINUE;
-    }
-
-    int __cdecl OnFrame(void* context, void* args)
-    {
-        if (!s_InSession)
-            return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
-        for (Crate& crate : s_Crates)
-        {
-            if (crate.Finished || s_SessionTime < crate.StartTime)
-                continue;
-            if (crate.ObjectID == 0)
-                PlaceCrate(&crate);
-            else if (s_SessionTime >= crate.EndTime)
-                FinishCrate(&crate);
-        }
-        return DECOMP_CONTINUE;
-    }
 } // namespace
 
-int __cdecl DecompPluginAttach(const DecompPluginHost* host)
+int __cdecl TestPluginStart()
 {
-    if (host->Host != DECOMP_HOST_GAME)
-        return 0;
-    s_Host = host;
     ReadCrates();
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_SESSION_START, DECOMP_HOOK_AFTER, 0, OnSessionStart, nullptr);
-    host->RegisterHook(host->Plugin, DECOMP_CLIENT_FRAME, DECOMP_HOOK_AFTER, 0, OnFrame, nullptr);
     return 1;
 }
 
-void __cdecl DecompPluginDetach(void)
+void __cdecl TestPluginFrame(float deltaSeconds)
 {
-    s_Host = nullptr;
+    s_SessionTime += deltaSeconds;
+    for (Crate& crate : s_Crates)
+    {
+        if (crate.Finished || s_SessionTime < crate.StartTime)
+            continue;
+        if (crate.ObjectID == 0)
+            PlaceCrate(&crate);
+        else if (s_SessionTime >= crate.EndTime)
+            FinishCrate(&crate);
+    }
 }

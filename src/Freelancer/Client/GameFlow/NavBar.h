@@ -109,8 +109,6 @@ public:
     // False without a bar.
     static bool BarCharacterClicked(CCharacterObject* character, CharacterRole role);
     static void ShowDealerTab();
-    // Decomp-only: clicks the launch tab for a plugin. False when that is not possible now.
-    static bool LaunchFromBar();
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 

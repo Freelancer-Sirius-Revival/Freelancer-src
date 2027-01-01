@@ -1750,23 +1750,6 @@ void CNavBar::OpenButton(unsigned type)
     }
 }
 
-// Decomp-only.
-bool CNavBar::LaunchFromBar()
-{
-    CNavBar* const bar = FindNavBar();
-    if (bar == nullptr || bar->IsAnimating())
-        return false;
-    for (NavBarButton& button : bar->Buttons)
-    {
-        if (button.Type == HOTSPOT_LAUNCH)
-        {
-            bar->OnButtonClicked(&button);
-            return true;
-        }
-    }
-    return false;
-}
-
 // Retail: 0x004424f0
 void CNavBar::CloseBarService(bool notify)
 {
