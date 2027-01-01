@@ -282,7 +282,7 @@ with their rules in [pending connections](#pending-connections-and-login-timeout
 | `hit_rate_margin` | 100% | Hits by the player's ship in 10 s are logged when they exceed 11 s × the projectiles per second of all its launchers × (1 + margin). |
 | `hit_range_margin` | 100% | A hit is logged when the distance from the ship to the hit object's surface exceeds the longest range of the ship's guns for the munition × (1 + margin) + 100 m, or when the impact point lies farther from the hit object's centre than its radius × (1 + margin) + 100 m. |
 | `mining_rate_margin` | 100% | Mining reports in 10 s are logged when they exceed 11 s × the projectiles per second of all the ship's launchers × (1 + margin). |
-| `speed_margin` | 100% | The ship's average speed over at least 2 s is logged when it exceeds cruise speed × (1 + margin). |
+| `speed_margin` | 100% | The ship's average speed over at least 2 s is logged when it exceeds cruise speed × (1 + margin). Cruise speed is `CRUISING_SPEED`, or `cruise_speed` of the ship's engine if that is higher. |
 | `teleport_margin` | 100% | The distance between two position reports is logged when it exceeds cruise speed × their time difference × (1 + margin) + 50 m. |
 | `trade_distance_margin` | 100% | The distance between the ships at the end of a trade is logged when it exceeds 1,500 m × (1 + margin). |
 | `mining_report_distance` | 2,000 m | Farthest a mined asteroid may lie from the ship and outside its lootable zone. |

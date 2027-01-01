@@ -178,6 +178,7 @@ linear_drag = 0.4
 | `power_usage` | float | 0.0 | Energy per second that the engine uses at full throttle outside cruise. At lower throttle it uses proportionally less. If the ship has too little power, the engine gives no thrust. |
 | `cruise_power_usage` | float | 0.0 | Energy per second that the engine uses in cruise, also while it charges. |
 | `cruise_charge_time` | float | 0.0 | Seconds from engaging cruise until cruise thrust starts. Until then the engine gives normal thrust. |
+| `cruise_speed` | float | 0.0 | Cruise speed of ships with this engine in m/s. `0` or no line: `[EngineEquipConsts] CRUISING_SPEED`. Client and server must load the same value. |
 | `max_force` | float | 0.0 | Engine force at full throttle. At lower throttle it is proportionally lower. Top speed of the ship is this force divided by `linear_drag` of ship and engine together. |
 | `linear_drag` | float | 0.0 | Linear drag that is added to `linear_drag` of the ship while the engine is active. Cruise adds `[EngineEquipConsts] CRUISE_DRAG` too. |
 | `indestructible` | bool | false | `true`: engine works, and its sound plays, even if the ship has lost all its `HpEngine0N` hardpoints or has none. Engine can still be damaged. |

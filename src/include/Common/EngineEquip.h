@@ -99,7 +99,9 @@ public:
     float GetThrust(float throttle) const;
     // In a second, 0 if the engine does not work.
     float GetPowerDraw(float throttle) const;
-    // The thrust that holds CRUISING_SPEED, times the throttle.
+    // In m/s: cruise_speed of the engine, or CRUISING_SPEED if that is not above 0.
+    float GetCruiseSpeed() const;
+    // The thrust that holds the cruise speed, times the throttle.
     float GetCruiseThrust(float throttle) const;
     // In a second.
     float GetCruisePowerDraw() const;

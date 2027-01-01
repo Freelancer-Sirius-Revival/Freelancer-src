@@ -215,7 +215,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         // is rounded to float once.
         const float thrust = engineArch->ThrustMultiplier;
         const double drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                            g_EngineEquipConsts.CruisingSpeed;
+                            GetCruiseSpeed();
         m_CruiseRampElapsed = (float)((double)g_EngineEquipConsts.CruiseAccelTime * thrust / drag);
         // During a disruption cruise is on but does not charge yet, so there is no event.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
@@ -297,11 +297,17 @@ float CEEngine::GetPowerDraw(float throttle) const
     return fabsf(throttle) * EngineArch()->PowerDrawFactor;
 }
 
+float CEEngine::GetCruiseSpeed() const
+{
+    const float cruiseSpeed = EngineArch()->CruiseSpeed;
+    return cruiseSpeed > 0.0f ? cruiseSpeed : g_EngineEquipConsts.CruisingSpeed;
+}
+
 // Retail: 0x062963f0
 float CEEngine::GetCruiseThrust(float throttle) const
 {
     return (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                              g_EngineEquipConsts.CruisingSpeed * throttle);
+                              GetCruiseSpeed() * throttle);
 }
 
 // Retail: 0x06296420
@@ -364,7 +370,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
                 ramp = (float)(accel / g_EngineEquipConsts.CruiseAccelTime);
             const float throttle = ship->GetThrottle();
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                                       g_EngineEquipConsts.CruisingSpeed * throttle * ramp);
+                                       GetCruiseSpeed() * throttle * ramp);
         }
         powerRate = engineArch->CruisePowerUsage;
     }

@@ -24,7 +24,7 @@ This guide documents two calculations of ship flight, with the Liberty Defender 
 
 | Part | Code | Data and settings |
 | --- | --- | --- |
-| Top speed and damping (client and server) | [[CShip::Update]], [[CShip::CollectForceComponents]], [[CEEngine::GetCruiseThrust]] | `mass`, `linear_drag` in `shiparch.ini`; `max_force`, `linear_drag` in `engine_equip.ini`; zone `drag_modifier`; `[Cruise] compensates_zone_drag` |
+| Top speed and damping (client and server) | [[CShip::Update]], [[CShip::CollectForceComponents]], [[CEEngine::GetCruiseThrust]] | `mass`, `linear_drag` in `shiparch.ini`; `max_force`, `linear_drag`, `cruise_speed` in `engine_equip.ini`; zone `drag_modifier`; `[Cruise] compensates_zone_drag` |
 | Chase camera (client) | [[CThirdPersonCamera::Attach]], [[CThirdPersonCamera::Solve]], [[CThirdPersonCamera::TrackSpeed]], [[CThirdPersonCamera::TurnAndPlace]] | `camera_*` keys of `[Ship]` in `shiparch.ini`; `[Camera] chase_look_ahead_time` |
 
 `[Cruise]` and `[Camera]` are sections of `decomp_extended.ini` ([reference](../ini/decomp_extended.md)). The camera turn limits differ from the original: the decomp scales them by the frame time ([CB-174](../retail_bugs_fixed.md#cb-174), always active).
@@ -56,7 +56,7 @@ The engine drag counts only while the engine is active, so the Defender's dampin
 
 In a zone with `drag_modifier = 2`, [[CShip::Update]] doubles the drag as soon as the zone is the ship's current zone, so the Defender reaches 40 m/s at full throttle.
 
-[[CEEngine::GetCruiseThrust]] returns `CRUISING_SPEED` × throttle × [[CShip::GetLinearDrag]]. In cruise, `GetLinearDrag` is the sum of hull `linear_drag`, engine `linear_drag` and `CRUISE_DRAG`, 1 + 599 + 3 = 603 for the Defender. `CRUISING_SPEED` (300) and `CRUISE_DRAG` (3) are `[EngineEquipConsts]` keys of `DATA/constants.ini`; the stock file sets neither, so the built-in defaults apply. With `[Cruise] compensates_zone_drag = true` (default), `GetLinearDrag` includes the zone's `drag_modifier`, so cruise reaches 300 m/s in every zone. With `false` it does not, and the Defender cruises at 150 m/s in the zone above. Client and server must use the same value.
+[[CEEngine::GetCruiseThrust]] returns cruise speed × throttle × [[CShip::GetLinearDrag]]. In cruise, `GetLinearDrag` is the sum of hull `linear_drag`, engine `linear_drag` and `CRUISE_DRAG`, 1 + 599 + 3 = 603 for the Defender. The cruise speed is `cruise_speed` of the engine, or `CRUISING_SPEED` for an engine without it. `CRUISING_SPEED` (300) and `CRUISE_DRAG` (3) are `[EngineEquipConsts]` keys of `DATA/constants.ini`; the stock file sets neither, so the built-in defaults apply. With `[Cruise] compensates_zone_drag = true` (default), `GetLinearDrag` includes the zone's `drag_modifier`, so cruise reaches 300 m/s in every zone. With `false` it does not, and the Defender cruises at 150 m/s in the zone above. Client and server must use the same value.
 
 [[CShip::GetSpeed]] returns force / drag from [[CShip::CollectForceComponents]]; AI behaviours and the engine rumble sound read this estimate. In a zone both the estimate and [[CShip::Update]] multiply the drag by `drag_modifier`.
 

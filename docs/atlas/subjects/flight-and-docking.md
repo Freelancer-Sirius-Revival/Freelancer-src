@@ -24,7 +24,7 @@ The client converts player input into throttle and steering commands for [[CShip
 - Freelancer: the manoeuvre bar, the cameras and the lane ring effects.
 
 ## Data files
-- DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, drag and `cruise_charge_time` for each engine.
-- DATA/constants.ini [EngineEquipConsts]: `CRUISING_SPEED` and `CRUISE_ACCEL_TIME` apply to all ships.
+- DATA/EQUIPMENT/engine_equip.ini [Engine]: thrust, drag, `cruise_charge_time` and `cruise_speed` for each engine.
+- DATA/constants.ini [EngineEquipConsts]: `CRUISE_ACCEL_TIME` applies to all ships, `CRUISING_SPEED` to engines without `cruise_speed`.
 - DATA/UNIVERSE/SYSTEMS/LI01/li01.ini [Object]: system objects, including lane rings and docking stations.
 - DATA/SOLAR/solararch.ini [Solar]: the docking spheres of each solar model.

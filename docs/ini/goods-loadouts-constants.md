@@ -50,7 +50,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 | Key | Default | Meaning |
 |---|---|---|
-| `CRUISING_SPEED` | 300 | Cruise speed in m/s. Speed check of the server also uses it. |
+| `CRUISING_SPEED` | 300 | Cruise speed in m/s of engines without their own [`cruise_speed`](archetypes-and-equipment.md#engine). Speed check of the server also uses it. |
 | `CRUISE_ACCEL_TIME` | 5 | Seconds in which a ship accelerates to full cruise thrust after cruise is charged. An engine with a high `max_force` starts closer to full thrust. |
 | `CRUISE_DRAG` | 3 | Additional linear drag of the engine during cruise. It is added to `linear_drag` of the engine. |
 | `CRUISE_DISRUPT_TIME` | 0 | Seconds before a ship can charge cruise again after a cruise disruptor hit. |

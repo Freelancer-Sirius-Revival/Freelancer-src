@@ -428,6 +428,7 @@ namespace Archetype
         , CruiseChargeTime(0.0f)
         , Indestructible(false)
         , ReverseFraction(0.0f)
+        , CruiseSpeed(0.0f)
     {
     }
 
@@ -473,10 +474,16 @@ namespace Archetype
             return true;
         }
 
-        if (!reader.IsValue("reverse_fraction"))
+        if (reader.IsValue("reverse_fraction"))
+        {
+            ReverseFraction = reader.GetValueFloat(0);
+            return true;
+        }
+
+        if (!reader.IsValue("cruise_speed"))
             return false;
 
-        ReverseFraction = reader.GetValueFloat(0);
+        CruiseSpeed = reader.GetValueFloat(0);
         return true;
     }
 
@@ -492,6 +499,7 @@ namespace Archetype
         ThrustMultiplier = donor->ThrustMultiplier;
         LinearDrag = donor->LinearDrag;
         ReverseFraction = donor->ReverseFraction;
+        CruiseSpeed = donor->CruiseSpeed;
     }
 
     // Retail: 0x0626db50

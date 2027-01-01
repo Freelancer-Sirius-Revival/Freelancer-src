@@ -116,6 +116,7 @@ namespace Archetype
         float CruiseChargeTime;
         bool Indestructible;
         float ReverseFraction;            // the part of the thrust for a negative throttle
+        float CruiseSpeed;                // in m/s, 0 without an own value: CRUISING_SPEED applies
     };
 
     struct COMMON_API CArmorArchetype : public CEquipmentArchetype  // retail: Armor

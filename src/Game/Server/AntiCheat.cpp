@@ -25,6 +25,7 @@
 #include "Common/Simple.h"
 #include "Common/EqObj.h"
 #include "Common/Equip.h"
+#include "Common/EngineEquip.h"
 #include "Common/ELauncher.h"
 #include "Common/EquipmentArchetype.h"
 #include <algorithm>
@@ -1085,7 +1086,12 @@ bool AcceptObjUpdate(const SPObjUpdateInfo& info, const CSrvGameObject* obj, Gam
     // Not in a trade lane and not shortly after a launch, a jump or a landing.
     const bool settled = LocationSettled(*state, player);
     const double now = Now();
-    const double bound = (double)g_EngineEquipConsts.CruisingSpeed;
+    // An engine with a low cruise_speed does not lower the bound, because the thruster can be faster.
+    double bound = (double)g_EngineEquipConsts.CruisingSpeed;
+    const CEEngine* const engine = CEEngine::Cast(
+        static_cast<const CEqObj*>(cobj)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+    if (engine != nullptr)
+        bound = std::max<double>(bound, engine->GetCruiseSpeed());
 
     // After a move by the server the client still sends the old position for a while: in the tunnel
     // of a jump up to jump_in_tunnel_time. In the new system that would be a wrong place. The
