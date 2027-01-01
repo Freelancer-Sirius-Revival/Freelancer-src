@@ -1100,11 +1100,11 @@ void CSrvEqObj::SweepFuses(const std::vector<Archetype::GroupFuse>& list, FReadH
 
 // Tells the controllers and the AI about the damage of a part. hitPts are its present hit points.
 void CSrvEqObj::ReportDamage(const DamageList& damage, const DamageEntry& entry, EquipType equipType,
-                             Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts)
+                             unsigned short groupID, float hitPts, double maxHitPts)
 {
     ObjectDamagedMessage ev;
     ev.DamagedEquipType = equipType;
-    ev.CollisionGroupType = groupType;
+    ev.CollisionGroupID = groupID;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.InflictorID = damage.InflictorID;
     ev.ObjID = GetID();
@@ -1119,7 +1119,7 @@ void CSrvEqObj::ReportDamage(const DamageList& damage, const DamageEntry& entry,
     record.InflictorID = ev.InflictorID;
     record.ObjID = ev.ObjID;
     record.DamagedEquipType = equipType;
-    record.CollisionGroupType = groupType;
+    record.CollisionGroupID = groupID;
     record.Cause = (int)ev.Cause;
     record.Damage = ev.Damage;
     record.RelativeDamage = ev.RelativeDamage;
@@ -1133,8 +1133,8 @@ void CSrvEqObj::ApplyRootEntry(const DamageList& damage, const DamageEntry& entr
 {
     const CEqObj* const ce = Ceqobj();
 
-    ReportDamage(damage, entry, EQUIP_TYPE_NONE, Archetype::CollisionGroup::GROUP_TYPE_NONE,
-                 ce->GetHitPts(), ce->GetArchetype()->HitPts);
+    ReportDamage(damage, entry, EQUIP_TYPE_NONE, SUBOBJ_ID_NONE, ce->GetHitPts(),
+                 ce->GetArchetype()->HitPts);
 
     if (ce->GetHitPts() != entry.HitPts)
     {
@@ -1169,7 +1169,7 @@ void CSrvEqObj::ApplyEquipEntry(const DamageList& damage, const DamageEntry& ent
         }
     }
 
-    ReportDamage(damage, entry, (EquipType)equip->GetType(), Archetype::CollisionGroup::GROUP_TYPE_NONE,
+    ReportDamage(damage, entry, (EquipType)equip->GetType(), SUBOBJ_ID_NONE,
                  equip->GetHitPoints(), equip->GetMaxHitPoints());
 
     // A battery also brings an offline shield back.
@@ -1217,9 +1217,8 @@ void CSrvEqObj::ApplyGroupEntry(const DamageList& damage, DamageEntry& entry)
         return;
     }
 
-    ReportDamage(damage, entry, EQUIP_TYPE_NONE,
-                 (Archetype::CollisionGroup::GroupType)group->GetCollisionGroupType(),
-                 group->GetHitPoints(), group->GetMaxHitPoints());
+    ReportDamage(damage, entry, EQUIP_TYPE_NONE, group->GetID(), group->GetHitPoints(),
+                 group->GetMaxHitPoints());
 
     if (group->GetHitPoints() != entry.HitPts)
     {
@@ -1241,8 +1240,8 @@ void CSrvEqObj::ApplyPowerEntry(const DamageList& damage, const DamageEntry& ent
 {
     CEqObj* const ce = Ceqobj();
 
-    ReportDamage(damage, entry, EQUIP_TYPE_POWER, Archetype::CollisionGroup::GROUP_TYPE_NONE,
-                 ce->GetPower(), ce->GetMaxPower());
+    ReportDamage(damage, entry, EQUIP_TYPE_POWER, SUBOBJ_ID_NONE, ce->GetPower(),
+                 ce->GetMaxPower());
 
     ce->SetPower(entry.HitPts);
 }
