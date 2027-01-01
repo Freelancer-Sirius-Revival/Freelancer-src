@@ -15,15 +15,10 @@ BLOCK "StringFileInfo"
 BEGIN
 	BLOCK "040904b0"
 	BEGIN
-		VALUE "CompanyName", "Freelancer Decomp"
+		VALUE "CompanyName", "Digital Anvil, Microsoft Game Studies, Freelancer: Sirius Revival Team"
 		VALUE "FileDescription", "RP9 render pipeline (Direct3D 9 mirror of RP8)"
-		VALUE "FileVersion", "1.11.173"
-		VALUE "InternalName", "RP9"
-		VALUE "OriginalFilename", "RP9.dll"
-		VALUE "LegalCopyright", "Reimplementation by the Freelancer Decomp authors. Released under the Unlicense."
-		VALUE "PrivateBuild", "Release"
-		VALUE "ProductName", "Freelancer Decomp"
-		VALUE "ProductVersion", "1.11.173"
+		VALUE "LegalCopyright", "Based on Microsoft Game Studio's 2003 game Freelancer"
+		VALUE "ProductName", "Digital Anvil Component Libraries"
 	END
 END
 

@@ -15,12 +15,9 @@ BLOCK "StringFileInfo"
 BEGIN
 	BLOCK "040904b0"
 	BEGIN
-		VALUE "CompanyName", "Freelancer Decomp"
-		VALUE "FileVersion", "1.11.173"
-		VALUE "LegalCopyright", "Reimplementation by the Freelancer Decomp authors. Released under the Unlicense."
-		VALUE "PrivateBuild", "Release"
-		VALUE "ProductName", "Freelancer Decomp"
-		VALUE "ProductVersion", "1.11.173"
+		VALUE "CompanyName", "Digital Anvil, Microsoft Game Studies, Freelancer: Sirius Revival Team"
+		VALUE "LegalCopyright", "Based on Microsoft Game Studio's 2003 game Freelancer"
+		VALUE "ProductName", "Digital Anvil Component Libraries"
 	END
 END
 
