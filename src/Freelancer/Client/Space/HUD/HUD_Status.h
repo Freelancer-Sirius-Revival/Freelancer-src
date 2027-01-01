@@ -60,6 +60,7 @@ public:
     // Starts the animation that opens or closes the panel.
     void ToggleExpanded() override;
     void HideExpandedControls(bool hide) override;
+    void DrawViewObject() override;
 
     bool MouseEvent(const Win3DMouseEvent* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;

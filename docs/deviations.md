@@ -92,6 +92,8 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Two strafe keys together | The last key counts. | Strafe diagonally with the force of one strafe. `[Controls] diagonal_strafe = false` |
 | Fire weapons command | Also drops countermeasures. | Does not. `[Countermeasure] fire_with_weapons = true` |
 | Mouse wheel in turret view | Sets the throttle. | Moves the camera up to 1,000 m behind the ship. `[TurretView] wheel_zoom = false` |
+| Target view | Takes the place of the contact list. | In a second window beside the contact list and the formation list, with names, rank and the buttons for sub-targets and trade. `[TargetPanel] always_show_wireframe = false`. See [second windows](#second-windows-of-the-hud-panels). |
+| View of the player's ship | None. | In a second window beside the weapon list. No key. |
 | Switch-to-target key | Shows the target in the expanded panel. | Also switches the target view between behind and top-down. `[TargetPanel] switch_to_target_toggles_top_down = false` |
 
 **Multiplayer and chat**
@@ -216,6 +218,9 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Load and save buttons.** They take clicks over their full width. In the original, clicks near the edges miss.
 - **Sub-target arrows.** The original shows them only for capital ships, the decomp for every ship with sub-targets.
 - **Reload time in the weapon list.** After a shot, a weapon with a delay of at least 1 s shows the seconds until its next shot at the end of its row.
+- <span id="second-windows-of-the-hud-panels"></span>**Second windows of the HUD panels.** As with the plugins of the mod Freelancer Advanced Widescreen HUD, the target panel shows the target beside the contact list, and the status panel shows the player's ship beside the weapon list, from above and with the colours of its damage. A click on a weapon of the ship switches it on or off. While `always_show_wireframe` is on, the target panel has no button for the target view, the key for it only changes between the view from behind and from above, and the keys for sub-targets also work while the list is open.
+  - The models `HUD_target.cmp` and `HUD_shipinfo.cmp` in `DATA\INTERFACE\HUD` must contain the second window, and `interface.generic.vms` in `DATA\INTERFACE` its meshes. With the files of the original game, both views are drawn without a frame.
+  - Do not load `HudTarget.dll`, `HudStatus.dll` or `HudShift.dll` as well. They change the original program at fixed addresses.
 - **Ships filter of the contact list.** It also lists other players. The original lists them only under Important and All.
 - **Trade window.** In a trade between two players, the items are sorted as in the inventory: the credits first, then weapons, ammunition, external equipment, internal equipment and commodities. The original lists them in the order in which they came on board.
 - **Net worth.** The player information page also shows it in multiplayer.

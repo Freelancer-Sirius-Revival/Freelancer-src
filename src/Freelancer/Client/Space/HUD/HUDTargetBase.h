@@ -256,6 +256,8 @@ protected:
 
 private:
     void SetViewportToHitBox(float screenShift);
+    // The ray meets the box of the view.
+    bool IsOverView(const Vector& ray) const;
 
     CHUDTargetBase(const CHUDTargetBase&) = delete;
     CHUDTargetBase& operator=(const CHUDTargetBase&) = delete;

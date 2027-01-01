@@ -66,8 +66,9 @@ namespace
     // withdraws the request.
     bool s_TradeRequested = false;
 
-    // [TargetPanel] always_show_wireframe: the view of the target is drawn in every mode.
-    bool s_AlwaysShowWireframe = false;
+    // [TargetPanel] always_show_wireframe: the view of the target has a window of its own beside the
+    // lists. The panel then never changes to TARGET_PANEL_TARGET.
+    bool s_AlwaysShowWireframe = true;
 
     const VoiceLineID SCANNING_CARGO_LINE_ID = (VoiceLineID)CreateID("scanning_cargo");
 
@@ -118,11 +119,13 @@ namespace
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Bool("TargetPanel", "always_show_wireframe", &s_AlwaysShowWireframe,
-                           false, DecompExtended::SIDE_CLIENT,
-                           "true: expanded target panel also shows the wireframe of the target "
-                           "behind the contact list and the formation list. Button for the "
+                           true, DecompExtended::SIDE_CLIENT,
+                           "true: expanded target panel shows the target in a second window "
+                           "beside the contact list and the formation list. Button for the "
                            "target view is then hidden, and a double click on a contact does not "
-                           "open this view."),
+                           "open this view. HUD_target.cmp must contain the second window. "
+                           "false: target view takes the place of the list, as in the "
+                           "original."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
                            &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
                            "Key and button for the target view switch between the rear view and "
@@ -165,6 +168,37 @@ namespace
     const Vector MINIMIZED_FRAME_POSITION = {-0.4105f, -0.37f, -1.0f};
     const Vector MINIMIZED_FRAME_LOWERED = {-0.4105f, PANEL_ROW_LOWERED_Y, -1.0f};
     const Vector TOGGLE_OPEN_POSITION = {-0.375f, -0.27f, 0.0f};
+
+    // The places of the view of the target and of the controls that belong to it.
+    struct TargetViewLayout
+    {
+        Vector ViewCenter;
+        Vector ShipName;
+        Vector SubtargetName;
+        Vector PreviousButton;
+        Vector NextButton;
+        Vector TradeButton;
+        Vector RankText;
+    };
+
+    // In the window of the lists, as in the original.
+    const TargetViewLayout LIST_WINDOW_LAYOUT = {
+        {-0.387f, -0.29f, -1.0f},  {-0.488f, -0.2f, 0.0f},   {-0.488f, -0.218f, 0.0f},
+        {-0.262f, -0.237f, 0.0f},  {-0.262f, -0.268f, 0.0f}, {-0.202f, -0.37f, 0.0f},
+        {-0.49f, -0.361f, 0.0f},
+    };
+
+    // In the second window of HUD_target.cmp.
+    const TargetViewLayout SECOND_WINDOW_LAYOUT = {
+        {-0.1245f, -0.2935f, -1.0f}, {-0.243f, -0.203f, 0.0f},  {-0.243f, -0.221f, 0.0f},
+        {-0.0595f, -0.278f, 0.0f},   {-0.0595f, -0.309f, 0.0f}, {-0.018f, -0.37f, 0.0f},
+        {-0.255f, -0.361f, 0.0f},
+    };
+
+    const TargetViewLayout& GetTargetViewLayout()
+    {
+        return s_AlwaysShowWireframe ? SECOND_WINDOW_LAYOUT : LIST_WINDOW_LAYOUT;
+    }
 
     bool IsGameobjDead(const CClientGameobj* gameobj)
     {
@@ -468,7 +502,7 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");
 
-    m_HitCenter = {-0.387f, -0.29f, -1.0f};
+    m_HitCenter = GetTargetViewLayout().ViewCenter;
     ClassName = "HUD_Target";
     m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
@@ -510,6 +544,7 @@ CHUDTarget::~CHUDTarget()
 bool CHUDTarget::Create(CWin3D* newParent, void* data)
 {
     const Vector zero = {0.0f, 0.0f, 0.0f};
+    const TargetViewLayout& layout = GetTargetViewLayout();
 
     const Vector backgroundPos = {-0.3405f, -0.243f, -0.91f};
     m_ViewPanel = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
@@ -530,32 +565,28 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetSpin(true);
 
-    const Vector shipNamePos = {-0.488f, -0.2f, 0.0f};
-    m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
+    m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &layout.ShipName, nullptr, 0.205f,
                                    0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_TOP_LEFT);
     m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
-    m_ShipName->SetHomeOffset(shipNamePos);
+    m_ShipName->SetHomeOffset(layout.ShipName);
 
-    const Vector subNamePos = {-0.488f, -0.218f, 0.0f};
-    m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
-                                        0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+    m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &layout.SubtargetName, nullptr,
+                                        0.205f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
     m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
-    m_SubtargetName->SetHomeOffset(subNamePos);
+    m_SubtargetName->SetHomeOffset(layout.SubtargetName);
 
     const Vector smallHalf = {0.014f, 0.014f, 0.0f};
 
-    const Vector previousPos = {-0.262f, -0.237f, 0.0f};
     m_PreviousButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "TargetPreviousButton", "interface\\hud\\HUD_previoussub.3db", nullptr,
-        "ui_item_select", nullptr, &previousPos, nullptr, &smallHalf, IDS_TIP_PREVIOUS_SUB_TARGET,
-        NO_TOOL_TIP, NO_COMMAND);
+        "ui_item_select", nullptr, &layout.PreviousButton, nullptr, &smallHalf,
+        IDS_TIP_PREVIOUS_SUB_TARGET, NO_TOOL_TIP, NO_COMMAND);
 
-    const Vector nextPos = {-0.262f, -0.268f, 0.0f};
     m_NextButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetNextButton",
                                        "interface\\hud\\HUD_nextsub.3db", nullptr, "ui_item_select",
-                                       nullptr, &nextPos, nullptr, &smallHalf,
+                                       nullptr, &layout.NextButton, nullptr, &smallHalf,
                                        IDS_TIP_NEXT_SUB_TARGET, NO_TOOL_TIP, NO_COMMAND);
 
     const Vector scanPos = {-0.411f, -0.37f, 0.0f};
@@ -581,10 +612,9 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         nullptr, "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
         IDS_TIP_INVITE_TO_JOIN_GROUP, NO_TOOL_TIP, NO_COMMAND);
 
-    const Vector tradePos = {-0.202f, -0.37f, 0.0f};
     m_TradeButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetTradeButton",
                                         "interface\\hud\\HUD_trade.3db", nullptr, "ui_item_select",
-                                        nullptr, &tradePos, nullptr, &smallHalf,
+                                        nullptr, &layout.TradeButton, nullptr, &smallHalf,
                                         IDS_TIP_REQUEST_TO_TRADE, NO_TOOL_TIP, NO_COMMAND);
 
     const Vector closePos = {-0.386f, -0.308f, -0.5f};
@@ -629,15 +659,15 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         {m_TargetButton, targetPos, {-0.329f, -0.171f, 0.0f}},
     };
 
-    const Vector rankPos = {-0.49f, -0.361f, 0.0f};
-    m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
-                                   NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
+    m_RankText = CreateTextControl("TargetRankText", "HudSmall", &layout.RankText, nullptr, 0.228f,
+                                   0.03f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
                                    TEXT_ANCHOR_TOP_LEFT);
 
     HideExpandedControls(true);
     m_PreviousButton->Hide();
     m_NextButton->Hide();
     m_TradeButton->Hide();
+    m_TargetButton->SetVisible(!s_AlwaysShowWireframe);
     LightModeButtons();
 
     {
@@ -1055,8 +1085,7 @@ void CHUDTarget::Update()
             PlayOrRewindUISoundSlot(UI_SOUND_TARGET_CHANGE);
     }
 
-    const bool listMode = m_Expanded && m_Mode != TARGET_PANEL_TARGET;
-    if (!s_AlwaysShowWireframe && listMode)
+    if (!s_AlwaysShowWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
             ShowListModeControls();
@@ -1087,12 +1116,6 @@ void CHUDTarget::Update()
     const unsigned short subTarget = playerShip->GetSubTarget();
     const bool changed = subTarget != m_SubTargetFlash.SubID;
     m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), subTarget);
-    if (listMode)
-    {
-        HideTargetDetails();
-        UpdateButtons(false);
-        return;
-    }
     if (m_Expanded && changed)
     {
         UpdateLabels();
@@ -1274,13 +1297,9 @@ void CHUDTarget::OnScaleFinished()
 
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         m_ContactListButton->ShowAndActivate();
-        m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
-        // While the panel always shows the wireframe, there is no button for the target view.
-        if (s_AlwaysShowWireframe)
-            m_TargetButton->HideAndDeactivate();
-        else
-            m_TargetButton->ShowAndActivate();
+        // While the target has a window of its own, there is no button for its view.
+        m_TargetButton->SetVisible(!s_AlwaysShowWireframe);
         m_FormationButton->SetVisible(m_FormationAvailable);
         LightModeButtons();
         HalfExtents = {0.131f, 0.117f, 0.0f};
@@ -1336,6 +1355,7 @@ void CHUDTarget::OpenPanel(TargetPanelMode mode)
 }
 
 // With s_SwitchToTargetTogglesTopDown a second press changes between the two views of the target.
+// With s_AlwaysShowWireframe the list stays open.
 void CHUDTarget::SwitchToTarget()
 {
     if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
@@ -1344,7 +1364,7 @@ void CHUDTarget::SwitchToTarget()
         const int topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
         SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
     }
-    OpenPanel(TARGET_PANEL_TARGET);
+    OpenPanel(s_AlwaysShowWireframe ? m_Mode : TARGET_PANEL_TARGET);
     m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
 }
 
@@ -1407,7 +1427,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TARGET_CHANGED:
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        if (m_Expanded && m_Mode == TARGET_PANEL_TARGET)
+        if (m_Expanded && (s_AlwaysShowWireframe || m_Mode == TARGET_PANEL_TARGET))
             UpdateLabels();
         return false;
 
@@ -1569,7 +1589,7 @@ void CHUDTarget::OpenScanner()
     OpenNNScanner(&cargoList, archID);
 }
 
-// Once per second. The list modes have no labels, arrows and rank.
+// Once per second. Without full the labels, arrows and rank stay as they are.
 // Retail: 0x004e22b0
 void CHUDTarget::UpdateButtons(bool full)
 {

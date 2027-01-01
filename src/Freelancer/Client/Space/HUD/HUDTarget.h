@@ -74,7 +74,7 @@ public:
 
     void SetMode(TargetPanelMode newMode);
     // Shows the contact that was double-clicked in the contact list. The list stays open when the
-    // panel always shows the view of the target ([TargetPanel] always_show_wireframe).
+    // target has a window of its own ([TargetPanel] always_show_wireframe).
     void ShowClickedContact();
     // Without raw TARGET_PANEL_NOT_SHOWN while the panel is closed or moves.
     TargetPanelMode GetMode(bool raw) const;

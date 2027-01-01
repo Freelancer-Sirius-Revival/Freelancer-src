@@ -48,6 +48,7 @@
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Render/IRenderPipeline.h"
+#include "Common/Graphics/OpenGL.h"
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -78,6 +79,12 @@ namespace
     const Vector MINIMIZED_FRAME_POSITION = {0.4101f, -0.37f, -1.0f};
     const Vector MINIMIZED_FRAME_LOWERED = {0.4101f, PANEL_ROW_LOWERED_Y, -1.0f};
     const Vector TOGGLE_OPEN_POSITION = {0.371f, -0.27f, 0.0f};
+
+    // In the second window of HUD_shipinfo.cmp. The original has {0.418, -0.29, -1}, behind the
+    // weapon list, and draws nothing there.
+    const Vector SHIP_VIEW_CENTER = {0.1765f, -0.3025f, -1.0f};
+    // Moves the ship to the side, in widths of the screen.
+    constexpr float VIEW_SCREEN_SHIFT = -0.0125f;
 
     // Above any price, for the order of the loot.
     const float ZERO_VOLUME_LOOT_VALUE = 1.0e30f;
@@ -295,7 +302,7 @@ CHUD_Status::CHUD_Status(INIReader& /*reader*/)
     CWin3D::SetName("HUD_Status");
     ClassName = "HUD_Status";
 
-    m_HitCenter = {0.418f, -0.29f, -1.0f};
+    m_HitCenter = SHIP_VIEW_CENTER;
     m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
 
@@ -619,6 +626,26 @@ void CHUD_Status::Draw()
 
     RefreshWeaponRows();
     CHUDTargetBase::Draw();
+}
+
+// Decomp-only: draws the player's ship from above, with the colors of its damage and of its active
+// weapons. The original leaves this function empty.
+void CHUD_Status::DrawViewObject()
+{
+    const IObjRW* const view = WatchedObject(m_ViewObject);
+    if (view == nullptr || GetGameOption(GAME_OPT_SHIP_WIRES) == 0)
+        return;
+
+    int savedViewport[4];
+    Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
+    SetupViewCamera(true, VIEW_SCREEN_SHIFT);
+
+    ColourViewParts();
+    m_PartCache.Draw(AsCamera(&m_ViewCamera), &view->GetTransform());
+
+    Win3DApplyCamera(AsCamera(Win3DGetCamera()));
+    Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
+                         __FILE__, __LINE__);
 }
 
 // The group used last comes first.

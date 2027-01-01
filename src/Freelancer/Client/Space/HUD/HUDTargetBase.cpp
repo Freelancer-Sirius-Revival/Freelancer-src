@@ -1386,13 +1386,13 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     const Vector* const cameraPos = camera->GetPosition();
     Vector rayEnd = unprojected + *cameraPos;
 
-    // The mouse must be over the panel.
+    // The mouse must be over the view. The rest of the panel can lie beside it.
     const CSpaceCamera* const uiCamera = Win3DGetCamera();
     Vector nearObject;
     uiCamera->ScreenToNearPlane(nearObject, screenX, screenY);
     Matrix orientation = uiCamera->WorldXform.rotation;
     Vector direction = RotateVector(orientation, nearObject);
-    if (!HitTest(&direction))
+    if (!HitTest(&direction) || !IsOverView(direction))
     {
         return 0;
     }
@@ -1430,6 +1430,18 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     return result;
 }
 
+bool CHUDTargetBase::IsOverView(const Vector& ray) const
+{
+    // The point where the ray meets the plane of the panel.
+    const float scale = m_HitCenter.z / ray.z;
+    const float planeX = scale * ray.x;
+    const float planeY = scale * ray.y;
+    const float dx = planeX - (m_HitCenter.x - m_HitHalfWidth);
+    const float dy = (m_HitCenter.y + m_HitHalfHeight) - planeY;
+    return dx > 0.0f && dx < m_HitHalfWidth + m_HitHalfWidth && dy > 0.0f &&
+           m_HitHalfHeight + m_HitHalfHeight > dy;
+}
+
 // Retail: 0x004e7d20
 bool CHUDTargetBase::HitTest(const Vector* ray)
 {
@@ -1446,20 +1458,8 @@ bool CHUDTargetBase::HitTest(const Vector* ray)
         return false;
     }
 
-    if (m_Expanded)
-    {
-        // The point where the ray meets the plane of the panel.
-        const float scale = m_HitCenter.z / ray->z;
-        const float planeX = scale * ray->x;
-        const float planeY = scale * ray->y;
-        const float dx = planeX - (m_HitCenter.x - m_HitHalfWidth);
-        const float dy = (m_HitCenter.y + m_HitHalfHeight) - planeY;
-        if (dx > 0.0f && dx < m_HitHalfWidth + m_HitHalfWidth && dy > 0.0f &&
-            m_HitHalfHeight + m_HitHalfHeight > dy)
-        {
-            return s_PanelCatchesMouse;
-        }
-    }
+    if (m_Expanded && IsOverView(*ray))
+        return s_PanelCatchesMouse;
     return CWinControl::HitTest(ray);
 }
 

@@ -119,6 +119,7 @@ A hit lights the arrow that is nearest to its source, seen along the nose of the
 | Power, shield, hull, speed, thruster | The [[CShip]] of the player, in [[CHUD_Core::Draw]] | Every frame. The text of a number is built only when the number changes. |
 | Brackets and lead markers | The scan list of the ship's scanner and a ray through the cursor, in [[CHUDTargetableObjects::Render]] | Every frame |
 | Target panel | The target of the player's ship, in [[CHUDTarget::Update]] | Target every frame, name and labels every second |
+| View of the player's ship | The player's ship, in [[CHUD_Status::DrawViewObject]] | Every frame |
 | Contact list | The objects of the client in range, in [[CHUD_ContactList::RebuildContacts]] | `[ContactList] rebuild_interval`: 1.5 seconds, 3 in the original. At once after a change of the filter or when an object is gone. The visible rows every frame. |
 | Counts, weapon list, loot button | The equipment list of the player, in [[CHUD_Status::RefreshCountsAndRows]] | `[StatusPanel] refresh_interval`: 0.1 seconds |
 | State of the manoeuvre buttons | The behaviour interface of the ship, in [[CHUD_Maneuvers::UpdateButtons]] | Every frame |
