@@ -121,7 +121,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 - **Animations of the ship for guns** (FLSharp): an underscore before the name in `use_animation` plays the animation of the ship or station that carries the gun, for guns that are part of its model.
 - **Reload time in the weapon list** (DelayDisplay): the seconds until the next shot. The mod appends them to the ammunition count and always shows them, the decomp shows them [only while the weapon reloads](deviations.md#built-in-client-and-server-changes).
 - **Custom fonts** (flplusplus): the game loads the font files in `[FontFiles]` of `fonts.ini`, so they need no installation.
-- **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house. They are in capitals only with `caps = true` in `[Settings]`; in the plugin that is the default.
+- **Territory captions** (Territory): arrival captions and names on the universe map, set in [`[Territory]`](ini/world-data.md#26-territory-names-on-the-universe-map-and-arrival-captions) sections of `universe.ini`. The plugin's file `universe\territory.ini` is not read.
 - **Folder of the saves** (flplusplus): client and FLServer write it to the log at the start. If it cannot be created, a message at the single player login names it.
 - **Start without DirectPlay** (0.8): the game starts, but multiplayer does not work.
 

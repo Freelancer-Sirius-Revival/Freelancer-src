@@ -15,8 +15,6 @@
 {"AntiCheat", "mining_report_distance"},
 {"ArrivalText", "typewriter"},
 {"ArrivalText", "show_system_arrival"},
-{"ArrivalText", "show_region"},
-{"ArrivalText", "region_source"},
 {"ArrivalText", "system_name_ids_offset"},
 {"ArrivalText", "show_zone_names"},
 {"ArrivalText", "zone_colour_low"},

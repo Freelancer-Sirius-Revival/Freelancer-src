@@ -77,8 +77,6 @@ Declared in [NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalTe
 |---|---|---|---|---|---|---|
 | `typewriter` | bool | true | - | true, false | client | Arrival caption appears letter by letter. false: it appears at once. |
 | `show_system_arrival` | bool | true | - | true, false | client | System name is shown on entering space. Arrival captions of bases do not change. |
-| `show_region` | bool | true | - | true, false | client | System arrival caption also names the region: '<system> System, <region> Space'. Systems without a region show only their name (see region_source). false: caption names only the system. |
-| `region_source` | enum | table | - | one of table, system_name_plus_one | client | Source of the region name in the system arrival caption. table: built-in names Liberty, Bretonia, Rheinland and Kusari, chosen by strid_name. Only original systems of these four houses have one. system_name_plus_one: string after strid_name. Every system then needs such a string. |
 | `system_name_ids_offset` | int | 0 | string ids | -1048575 to 1048575 | client | System name in the arrival caption is the string with id strid_name plus this value. 1: string after the system name. |
 | `show_zone_names` | bool | true | - | true, false | client | Show '<zone>, <system> System.' when the player enters a named zone, such as a nebula or an asteroid field, also on arrival in the system and after a launch. The client checks once per second. The original has no such captions. |
 | `zone_colour_low` | colour | 255, 255, 0 | - | r, g, b, each 0 to 255 | client | Colour of the show_zone_names caption for a zone of low danger (8 in its property_flags). With several zones the highest danger counts. |

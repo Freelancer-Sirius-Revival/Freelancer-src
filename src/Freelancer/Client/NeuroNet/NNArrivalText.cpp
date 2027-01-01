@@ -34,15 +34,10 @@
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
 #include "Common/Universe.h"
-#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "DALib/DALib.h"
 #include "Resources/StringIDs.h"
 
-#include <ctype.h>
-#include <map>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string>
 #include <string.h>
 #include <wchar.h>
@@ -77,32 +72,10 @@ namespace
     constexpr float ARRIVAL_SHOW_DELAY_SECONDS = 2.0f;
     constexpr float ZONE_SHOW_DELAY_SECONDS = 0.25f;
     constexpr float ARRIVAL_HURRY_DELAY_SECONDS = 1.0f;
-    // The names of the stock systems have consecutive string ids, grouped by house.
-    constexpr unsigned FIRST_STOCK_SYSTEM_NAME_IDS = 0x30001;
-    constexpr unsigned LIBERTY_LAST_SYSTEM_INDEX = 4;
-    constexpr unsigned BRETONIA_LAST_SYSTEM_INDEX = 10;
-    constexpr unsigned RHEINLAND_LAST_SYSTEM_INDEX = 16;
-    constexpr unsigned KUSARI_LAST_SYSTEM_INDEX = 23;
-    constexpr int TERRITORY_RANGE_MAX_SYSTEMS = 1000;
 
-    // [ArrivalText] typewriter, show_system_arrival and show_region.
+    // [ArrivalText] typewriter and show_system_arrival.
     bool s_ArrivalTypewriter = true;
     bool s_ShowSystemArrival = true;
-    bool s_ArrivalShowsRegion = true;
-
-    // [ArrivalText] region_source: the table of the stock systems, or the string after the name of
-    // the system.
-    enum ArrivalRegionSource
-    {
-        REGION_SOURCE_TABLE,
-        REGION_SOURCE_SYSTEM_NAME_PLUS_ONE,
-    };
-    int s_ArrivalRegionSource = REGION_SOURCE_TABLE;
-
-    const DecompExtended::EnumName REGION_SOURCE_NAMES[] = {
-        {"table", REGION_SOURCE_TABLE},
-        {"system_name_plus_one", REGION_SOURCE_SYSTEM_NAME_PLUS_ONE},
-    };
 
     // [ArrivalText] system_name_ids_offset: added to the string id of the system's name.
     int s_ArrivalSystemNameOffset = 0;
@@ -115,18 +88,6 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "System name is shown on entering space. Arrival captions of bases do "
                            "not change."),
-        DecompExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "System arrival caption also names the region: '<system> System, "
-                           "<region> Space'. Systems without a region show only their name (see "
-                           "region_source). false: caption names only the system."),
-        DecompExtended::Enum("ArrivalText", "region_source", &s_ArrivalRegionSource,
-                           REGION_SOURCE_TABLE, REGION_SOURCE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Source of the region name in the system arrival caption. table: "
-                           "built-in names Liberty, Bretonia, Rheinland and Kusari, chosen by "
-                           "strid_name. Only original systems of these four houses have one. "
-                           "system_name_plus_one: string after strid_name. Every system then "
-                           "needs such a string."),
         DecompExtended::Int("ArrivalText", "system_name_ids_offset", &s_ArrivalSystemNameOffset, 0,
                           DecompExtended::SIDE_CLIENT, "string ids",
                           "System name in the arrival caption is the string with id strid_name "
@@ -136,209 +97,22 @@ namespace
 
     DecompExtended::Registration s_ArrivalTextKeysRegistration(ARRIVAL_TEXT_KEYS);
 
-    // universe\territory.ini, a file that only mods have, replaces the captions of systems:
-    // [Systems] format = caption with one %s for the system, then systems = nicknames.
-    // [Houses] house_id = string id of the name, systems = nicknames, format = caption with %s for
-    // the system and %s for the house.
-    // [Settings] caps = true writes them in capitals; codepage = UTF-8, OEM, MAC or a number (default
-    // ANSI).
-    // A nickname can be a range: Bw01-10 is Bw01 to Bw10.
-    struct TerritoryCaption
+    // The [Territory] of universe.ini that replaces the format of the caption of the player's system,
+    // or null.
+    const Universe::Territory* FindArrivalTerritory()
     {
-        std::wstring Format;
-        unsigned HouseIDs = 0; // 0 for a [Systems] caption
-    };
-
-    bool s_TerritoryLoaded = false;
-    bool s_TerritoryCaps = false;
-    std::map<std::string, TerritoryCaption> s_TerritoryCaptions;
-
-    std::string LowerCase(const char* text)
-    {
-        std::string result(text);
-        for (char& letter : result)
-            letter = (char)tolower((unsigned char)letter);
-        return result;
-    }
-
-    // Joins the comma-separated parts of the value again.
-    std::string WholeValue(INIReader& reader)
-    {
-        std::string result;
-        const unsigned count = reader.GetNumParameters();
-        for (unsigned index = 0; index < count; ++index)
+        const StarSystemID playerSystem = GetPlayerStarSystemID();
+        for (const Universe::Territory& territory : Universe::GetTerritories())
         {
-            if (index != 0)
-                result += ", ";
-            result += reader.GetValueString(index);
-        }
-        return result;
-    }
-
-    std::wstring WideText(const std::string& text, unsigned codePage)
-    {
-        wchar_t buffer[0x100] = {};
-        MultiByteToWideChar(codePage, 0, text.c_str(), -1, buffer,
-                            (int)_countof(buffer) - 1);
-        return buffer;
-    }
-
-    // Whether text holds only %s and %%, and at most the two %s for the system and the house.
-    bool IsCaptionFormat(const std::wstring& text)
-    {
-        int values = 0;
-        for (size_t index = 0; index < text.size(); ++index)
-        {
-            if (text[index] != L'%')
+            if (territory.SystemArrivalStrid == 0)
                 continue;
-            ++index;
-            if (index < text.size() && text[index] == L'%')
-                continue;
-            if (index >= text.size() || text[index] != L's' || ++values > 2)
-                return false;
-        }
-        return true;
-    }
-
-    // item is a nickname or a range.
-    void AddTerritorySystems(const char* item, const TerritoryCaption& caption)
-    {
-        const std::string text = LowerCase(item);
-        const size_t dash = text.find('-');
-        if (dash == std::string::npos)
-        {
-            s_TerritoryCaptions[text] = caption;
-            return;
-        }
-
-        // The numbers of a range are as wide as the first one.
-        const std::string first = text.substr(0, dash);
-        size_t digits = first.size();
-        while (digits > 0 && isdigit((unsigned char)first[digits - 1]))
-            --digits;
-        const size_t width = first.size() - digits;
-        if (width == 0)
-            return;
-        const int start = atoi(first.c_str() + digits);
-        const int last = atoi(text.c_str() + dash + 1);
-        const std::string prefix = first.substr(0, digits);
-        for (int number = start; number <= last && number - start < TERRITORY_RANGE_MAX_SYSTEMS; ++number)
-        {
-            std::string numberText = std::to_string(number);
-            if (numberText.size() < width)
-                numberText.insert(0, width - numberText.size(), '0');
-            s_TerritoryCaptions[prefix + numberText] = caption;
-        }
-    }
-
-    void LoadTerritoryCaptions()
-    {
-        if (s_TerritoryLoaded)
-            return;
-        s_TerritoryLoaded = true;
-
-        char path[MAX_PATH];
-        GetFileSysPath(path, "universe\\territory.ini", DALib::g_DataFileSystem);
-        if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES)
-            return;
-        INIReader reader;
-        if (!reader.Open(path, false))
-            return;
-        reader.WarnUnknownNames();
-
-        unsigned codePage = CP_ACP;
-        while (reader.ReadHeader())
-        {
-            const bool settings = reader.IsHeader("Settings");
-            const bool systems = reader.IsHeader("Systems");
-            const bool houses = reader.IsHeader("Houses");
-            if (!settings && !systems && !houses)
-                continue;
-
-            TerritoryCaption current;
-            // The format of a house can follow its systems.
-            std::map<std::string, unsigned> houseSystems;
-            while (reader.ReadValue())
+            for (const StarSystemID systemID : territory.Systems)
             {
-                if (settings && reader.IsValue("caps"))
-                {
-                    s_TerritoryCaps = reader.GetValueBool(0);
-                }
-                else if (settings && reader.IsValue("codepage"))
-                {
-                    const std::string value = LowerCase(reader.GetValueString(0));
-                    if (value == "utf-8" || value == "utf8")
-                        codePage = CP_UTF8;
-                    else if (value == "oem")
-                        codePage = CP_OEMCP;
-                    else if (value == "mac")
-                        codePage = CP_MACCP;
-                    else if (isdigit((unsigned char)value.c_str()[0]))
-                        codePage = (unsigned)atoi(value.c_str());
-                }
-                else if (reader.IsValue("format"))
-                {
-                    current.Format = WideText(WholeValue(reader), codePage);
-                    if (!IsCaptionFormat(current.Format))
-                    {
-                        g_Fdump(FDUMP_ERROR,
-                                "%s(%d) : *** ERROR: %s: format = %s can hold only %%%%, one %%s for "
-                                "the system and one %%s for the house; the caption is left out\n",
-                                __FILE__, __LINE__, reader.GetFileName(), WholeValue(reader).c_str());
-                        current.Format.clear();
-                    }
-                }
-                else if (houses && reader.IsValue("house_id"))
-                {
-                    current.HouseIDs = (unsigned)reader.GetValueInt(0);
-                }
-                else if (reader.IsValue("systems"))
-                {
-                    const unsigned count = reader.GetNumParameters();
-                    for (unsigned index = 0; index < count; ++index)
-                    {
-                        if (houses)
-                            houseSystems[reader.GetValueString(index)] = current.HouseIDs;
-                        else if (!current.Format.empty())
-                            AddTerritorySystems(reader.GetValueString(index), current);
-                    }
-                }
-            }
-
-            if (!houses || current.Format.empty())
-                continue;
-            for (const auto& [system, houseIDs] : houseSystems)
-            {
-                const TerritoryCaption house = {current.Format, houseIDs};
-                AddTerritorySystems(system.c_str(), house);
+                if (systemID == playerSystem)
+                    return &territory;
             }
         }
-    }
-
-    // nameIDs is the name of the system. False when the file has no caption for the system.
-    bool FormatTerritoryCaption(unsigned nameIDs, std::wstring& out)
-    {
-        LoadTerritoryCaptions();
-        if (s_TerritoryCaptions.empty())
-            return false;
-        const Universe::ISystem* const system = Universe::GetSystem(GetPlayerStarSystemID());
-        if (system == nullptr || system->GetNickname() == nullptr)
-            return false;
-        const std::map<std::string, TerritoryCaption>::const_iterator found =
-            s_TerritoryCaptions.find(LowerCase(system->GetNickname()));
-        if (found == s_TerritoryCaptions.end())
-            return false;
-
-        const std::wstring systemName = GetIDsText(nameIDs);
-        const TerritoryCaption& caption = found->second;
-        wchar_t house[0x80] = L"";
-        if (caption.HouseIDs != 0)
-            GetIDsStringWWithRawFallback(caption.HouseIDs, house,
-                                         (int)_countof(house));
-        out = FormatText(caption.Format.c_str(), systemName.c_str(), house);
-        if (s_TerritoryCaps)
-            CharUpperW(out.data());
-        return true;
+        return nullptr;
     }
 } // namespace
 
@@ -465,54 +239,25 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
         Delay = 0.0f;
 }
 
-// The caption without a region always resets the delay.
 // Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
     StartCaption(true);
 
     const int systemIDs = PlayerSystemStridName();
-
-    const unsigned index = (unsigned)systemIDs - FIRST_STOCK_SYSTEM_NAME_IDS;
-    unsigned regionIDs = 0;
-    if (!s_ArrivalShowsRegion)
-        regionIDs = 0;
-    else if (s_ArrivalRegionSource == REGION_SOURCE_SYSTEM_NAME_PLUS_ONE)
-        regionIDs = (unsigned)systemIDs + 1;
-    else if (index <= LIBERTY_LAST_SYSTEM_INDEX)
-        regionIDs = IDS_LIBERTY;
-    else if (index <= BRETONIA_LAST_SYSTEM_INDEX)
-        regionIDs = IDS_BRETONIA;
-    else if (index <= RHEINLAND_LAST_SYSTEM_INDEX)
-        regionIDs = IDS_RHEINLAND;
-    else if (index <= KUSARI_LAST_SYSTEM_INDEX)
-        regionIDs = IDS_KUSARI;
-
     if (systemIDs == 0)
         return;
 
     const unsigned nameIDs = (unsigned)(systemIDs + s_ArrivalSystemNameOffset);
     std::wstring caption;
-    if (FormatTerritoryCaption(nameIDs, caption))
-    {
-        m_Caption->SetText(caption.c_str());
-        if (resetDelay)
-            Delay = ARRIVAL_SHOW_DELAY_SECONDS;
-        return;
-    }
-
-    if (regionIDs != 0)
-    {
-        caption = FormatTwoNames(IDS_SYSTEM_AND_SPACE_FORMAT, nameIDs, regionIDs);
-        m_Caption->SetText(caption.c_str());
-    }
+    const Universe::Territory* const territory = FindArrivalTerritory();
+    if (territory != nullptr)
+        caption = FormatTwoNames((unsigned)territory->SystemArrivalStrid, nameIDs,
+                                 (unsigned)territory->TerritoryStrid);
     else
-    {
         caption = FormatText(GetIDsText(IDS_SYSTEM_SENTENCE_FORMAT).c_str(),
                              GetIDsText(nameIDs).c_str());
-        m_Caption->SetText(caption.c_str());
-        Delay = ARRIVAL_SHOW_DELAY_SECONDS;
-    }
+    m_Caption->SetText(caption.c_str());
 
     if (resetDelay)
         Delay = ARRIVAL_SHOW_DELAY_SECONDS;

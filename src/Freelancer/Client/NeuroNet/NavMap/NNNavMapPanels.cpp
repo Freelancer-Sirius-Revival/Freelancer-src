@@ -366,8 +366,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         m_CloseInfocardText->HideAndDeactivate();
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
-            for (CWinControl* const label : m_FactionLabels)
-                label->Show();
+            ShowTerritoryLabels();
         }
         else
         {

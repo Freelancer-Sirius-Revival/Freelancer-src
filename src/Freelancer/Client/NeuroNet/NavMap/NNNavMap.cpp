@@ -409,15 +409,6 @@ namespace
         text->GetFontString()->EnableMultiLine();
         return text;
     }
-
-    CNNTextControl* CreateFactionLabel(CNNNavMap* map, const char* name, const Vector& position,
-                                       unsigned ids)
-    {
-        CNNTextControl* const label =
-            CreateLine(map, name, "SubHeader", position, 0.132f, ids, FONT_ALIGN_START);
-        label->Hide();
-        return label;
-    }
 } // namespace
 
 // Retail: 0x0048dd40
@@ -542,7 +533,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     CreateMissionButtons();
     CreateOptionBridge();
     CreateObjectiveRows();
-    CreateFactionLabels();
+    CreateTerritoryLabels();
     m_FilterTitle = CreateLine(this, "NavMapFilterTitle", "Normal", {-0.274f, 0.266f, 0.0f}, 0.547f,
                                NO_TEXT, FONT_ALIGN_CENTER);
     CreateGridLabels();
@@ -833,16 +824,54 @@ void CNNNavMap::CreateObjectiveRows()
     m_ObjectiveText[2] = CreateObjectiveText(this, "NavMapMissionObjectiveText3", -0.019000001f);
 }
 
-void CNNNavMap::CreateFactionLabels()
+// The upper left corner of a name is where a system with the same pos has its star.
+void CNNNavMap::CreateTerritoryLabels()
 {
-    m_FactionLabels[0] = CreateFactionLabel(this, "NavMapLibertyLabel", {-0.055f, -0.09f, 0.0f},
-                                            IDS_LIBERTY);
-    m_FactionLabels[1] = CreateFactionLabel(this, "NavMapBretoniaLabel", {-0.245f, -0.123f, 0.0f},
-                                            IDS_BRETONIA);
-    m_FactionLabels[2] = CreateFactionLabel(this, "NavMapKusariLabel", {0.005f, 0.121f, 0.0f},
-                                            IDS_KUSARI);
-    m_FactionLabels[3] = CreateFactionLabel(this, "NavMapRheinlandLabel", {0.065f, -0.15f, 0.0f},
-                                            IDS_RHEINLAND);
+    const NavMapSettings& settings = g_NavMapSettings;
+    const Vector half = m_MapSize * 0.5f;
+    for (const Universe::Territory& territory : Universe::GetTerritories())
+    {
+        if (territory.TerritoryStrid == 0 || !territory.HasNavMapPos)
+            continue;
+
+        const float x = territory.NavMapPos.x * settings.UniverseMarkerScale - settings.UniverseOffset;
+        const float z = territory.NavMapPos.y * settings.UniverseMarkerScale -
+                        settings.UniverseOffset + settings.UniverseLift;
+        const Vector position = {x / settings.UniverseExtent * half.x,
+                                 -z / settings.UniverseExtent * half.y, 0.0f};
+        char name[32];
+        FormatToBuffer(name, "NavMapTerritoryLabel%d", (int)m_TerritoryLabels.size() + 1);
+        CNNTextControl* const label =
+            CreateLine(this, name, "SubHeader", position, 0.132f,
+                       (unsigned)territory.TerritoryStrid, FONT_ALIGN_START);
+        label->Hide();
+        m_TerritoryLabels.push_back({label, &territory});
+    }
+}
+
+void CNNNavMap::ShowTerritoryLabels()
+{
+    for (const TerritoryLabel& label : m_TerritoryLabels)
+    {
+        label.Text->Hide();
+        for (const StarSystemID systemID : label.Territory->Systems)
+        {
+            const Universe::ISystem* const system = Universe::GetSystem(systemID);
+            if (system == nullptr)
+                continue;
+            if (!m_DebugShowAll &&
+                (NavMapKnownVisit((unsigned)systemID, system->GetVisit()) & VISIT_SHOWN) == 0)
+                continue;
+            label.Text->Show();
+            break;
+        }
+    }
+}
+
+void CNNNavMap::HideTerritoryLabels()
+{
+    for (const TerritoryLabel& label : m_TerritoryLabels)
+        label.Text->Hide();
 }
 
 void CNNNavMap::CreateGridLabels()
@@ -950,8 +979,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned, unsigned)
                 SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
             ShowFilterControls(HasSystemMap());
 
-            for (int index = 0; index < FACTION_LABELS; ++index)
-                m_FactionLabels[index]->Hide();
+            HideTerritoryLabels();
         }
 
         SetTeleportArmed(false);

@@ -505,8 +505,13 @@ private:
     int m_HoveredObjective = NO_HOVERED_OBJECTIVE;  // the row under the cursor, drawn last
     int m_ObjectiveFirstRow = 0;                    // counts the listed objectives
     int m_ObjectiveWaypoints[OBJECTIVE_ROWS] = {};  // the waypoint index of each shown row
-    static constexpr int FACTION_LABELS = 4;
-    CWinControl* m_FactionLabels[FACTION_LABELS] = {};
+    struct TerritoryLabel
+    {
+        CWinControl* Text;
+        const Universe::Territory* Territory;
+    };
+    // The names on the universe map.
+    std::vector<TerritoryLabel> m_TerritoryLabels;
     // The letters A..H below the map and the numbers 1..8 on its left side.
     static constexpr int GRID_LABELS = 8;
     CWinControl* m_GridLetters[GRID_LABELS] = {};
@@ -630,7 +635,10 @@ private:
     void CreateMissionButtons();
     void CreateOptionBridge();
     void CreateObjectiveRows();
-    void CreateFactionLabels();
+    void CreateTerritoryLabels();
+    // Shows the names of the territories with a visited system.
+    void ShowTerritoryLabels();
+    void HideTerritoryLabels();
     void CreateGridLabels();
     void CreateLegendLabels();
     void CreateInfoCardCloseButton();

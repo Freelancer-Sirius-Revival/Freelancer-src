@@ -20,7 +20,6 @@ On this page a *number* is a [`float`](parsers.md#conventions-used-in-the-other-
 | graphs | `[Data] igraph` | `GraphLibraryLoad` | 8 |
 | `Universe\MissionCreatedSolars.ini` | fixed name | `LoadMissionCreatedSolars` | 9 |
 | planet-ring file | solar `ring` key | `CPlanetRing::Load` | 10 |
-| `universe\territory.ini` | fixed name | `LoadTerritoryCaptions` | 11 |
 
 ---
 
@@ -347,33 +346,3 @@ Read by `CPlanetRing::ParseExteriorSection`.
 ### 10.3 `[Clouds]` (repeated)
 
 Each section adds one cloud layer to the ring. [NebulaClouds.cpp](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp) reads the same keys as a [nebula `[Clouds]` section](client-world-fx.md).
-
----
-
-## 11. Territory captions: `universe\territory.ini`
-
-Decomp only, from HD Edition. The file is not in the stock game. It replaces the arrival caption, the text with the name of the system that the client shows after a jump or launch. `LoadTerritoryCaptions` ([NNArrivalText.cpp](../../src/Freelancer/Client/NeuroNet/NNArrivalText.cpp)) reads it before the first caption. A system without an entry keeps the normal caption.
-
-A `format` is text with at most two `%s`: the first is the name of the system, the second the name of the house. `%%` is a percent sign. With another `%` the caption is left out and the log has an error. Commas are allowed; behind each the game puts one blank.
-
-| Section | Key | Type | Default | Meaning |
-|---|---|---|---|---|
-| `[Settings]` | `caps` | bool | `true` | Captions are in capital letters. |
-| | `codepage` | string or int | code page of Windows | Code page of the texts in this file: `utf-8`, `oem`, `mac` or a number. Write it before the first `format`. |
-| `[Systems]` | `format` | string | none | Caption for the `systems` lines below it. New `format` applies to the lines after it. |
-| | `systems` | list of nicknames (repeated) | none | Systems with this caption. `li01-li05` is a range. Its numbers have as many digits as the first one. |
-| `[Houses]` | `format` | string | none | Caption for all systems of the section. The last one counts, and it can follow the systems. |
-| | `house_id` | int | 0 | String id of the house name for the `systems` lines below it. `0`: no name. |
-| | `systems` | list of nicknames (repeated) | none | Systems of the house, as in `[Systems]`. |
-
-Example (synthetic):
-
-```ini
-[Settings]
-caps = false
-
-[Houses]
-format = %s, %s
-house_id = 1201
-systems = li01-li04
-```

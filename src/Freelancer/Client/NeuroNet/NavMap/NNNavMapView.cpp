@@ -220,8 +220,7 @@ void CNNNavMap::EnterSystemView()
     m_UniverseButton->Show();
 
     ShowFilterControls(HasSystemMap());
-    for (int index = 0; index < FACTION_LABELS; ++index)
-        m_FactionLabels[index]->Hide();
+    HideTerritoryLabels();
 
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     SetMapMeshTransform(m_ViewMode, 1.0f);
@@ -261,8 +260,7 @@ void CNNNavMap::EnterUniverseView()
 
     m_UniverseButton->Hide();
     ShowFilterControls(false);
-    for (CWinControl* const label : m_FactionLabels)
-        label->Show();
+    ShowTerritoryLabels();
 
     m_PanOffset = {0.0f, 0.0f, 0.0f};
     PlaceItems();

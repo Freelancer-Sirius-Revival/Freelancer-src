@@ -60,6 +60,7 @@ to: ^NavMapScale
 - `pos` is the place on the universe map, a grid with the columns and rows 0 to 15. New York is at 7, 8.
 - `NavMapScale` enlarges the nav map of the system. With 1 the map reaches 138 km from the centre in each direction, with 3 it reaches 46 km.
 - `nav_map = false` leaves the nav map of the system empty, with the text "Nav Map not available".
+- A [`[Territory]`](../ini/world-data.md#26-territory-names-on-the-universe-map-and-arrival-captions) section with the system in `systems` can put a name on the universe map and change the caption on arrival.
 - `visit = 0` hides the system on the universe map until the player has been there.
 - `msg_id_prefix` is the voice line with the name of the system. The original voices have no line for a new system.
 - `strid_name` and `ids_info` are the numbers of the texts from step 7.

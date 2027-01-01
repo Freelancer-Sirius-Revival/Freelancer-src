@@ -899,8 +899,8 @@ void CNNNavMap::TintTexts(unsigned char alpha, bool on)
     ColorRGBA8 colour = g_NNPaletteCyan;
     colour.a = alpha;
     m_SystemNameText->SetColourOverride(colour, on);
-    for (int index = 0; index < FACTION_LABELS; ++index)
-        m_FactionLabels[index]->SetColourOverride(colour, on);
+    for (const TerritoryLabel& label : m_TerritoryLabels)
+        label.Text->SetColourOverride(colour, on);
     ColorRGBA8 gridColour = g_NNPaletteCyan;
     gridColour.a = alpha;
     for (int index = 0; index < GRID_LABELS; ++index)

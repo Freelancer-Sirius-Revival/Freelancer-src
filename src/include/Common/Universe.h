@@ -17,6 +17,7 @@
 #include "Spatial.h"
 
 #include <list>
+#include <vector>
 
 namespace Geometry { struct Sphere; struct Frustum; }
 namespace CmnAsteroid { struct LootableZoneEntry; }
@@ -128,6 +129,17 @@ namespace Universe
         float NavMapScale = 1.0f;
         bool HasNavMap = true;  // false: the nav map of the system stays empty
         Vector Pos{0.0f, 0.0f, 0.0f};
+    };
+
+    // A [Territory] of universe.ini: a group of systems with a name on the universe map and a caption
+    // for the arrival in them. A string id is 0 without its key.
+    struct Territory
+    {
+        int TerritoryStrid = 0;
+        bool HasNavMapPos = false;           // false: the name is not on the map
+        Vector NavMapPos{0.0f, 0.0f, 0.0f};  // in the units of ISystem::Pos
+        int SystemArrivalStrid = 0;          // a format with %s for the system and %s for the name
+        std::vector<StarSystemID> Systems;
     };
 
     // A [Base] of universe.ini. The members are public because Common, Server and freelancer read
@@ -339,6 +351,9 @@ namespace Universe
     COMMON_API void __cdecl GetFilename(char* dest, const char* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
     COMMON_API ISystem* __cdecl GetNextSystem();
+
+    // In the order of the file.
+    COMMON_API const std::vector<Territory>& __cdecl GetTerritories();
 
     COMMON_API unsigned __cdecl NumBases();  // retail: num_bases
     COMMON_API UniverseBaseID __cdecl GetBaseID(const char* nickname);  // retail: get_base_id

@@ -80,6 +80,7 @@ namespace
     std::map<UniverseBaseID, CBase> s_Bases;
     std::map<SpaceZoneID, CZone> s_Zones;
     std::map<WorldObjectID, StarSystemID> s_GateSystems;
+    std::vector<Universe::Territory> s_Territories;
 
     // The positions of GetFirst and GetNext.
     std::map<StarSystemID, CSystem>::iterator s_SystemWalk;
@@ -123,6 +124,7 @@ namespace
         s_Bases.clear();
         s_Zones.clear();
         s_GateSystems.clear();
+        s_Territories.clear();
     }
 
     // A file system with the folder of universe.ini as its root.
@@ -862,6 +864,33 @@ namespace
         }
     }
 
+    void ReadTerritoryValues(INIReader& reader, Universe::Territory& territory)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("territory_strid"))
+            {
+                territory.TerritoryStrid = reader.GetValueInt(0);
+            }
+            else if (reader.IsValue("nav_map_pos"))
+            {
+                territory.HasNavMapPos = true;
+                territory.NavMapPos.x = reader.GetValueFloat(0);
+                territory.NavMapPos.y = reader.GetValueFloat(1);
+            }
+            else if (reader.IsValue("system_arrival_strid"))
+            {
+                territory.SystemArrivalStrid = reader.GetValueInt(0);
+            }
+            else if (reader.IsValue("systems"))
+            {
+                const unsigned count = reader.GetNumParameters();
+                for (unsigned index = 0; index < count; ++index)
+                    territory.Systems.push_back((StarSystemID)CreateID(reader.GetValueString(index)));
+            }
+        }
+    }
+
     // Returns the number of systems. The reputations loaded here stay until the universe is loaded
     // again.
     // Retail: 0x06337250
@@ -900,6 +929,10 @@ namespace
                 CBase stack;
                 ReadBaseValues(reader, &stack);
                 InsertBase(stack);
+            }
+            else if (reader.IsHeader("Territory"))
+            {
+                ReadTerritoryValues(reader, s_Territories.emplace_back());
             }
         }
 
@@ -1000,6 +1033,11 @@ namespace Universe
     unsigned __cdecl NumSystems()
     {
         return (unsigned)s_Systems.size();
+    }
+
+    const std::vector<Territory>& __cdecl GetTerritories()
+    {
+        return s_Territories;
     }
 
     StarSystemID __cdecl GetSystemID(const char* nickname)

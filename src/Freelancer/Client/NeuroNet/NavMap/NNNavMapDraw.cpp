@@ -533,8 +533,8 @@ void CNNNavMap::Draw()
         if (button != nullptr && button != m_FilterButtons[NAV_MAP_FILTER_MISSION])
             DrawIfVisible(button);
     }
-    for (CWinControl* const label : m_FactionLabels)
-        DrawIfVisible(label);
+    for (const TerritoryLabel& label : m_TerritoryLabels)
+        DrawIfVisible(label.Text);
     DrawVisible({m_FilterButtons[NAV_MAP_FILTER_MISSION], m_FilterTitle});
     for (CWinControl* const button : m_ZoneFilterButtons)
         DrawIfVisible(button);

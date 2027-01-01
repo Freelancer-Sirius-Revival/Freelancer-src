@@ -884,8 +884,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, Univ
     SetPaneContent(m_InfoCard, card);
     m_FilterModeBeforeInfoCard = g_NavMapChoices.FilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
-    for (int index = 0; index < FACTION_LABELS; ++index)
-        m_FactionLabels[index]->Hide();
+    HideTerritoryLabels();
     HideObjectTools();
 }
 

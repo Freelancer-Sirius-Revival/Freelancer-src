@@ -20,7 +20,7 @@ The page of `freelancer.ini` lists [all `[Data]` keys](freelancer-ini.md#data) w
 
 `Universe::Startup(path)` in [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp) loads the universe only when the reference count is zero. It clears the system, base, zone and gate tables, resolves `path` against the Data directory and creates a DOS file system rooted in the folder containing `universe.ini`.
 
-The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers. If it finds no systems, it logs "could not create universe".
+The loader reads `[Time]`, `[System]`, `[Base]` and `[Territory]` and skips all other headers. If it finds no systems, it logs "could not create universe".
 
 ### 2.1 `[Time]`
 
@@ -169,6 +169,45 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 An object becomes a solar NPC when it has a `nickname` and a `behavior`, a `base`, a `reputation`, a `msg_id_prefix` or a docking target of the object itself.
 
 The original stops reading the reputation entry once it has the name, nickname and group, so it skips later infocard and archetype lines ([CO-027](../retail_bugs_fixed.md)).
+
+### 2.6 `[Territory]` (names on the universe map and arrival captions)
+
+New section of the decomp, read by `ReadTerritoryValues`. It can occur any number of times, at any place in the file. All keys are optional.
+
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `territory_strid` | int | 0 | String ID of a name on the universe map. Without it the territory has no name there. The name appears when the universe map shows at least one of the `systems`: one that the player has visited, or one with `visit = 1`. |
+| `nav_map_pos` | float x,y | none | Place of the upper left corner of the name, in the units of `pos` in `[System]`. Without it the territory has no name on the map. |
+| `system_arrival_strid` | int | 0 | String ID of the caption on arrival in the `systems`, such as 1374 (`%s System, %s Space.`). The first `%s` is the name of the system, the second the text of `territory_strid`. Without the key, and in a system without a territory, the caption is string 1373 (`%s System.`). If several territories with this key have the same system, the first one counts. |
+| `systems` | list of nicknames (repeated) | none | Systems of the territory. |
+
+Nothing about Liberty, Bretonia, Kusari and Rheinland is built in. These sections give them their original places on the map and their original captions:
+
+```ini
+[Territory]
+territory_strid = 1249
+nav_map_pos = 5.53, 10.36
+system_arrival_strid = 1374
+systems = Li01, Li02, Li03, Li04, Li05
+
+[Territory]
+territory_strid = 1250
+nav_map_pos = -1.3, 11.54
+system_arrival_strid = 1374
+systems = Br01, Br02, Br03, Br04, Br05, Br06
+
+[Territory]
+territory_strid = 1251
+nav_map_pos = 7.68, 2.78
+system_arrival_strid = 1374
+systems = Ku01, Ku02, Ku03, Ku04, Ku05, Ku06, Ku07
+
+[Territory]
+territory_strid = 1252
+nav_map_pos = 9.83, 12.51
+system_arrival_strid = 1374
+systems = Rh01, Rh02, Rh03, Rh04, Rh05
+```
 
 ---
 
