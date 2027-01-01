@@ -803,7 +803,6 @@ Declared in [AIFireControl.cpp](../../src/Game/Common/AI/AIFireControl.cpp), [Bu
 | `player_enemy_clamp_min` | int | 2 | ships | at least 0 | server | If fewer enemies than this target a player, an NPC chooses this player before other targets. Act_PlayerEnemyClamp in a mission replaces the value until the end of the session. |
 | `player_enemy_clamp_max` | int | 2 | ships | at least 0 | server | If more enemies than this target a player, an NPC chooses another target if there is one. Act_PlayerEnemyClamp in a mission replaces the value until the end of the session. |
 | `player_enemy_clamp` | bool | true | - | true, false | server | NPCs use player_enemy_clamp_min and player_enemy_clamp_max when they choose a target. false: they choose among possible targets at random. |
-| `player_matches_as_fighter_freighter` | bool | true | - | true, false | server | In attack_preference a player ship always counts as fighter or freighter. false: its real ship type counts. |
 | `fire_only_when_aimed` | bool | true | - | true, false | server | NPCs fire a weapon only if the target is inside its fire cone (turrets: inside their turning range). false: they also fire weapons that do not point at the target. |
 
 ## `[NpcLife]`

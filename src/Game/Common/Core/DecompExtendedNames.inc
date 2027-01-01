@@ -335,7 +335,6 @@
 {"NPC", "player_enemy_clamp_min"},
 {"NPC", "player_enemy_clamp_max"},
 {"NPC", "player_enemy_clamp"},
-{"NPC", "player_matches_as_fighter_freighter"},
 {"NPC", "fire_only_when_aimed"},
 {"NpcLife", "persist_distance_sp"},
 {"NpcLife", "persist_distance_mp"},

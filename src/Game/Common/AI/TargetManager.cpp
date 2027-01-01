@@ -152,7 +152,6 @@ namespace
     int s_TargetManagerEnemyClampMin = DEFAULT_PLAYER_ENEMY_CLAMP_MIN;
     int s_TargetManagerEnemyClampMax = DEFAULT_PLAYER_ENEMY_CLAMP_MAX;
     bool s_PlayerEnemyClamp = true;
-    bool s_PlayerMatchesAsFighterFreighter = true;
 
     // In metres, then two thirds and one third of it.
     float s_TargetScanRange = TARGET_SCAN_RANGE;
@@ -189,10 +188,6 @@ namespace
                            DecompExtended::SIDE_SERVER,
                            "NPCs use player_enemy_clamp_min and player_enemy_clamp_max when they "
                            "choose a target. false: they choose among possible targets at random."),
-        DecompExtended::Bool("NPC", "player_matches_as_fighter_freighter",
-                           &s_PlayerMatchesAsFighterFreighter, true, DecompExtended::SIDE_SERVER,
-                           "In attack_preference a player ship always counts as fighter or "
-                           "freighter. false: its real ship type counts."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,
@@ -456,10 +451,7 @@ AITarget* TargetManager::SelectAttackCandidate(
         {
             AITarget* const cand = candidates[i];
 
-            unsigned typeFlags = classMask & cand->GetFlags();
-            if (cand->Iface->IsPlayer() != 0 && s_PlayerMatchesAsFighterFreighter)
-                typeFlags = classMask & (OBJ_FIGHTER | OBJ_FREIGHTER);
-            if (typeFlags == 0)
+            if ((classMask & cand->GetFlags()) == 0)
                 continue;
 
             const Vector ownerPos = m_Owner->OwnerObject()->GetPosition();
