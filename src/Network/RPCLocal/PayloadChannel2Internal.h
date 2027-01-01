@@ -32,7 +32,7 @@ struct MiscObjUpdateMotd {};
 struct MiscObjUpdateAffiliation {};
 struct MiscObjUpdateRank {};
 struct MiscObjUpdatePlayerGroup {};
-struct MiscObjUpdateSystem {};
+struct MiscObjUpdateTerritory {};
 struct MiscObjUpdateFormation {};
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters);
@@ -77,8 +77,8 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, WorldObj
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
           PlayerGroupID groupID);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
-          StarSystemID systemID);
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateTerritory, GameClientID playerID,
+          int territoryStrid);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<WorldObjectID>& memberIDs);
 void Fill(CServerObjectCargoUpdatePacket& packet, WorldObjectID objectID, const EquipDesc& item);

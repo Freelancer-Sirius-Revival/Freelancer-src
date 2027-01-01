@@ -1040,6 +1040,22 @@ namespace Universe
         return s_Territories;
     }
 
+    int __cdecl GetTerritoryOrSystemStrid(StarSystemID systemID)
+    {
+        for (const Territory& territory : s_Territories)
+        {
+            if (territory.TerritoryStrid == 0)
+                continue;
+            for (const StarSystemID member : territory.Systems)
+            {
+                if (member == systemID)
+                    return territory.TerritoryStrid;
+            }
+        }
+        const ISystem* const system = GetSystem(systemID);
+        return system != nullptr ? system->GetStridName() : 0;
+    }
+
     StarSystemID __cdecl GetSystemID(const char* nickname)
     {
         const StarSystemID systemID = (StarSystemID)CreateID(nickname);

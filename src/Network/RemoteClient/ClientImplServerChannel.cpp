@@ -932,11 +932,11 @@ void CClientImpl::SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, Game
 }
 
 // Retail: 0x06b37ea0
-void CClientImpl::SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID)
+void CClientImpl::SendServerMiscObjUpdateTerritory(GameClientID clientID, GameClientID playerID, int territoryStrid)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetPlayerID(playerID);
-    packet->SetSystemID(systemID);
+    packet->SetTerritoryStrid(territoryStrid);
     PushToClient(clientID, packet);
 }
 

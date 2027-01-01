@@ -192,9 +192,9 @@ namespace
         {
             client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, wire.PlayerID, (int)wire.Rank);
         }
-        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID) != 0)
         {
-            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, wire.PlayerID, wire.SystemID);
+            client->SendServerMiscObjUpdateTerritory(LOCAL_CLIENT_ID, wire.PlayerID, wire.TerritoryStrid);
         }
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
         {
@@ -590,13 +590,13 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClie
     wire.GroupID = groupID;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
-          StarSystemID systemID)
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateTerritory, GameClientID playerID,
+          int territoryStrid)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
-    wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;
+    wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID;
     wire.PlayerID = playerID;
-    wire.SystemID = systemID;
+    wire.TerritoryStrid = territoryStrid;
 }
 
 // Without a member the flag stays clear and the client gets no formation update.

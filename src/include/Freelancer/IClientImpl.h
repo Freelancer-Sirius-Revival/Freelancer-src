@@ -168,7 +168,7 @@ public:
     void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override;
     void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID,
                                             PlayerGroupID groupID) override;
-    void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) override;
+    void SendServerMiscObjUpdateTerritory(GameClientID clientID, GameClientID playerID, int territoryStrid) override;
     void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs) override;
     void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) override;
     void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,

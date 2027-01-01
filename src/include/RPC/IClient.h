@@ -310,7 +310,8 @@ public:
     // rank is sent as a word.
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) = 0;
     virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) = 0;
-    virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) = 0;
+    // For the player list: the name of the player's territory, without one that of the system.
+    virtual void SendServerMiscObjUpdateTerritory(GameClientID clientID, GameClientID playerID, int territoryStrid) = 0;
     virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs) = 0;
 
     virtual void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) = 0;

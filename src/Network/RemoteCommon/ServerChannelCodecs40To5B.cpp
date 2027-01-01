@@ -359,10 +359,10 @@ void CServerMiscObjUpdatePacket::SetText(const std::wstring& source)
 }
 
 // Retail: 0x06b45a40
-void CServerMiscObjUpdatePacket::SetSystemID(StarSystemID value)
+void CServerMiscObjUpdatePacket::SetTerritoryStrid(int value)
 {
-    Flags |= MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;
-    SystemID = value;
+    Flags |= MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID;
+    TerritoryStrid = value;
 }
 
 // Retail: 0x06b45a50
@@ -420,9 +420,9 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     {
         stream.Put(Rank);
     }
-    if ((Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+    if ((Flags & MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID) != 0)
     {
-        stream.Put(SystemID);
+        stream.Put(TerritoryStrid);
     }
     if ((Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
     {
@@ -475,9 +475,9 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     {
         stream.Get(Rank);
     }
-    if ((Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+    if ((Flags & MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID) != 0)
     {
-        stream.Get(SystemID);
+        stream.Get(TerritoryStrid);
     }
     if ((Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
     {

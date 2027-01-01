@@ -176,7 +176,7 @@ New section of the decomp, read by `ReadTerritoryValues`. It can occur any numbe
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `territory_strid` | int | 0 | String ID of a name on the universe map. Without it the territory has no name there. The name appears when the universe map shows at least one of the `systems`: one that the player has visited, or one with `visit = 1`. |
+| `territory_strid` | int | 0 | String ID of a name on the universe map. Without it the territory has no name there. The name appears when the universe map shows at least one of the `systems`: one that the player has visited, or one with `visit = 1`. In multiplayer the same text stands in the player list of the chat window for a player in one of the `systems`, also without `nav_map_pos`; a player elsewhere is listed with the name of the system. The server's file decides that, and the client shows its own text of the ID. If several territories with this key have the same system, the first one counts. |
 | `nav_map_pos` | float x,y | none | Place of the upper left corner of the name, in the units of `pos` in `[System]`. Without it the territory has no name on the map. |
 | `system_arrival_strid` | int | 0 | String ID of the caption on arrival in the `systems`, such as 1374 (`%s System, %s Space.`). The first `%s` is the name of the system, the second the text of `territory_strid`. Without the key, and in a system without a territory, the caption is string 1373 (`%s System.`). If several territories with this key have the same system, the first one counts. |
 | `systems` | list of nicknames (repeated) | none | Systems of the territory. |

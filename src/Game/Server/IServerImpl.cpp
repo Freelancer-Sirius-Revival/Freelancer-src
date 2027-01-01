@@ -527,6 +527,10 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
         SendToAll<Message::SYSTEM_ENTER>(enterEvent);
     }
 
+    // The base can be in another system than the space that the player has left.
+    if (!SinglePlayer())
+        g_Players.SendTerritory(sessionID, base->SystemID);
+
     slot.CurrentBase = baseID;
     slot.LastBaseID = baseID;
     slot.EnteredBaseID = baseID;

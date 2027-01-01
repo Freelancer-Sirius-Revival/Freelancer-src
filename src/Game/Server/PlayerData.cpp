@@ -612,6 +612,7 @@ bool PlayerData::SelectCharacter(const CharacterID& id, GameClientID sessionID)
         g_ClientInterface->SendServerPlayerListClear(sessionID);
 
         const wchar_t* const recordName = record.Name.c_str();
+        const int ownTerritoryStrid = Universe::GetTerritoryOrSystemStrid(record.SystemID);
 
         for (const PlayerData& otherSlot : g_Players.ActivePlayers())
         {
@@ -635,8 +636,11 @@ bool PlayerData::SelectCharacter(const CharacterID& id, GameClientID sessionID)
                 g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, otherGroupID);
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
                                                                 (int)otherRank);
-                g_ClientInterface->SendServerMiscObjUpdateSystem(sessionID, other,
-                                                                  otherSlot.SystemID);
+                // SystemID can still be the system of the space that the player has left.
+                const Universe::IBase* const otherBase = Universe::GetBase(otherSlot.EnteredBaseID);
+                const StarSystemID otherSystem = otherBase != nullptr ? otherBase->SystemID : otherSlot.SystemID;
+                g_ClientInterface->SendServerMiscObjUpdateTerritory(
+                    sessionID, other, Universe::GetTerritoryOrSystemStrid(otherSystem));
             }
 
             // Also to the player himself.
@@ -644,7 +648,7 @@ bool PlayerData::SelectCharacter(const CharacterID& id, GameClientID sessionID)
             g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
                                                             (int)record.RankLevel);
-            g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);
+            g_ClientInterface->SendServerMiscObjUpdateTerritory(other, sessionID, ownTerritoryStrid);
         }
     }
 

@@ -523,6 +523,11 @@ public:
             Format(",\"value\":%u", (unsigned)affiliation));
     }
 
+    void SendServerMiscObjUpdateTerritory(GameClientID, GameClientID playerID, int territoryStrid) override {
+        const bool own = playerID == g_Session.clientID;
+        Log("territory", own ? "own" : "other", own ? "" : PlayerName(playerID), Format("%d", territoryStrid));
+    }
+
     void SendServerSetAddItem(GameClientID, int, const EquipDesc& item) override {
         Log("item_added", "", "", "", Format(",\"count\":%d,\"health\":%.2f", item.Count, item.Health));
     }

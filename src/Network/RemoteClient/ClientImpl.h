@@ -176,7 +176,7 @@ public:
                                                     ReputationGroupID affiliation) override;
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override;
     virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) override;
-    virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) override;
+    virtual void SendServerMiscObjUpdateTerritory(GameClientID clientID, GameClientID playerID, int territoryStrid) override;
     virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs) override;
     virtual void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) override;
     virtual void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,

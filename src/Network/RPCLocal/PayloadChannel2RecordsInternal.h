@@ -102,7 +102,7 @@ struct PayloadServerMiscObjUpdate
     GameClientID PlayerID;
     WorldObjectID ObjectID;
     unsigned short Rank;
-    StarSystemID SystemID;
+    int TerritoryStrid;
     PlayerGroupID GroupID;
     ContentControllerID MissionID;
     GameClientID MissionSetBy;

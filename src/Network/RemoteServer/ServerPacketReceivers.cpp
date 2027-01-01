@@ -349,10 +349,10 @@ namespace
             client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, packet.PlayerID,
                 (int)packet.Rank);
         }
-        if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID) != 0)
         {
-            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, packet.PlayerID,
-                packet.SystemID);
+            client->SendServerMiscObjUpdateTerritory(LOCAL_CLIENT_ID, packet.PlayerID,
+                packet.TerritoryStrid);
         }
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
         {

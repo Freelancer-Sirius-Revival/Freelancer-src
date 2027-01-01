@@ -136,7 +136,7 @@ public:
     unsigned int CountPlayersInSystem(StarSystemID systemID) const;
     PlayerGroupID GetGroupID(GameClientID playerID);
     void SendGroupID(GameClientID playerID, PlayerGroupID groupID);
-    void SendSystemID(GameClientID playerID, StarSystemID systemID);
+    void SendTerritory(GameClientID playerID, StarSystemID systemID);
     void BuildLocalUserDir();
     // The path of a file in the folder of the accounts.
     std::string GetLocalUserPath(const char* fileName) const;

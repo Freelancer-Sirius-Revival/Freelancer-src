@@ -292,7 +292,7 @@ void ChatChannelTable::AddChannel(ChatID id, const RenderDisplayList& name)
         ChatPlayerInfo& info = PlayerInfo[id.ID];
         info.GroupID = NO_PLAYER_GROUP_ID;
         info.Rank = 0;
-        info.SystemID = NO_SYSTEM_ID;
+        info.TerritoryStrid = 0;
         ++Generation;
         ChatNotice(__LINE__, "Channel add successful.\n");
         return;
@@ -305,7 +305,7 @@ void ChatChannelTable::AddChannel(ChatID id, const RenderDisplayList& name)
     ChatPlayerInfo& info = PlayerInfo[id.ID];
     info.GroupID = NO_PLAYER_GROUP_ID;
     info.Rank = 0;
-    info.SystemID = NO_SYSTEM_ID;
+    info.TerritoryStrid = 0;
     ++Generation;
 }
 
@@ -612,14 +612,14 @@ void ChatSetPlayerRank(GameClientID playerID, unsigned rank)
 }
 
 // Retail: 0x0046ae40
-void ChatSetPlayerSystemID(GameClientID playerID, StarSystemID systemID)
+void ChatSetPlayerTerritory(GameClientID playerID, int territoryStrid)
 {
     if (g_Chat == nullptr)
         return;
     ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->SystemID = systemID;
+    info->TerritoryStrid = territoryStrid;
     ++g_Chat->Channels.Generation;
 }
 
@@ -807,6 +807,20 @@ RenderDisplayList* ChatGetBaseName(UniverseBaseID baseID)
     const Universe::IBase* const base = Universe::GetBase(baseID);
     return CacheNewName(g_Chat->BaseNames, (unsigned)baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
+}
+
+RenderDisplayList* ChatGetTerritoryName(int territoryStrid)
+{
+    const unsigned id = (unsigned)territoryStrid;
+    RenderDisplayList* const cached = CacheFindName(g_Chat->TerritoryNames, id);
+    if (cached != nullptr)
+        return cached;
+    // An original server sends the system id.
+    const Universe::ISystem* const system = Universe::GetSystem((StarSystemID)id);
+    const unsigned ids = system != nullptr ? (unsigned)system->GetStridName() : id;
+    const bool exists = ids != 0 && GetIDsResourceModule(ids) != nullptr &&
+                        !GetIDsText(ids).empty();
+    return CacheNewName(g_Chat->TerritoryNames, id, true, exists ? ids : (unsigned)IDS_UNKNOWN);
 }
 
 // Retail: 0x0046b0d0

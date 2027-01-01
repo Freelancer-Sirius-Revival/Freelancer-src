@@ -239,7 +239,7 @@ public:
 
 // 0x54. Each sender sets one or two bits of Flags. Wire: Flags, then per set bit in this order:
 // 0x08 ObjectID, 0x04 PlayerID, 0x01 GroupID, 0x02 MissionID and MissionSetBy, 0x10 Text (u16
-// length, then the characters), 0x20 Affiliation, 0x40 the word Rank, 0x80 SystemID, 0x100 the
+// length, then the characters), 0x20 Affiliation, 0x40 the word Rank, 0x80 TerritoryStrid, 0x100 the
 // byte IDCount, then every element of IDs.
 class CServerMiscObjUpdatePacket : public CDAPacket
 {
@@ -251,7 +251,7 @@ public:
     void SetGroupID(PlayerGroupID value);
     void SetMission(ContentControllerID missionID, GameClientID missionSetBy);
     void SetText(const std::wstring& source);
-    void SetSystemID(StarSystemID value);
+    void SetTerritoryStrid(int value);
     void SetRank(unsigned short value);
     void AddID(WorldObjectID id);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -262,7 +262,7 @@ public:
     GameClientID PlayerID = NO_CLIENT_ID;
     WorldObjectID ObjectID = NO_OBJECT_ID;
     unsigned short Rank = 0;
-    StarSystemID SystemID = NO_SYSTEM_ID;
+    int TerritoryStrid = 0;  // the original has the system id here
     PlayerGroupID GroupID = NO_PLAYER_GROUP_ID;
     ContentControllerID MissionID = NO_CONTROLLER_ID;
     GameClientID MissionSetBy = NO_CLIENT_ID;

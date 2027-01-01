@@ -263,7 +263,7 @@ enum MiscObjUpdateFlag : unsigned short
     MISC_OBJ_UPDATE_FLAG_TEXT = 0x0010,
     MISC_OBJ_UPDATE_FLAG_AFFILIATION = 0x0020,
     MISC_OBJ_UPDATE_FLAG_RANK = 0x0040,
-    MISC_OBJ_UPDATE_FLAG_SYSTEM_ID = 0x0080,
+    MISC_OBJ_UPDATE_FLAG_TERRITORY_STRID = 0x0080,  // the original sends the system id here
     MISC_OBJ_UPDATE_FLAG_IDS = 0x0100,
 };
 

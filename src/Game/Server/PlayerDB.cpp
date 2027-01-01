@@ -1221,12 +1221,13 @@ void PlayerDB::SendGroupID(GameClientID playerID, PlayerGroupID groupID)
         g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(receiver.ClientID, playerID, groupID);
 }
 
-// To all players.
+// To all players, for their player lists. The original sends the system id.
 // Retail: 0x06d54900
-void PlayerDB::SendSystemID(GameClientID playerID, StarSystemID systemID)
+void PlayerDB::SendTerritory(GameClientID playerID, StarSystemID systemID)
 {
+    const int territoryStrid = Universe::GetTerritoryOrSystemStrid(systemID);
     for (const PlayerData& receiver : ActivePlayers())
-        g_ClientInterface->SendServerMiscObjUpdateSystem(receiver.ClientID, playerID, systemID);
+        g_ClientInterface->SendServerMiscObjUpdateTerritory(receiver.ClientID, playerID, territoryStrid);
 }
 
 // Usable after Init.

@@ -872,10 +872,10 @@ public:
     }
 
     // Retail: 0x06d8c3e0
-    void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID,
-                                       StarSystemID systemID) override
+    void SendServerMiscObjUpdateTerritory(GameClientID clientID, GameClientID playerID,
+                                          int territoryStrid) override
     {
-        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateSystem(), playerID, systemID);
+        SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateTerritory(), playerID, territoryStrid);
     }
 
     // Retail: 0x06d8c330

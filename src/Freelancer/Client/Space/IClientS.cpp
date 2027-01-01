@@ -1738,10 +1738,10 @@ void IClientImpl::SendServerMiscObjUpdatePlayerGroup(GameClientID /*clientID*/, 
 
 // FLPACKET_SERVER_MISCOBJUPDATE.
 // Retail: 0x0053e250
-void IClientImpl::SendServerMiscObjUpdateSystem(GameClientID /*clientID*/, GameClientID playerID,
-                                                StarSystemID systemID)
+void IClientImpl::SendServerMiscObjUpdateTerritory(GameClientID /*clientID*/, GameClientID playerID,
+                                                   int territoryStrid)
 {
-    ChatSetPlayerSystemID(playerID, systemID);
+    ChatSetPlayerTerritory(playerID, territoryStrid);
 }
 
 // FLPACKET_SERVER_MISCOBJUPDATE.

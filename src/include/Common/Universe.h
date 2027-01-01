@@ -131,8 +131,8 @@ namespace Universe
         Vector Pos{0.0f, 0.0f, 0.0f};
     };
 
-    // A [Territory] of universe.ini: a group of systems with a name on the universe map and a caption
-    // for the arrival in them. A string id is 0 without its key.
+    // A [Territory] of universe.ini: a group of systems with a name on the universe map and in the
+    // player list, and a caption for the arrival in them. A string id is 0 without its key.
     struct Territory
     {
         int TerritoryStrid = 0;
@@ -354,6 +354,9 @@ namespace Universe
 
     // In the order of the file.
     COMMON_API const std::vector<Territory>& __cdecl GetTerritories();
+    // The territory_strid of the first [Territory] that has the system and a name, otherwise the
+    // strid_name of the system; 0 for an unknown system.
+    COMMON_API int __cdecl GetTerritoryOrSystemStrid(StarSystemID systemID);
 
     COMMON_API unsigned __cdecl NumBases();  // retail: num_bases
     COMMON_API UniverseBaseID __cdecl GetBaseID(const char* nickname);  // retail: get_base_id

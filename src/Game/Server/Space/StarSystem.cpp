@@ -274,7 +274,7 @@ void CStarSystem::AddPlayer(GameClientID sessionID)
 // ones; dynamic solars are created. Then follow the reputation, the gun targets and the activations.
 void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
 {
-    g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
+    g_Players.SendTerritory(sessionID, m_SystemInfo->NicknameID);
 
     const int playerRep = g_Players[sessionID].RepVibe;
 

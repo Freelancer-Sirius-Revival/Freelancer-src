@@ -76,7 +76,7 @@ namespace
     // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
     {
-        static ChatPlayerInfo zero = {NO_PLAYER_GROUP_ID, 0u, NO_SYSTEM_ID};
+        static ChatPlayerInfo zero = {NO_PLAYER_GROUP_ID, 0u, 0};
         return &zero;
     }
 
@@ -98,8 +98,8 @@ namespace
         case CChatControl::PRIVATE_COLUMN_RANK:
             return a.Info->Rank < b.Info->Rank;
         default:
-            return LexCompare(*ChatGetSystemName(a.Info->SystemID),
-                              *ChatGetSystemName(b.Info->SystemID), false) < 0;
+            return LexCompare(*ChatGetTerritoryName(a.Info->TerritoryStrid),
+                              *ChatGetTerritoryName(b.Info->TerritoryStrid), false) < 0;
         }
     }
 
@@ -457,7 +457,7 @@ void CChatControl::AppendPrivateDetail(RenderDisplayList& text, unsigned column,
                                        const ChatPlayerInfo& info)
 {
     if (column == PRIVATE_COLUMN_SYSTEM)
-        text.Append(CRDLRefNode(*ChatGetSystemName(info.SystemID)));
+        text.Append(CRDLRefNode(*ChatGetTerritoryName(info.TerritoryStrid)));
     else if (column == PRIVATE_COLUMN_RANK)
         text.Append(CTextNode(FormatText(L"%u", info.Rank).c_str(), -1));
     else if (info.GroupID != NO_PLAYER_GROUP_ID)

@@ -39,7 +39,7 @@ struct ChatPlayerInfo
     // 0 without a group.
     PlayerGroupID GroupID;
     unsigned Rank;
-    StarSystemID SystemID;
+    int TerritoryStrid;  // the name of the system without a territory
 };
 
 class ChatChannelTable
@@ -132,6 +132,7 @@ struct ChatState
     ChatState(int capacity, int maxCount, int maxAgeMs);
 
     ChatNameCache SystemNames;
+    ChatNameCache TerritoryNames;
     ChatNameCache ShipArchNames;
     ChatNameCache BaseNames;
     ChatMessageStore Messages;
@@ -165,7 +166,7 @@ void ChatPlayerLeft(GameClientID playerID, bool notify);
 // Nothing happens for an unknown player.
 void ChatSetPlayerGroupID(GameClientID playerID, PlayerGroupID groupID);
 void ChatSetPlayerRank(GameClientID playerID, unsigned rank);
-void ChatSetPlayerSystemID(GameClientID playerID, StarSystemID systemID);
+void ChatSetPlayerTerritory(GameClientID playerID, int territoryStrid);
 // Null for an unknown player.
 RenderDisplayList* ChatFindPlayerName(GameClientID playerID);
 
@@ -194,6 +195,9 @@ int ChatGetServerMotdVersion();
 RenderDisplayList* ChatGetSystemName(StarSystemID systemID);
 RenderDisplayList* ChatGetShipArchName(GameArchetypeID shipArchID);
 RenderDisplayList* ChatGetBaseName(UniverseBaseID baseID);
+// Also takes the system id that an original server sends. "Unknown" for 0 and for a text that does
+// not exist.
+RenderDisplayList* ChatGetTerritoryName(int territoryStrid);
 
 void ChatSetInputOpen(bool open);
 
