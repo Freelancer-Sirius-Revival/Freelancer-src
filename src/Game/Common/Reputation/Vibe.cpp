@@ -52,7 +52,7 @@ namespace
                             "Factions with a reputation above this value can become the "
                             "affiliation of the player, if the reputation with the current "
                             "affiliation is 0.65 or lower. Of several factions, the one with the "
-                            "highest reputation is chosen. Story factions are excluded. Keep the "
+                            "highest reputation is chosen. Keep the "
                             "value above 0.65.")
             .Range(-1.0, 1.0),
     };
@@ -82,7 +82,6 @@ namespace
 
 // A player keeps an affiliation with a feeling above AFFILIATION_KEEP_FEELING. Otherwise the
 // faction with the highest feeling above s_AffiliationJoinFeeling becomes the affiliation, or none.
-// Story factions do not count.
 // Retail: 0x0631fdd0
 void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 {
@@ -96,9 +95,6 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
         if (relation.GroupID == Affiliation && relation.Feeling > AFFILIATION_KEEP_FEELING)
             return;
         if (relation.Feeling <= bestFeeling)
-            continue;
-
-        if (IsStoryFaction(relation.GroupID))
             continue;
 
         newAffiliation = relation.GroupID;

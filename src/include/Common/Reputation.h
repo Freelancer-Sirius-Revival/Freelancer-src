@@ -71,6 +71,9 @@ namespace Reputation
     COMMON_API unsigned __cdecl GetName(ReputationGroupID groupID);  // retail: get_name
     COMMON_API unsigned __cdecl GetShortName(ReputationGroupID groupID);  // retail: get_short_name
     COMMON_API unsigned __cdecl GetInfoCard(ReputationGroupID groupID);  // retail: get_info_card
+    // The visit key of the faction (VisitFlag): what a player knows of it from the start. 0 for an
+    // unknown faction.
+    COMMON_API unsigned char __cdecl GetVisit(ReputationGroupID groupID);
     COMMON_API unsigned __cdecl GroupCount();  // retail: group_count
     COMMON_API void __cdecl Enumerate(CRepGroupCB* callback);  // retail: enumerate
     // The feeling is 0 if one of the two is NO_AFFILIATION. Returns -1 for an unknown source and -2
@@ -80,7 +83,6 @@ namespace Reputation
     // Changes only the relation from fromID to toID and keeps it in the range -1 to 1.
     // retail: affect_relation
     COMMON_API int __cdecl AffectRelation(ReputationGroupID fromID, ReputationGroupID toID, float delta);
-    COMMON_API bool __cdecl IsStoryFaction(ReputationGroupID groupID);
     // Replaces the relations of the faction.
     // retail: set
     COMMON_API void __cdecl Set(const FixedString<16>& name, const Relation* const rels, unsigned count);

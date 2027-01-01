@@ -87,6 +87,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_colour_low`, `zone_colour_medium`, `zone_colour_high` |
 | Hail | RADIO key hails the target | Always active |
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
+| Story Factions | Factions that the faction list never shows | `visit = 128` in the `[Group]` of [`initialworld.ini`](ini/saves-and-initial-world.md#group-repeated-one-per-faction-group), instead of the mod's `storyfactions.ini` |
 | Console | Recall of sent chat lines | `[Chat] input_history_keys` |
 | FLHook crash_catcher | View distance and lifetime of NPCs in multiplayer (server) | `[Visibility] npc_view_distance`, `[NpcLife] persist_distance_mp` |
 
@@ -101,7 +102,6 @@ In multiplayer, the draw distances, roll in mouse flight, diagonal strafing and 
 | Key | Decomp | HD Edition | Reason |
 |---|---|---|---|
 | `[Physics] slow_motion_extra_damping` | true | false | With `true`, slow ships, loot and planets come to rest. With `false`, planets keep turning. Client and server must have the same value, otherwise a slow object stops on one side only. The original has this damping, so `true` works with original clients and servers. |
-| `[Reputation] story_factions` | the story factions of the stock game | the list in the mod's `storyfactions.ini` | The list belongs to the game data. Client and server read it. |
 | `[Graphics] multisample_count`, `texture_mag_filter`, `texture_min_filter`, `max_anisotropy` | 4, anisotropic, anisotropic, 16 | chosen by the installer for the graphics wrapper | The decomp needs no wrapper for them. |
 | `[Display] mode` | borderless | full screen on Windows, borderless on Wine | See [display modes](deviations.md#display-modes-and-gamma-correction). |
 | `[Hud] hide_key` | 0 (none) | the key of the HUDless plugin | The decomp assigns no key. While the HUD is hidden, comm window and chat window are hidden too. The mod discards chat that arrives in this time, the decomp keeps it in the chat history. |

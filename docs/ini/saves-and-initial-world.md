@@ -43,10 +43,11 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 
 | Line (in this order) | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| 1. `nickname` | string (max 15 characters) | none | Nickname of the group. It must be the first line of the section, because the key name is not checked. If a nickname occurs again, the string IDs of the later section count. Two nicknames can in rare cases get the same 16-bit ID. Then choose another name. |
+| 1. `nickname` | string (max 15 characters) | none | Nickname of the group. It must be the first line of the section, because the key name is not checked. If a nickname occurs again, the string IDs and the `visit` of the later section count. Two nicknames can in rare cases get the same 16-bit ID. Then choose another name. |
 | 2. `ids_name` | int | 0 | String ID of the group's name. It must be the second line of the section, because the key name is not checked. |
 | 3. `ids_info` | int | 0 | String ID of the infocard. It must be the third line of the section. A line with another key in this place is skipped and the ID is 0. |
 | 4. `ids_short_name` | int | 0 | String ID of the short name. It must be the fourth line of the section. A line with another key in this place is skipped and the ID is 0. |
+| `visit` | int | 0 | What the player knows about the group from the start, for the faction list of the player status. 0: the group is listed once the player has met it. 1: it is listed from the start. 128: it is never listed, even if a save has it as met. It can still become the affiliation of a player. It must be below the first four lines. The client reads it. New key of the decomp. |
 | `rep` (repeated) | `[float, string]` | none | Relation of this group to another group: `rep = value, group`. Value goes from -1 (hostile) to 1 (friendly) and is not checked. Repeatable. Of two lines for the same group the first one counts. A group without a `rep` line logs "save game has corrupted reputation data". |
 
 When loading a save, `LoadFeelings` treats the first value in each `[Group]` as the nickname regardless of the key name. A nickname that `InitialWorld.ini` does not define logs an error and its `rep` lines are ignored.
@@ -57,6 +58,7 @@ nickname = grp_a
 ids_name = 100001
 ids_info = 100002
 ids_short_name = 100003
+visit = 1
 rep = 0.5, grp_a
 rep = -0.3, grp_b
 ```
@@ -118,7 +120,7 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `base_collision_group` | as above | none | Damage of one part of the ship that is stored at the base. Written like `collision_group`. | multiplayer only |
 | `hull_status` / `base_hull_status` | float | 1.0 | Hull health of the ship, from 0 to 1. `base_hull_status`: ship that is stored at the base. | `hull_status` when below 1, `base_hull_status` in multiplayer only |
 | `wg` | raw line (repeated) | none | Weapon group of the character. Repeatable. Server sends the line to the client unchanged. | yes |
-| `visit` | `[int, int]` (repeated) | none | System, object or zone that the character has discovered: `visit = ID, flags`. Repeatable. ID is the ID of the nickname as a decimal number. Stock templates list systems. | yes |
+| `visit` | `[int, int]` (repeated) | none | System, object, zone or faction that the character has discovered: `visit = ID, flags`. Repeatable. ID is the ID of the nickname as a decimal number. For a faction it is the 16-bit ID of the group and the flags are 65 (1 discovered + 64 faction). Stock templates list systems. | yes |
 | `log` | `[int, count, (data, tag, flags)*]` (repeated) | none | Entry of the mission log: ID of a text, number of values, then data, tag and flags of each value. Repeatable. Tag `0x21`: a further entry follows here instead of the data. Do not write this line by hand. | yes |
 | `interface` | int | 3 | State of the client interface. Not validated. Client saves its own value here. | yes |
 

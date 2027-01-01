@@ -531,6 +531,8 @@ void MarkFactionMet(ReputationGroupID factionID)
 {
     if (factionID == NO_AFFILIATION)
         return;
+    if ((Reputation::GetVisit(factionID) & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
+        return;
     const unsigned char flags = GetPlayerVisitFlags((unsigned)factionID);
     if ((flags & VISIT_SHOWN) == 0)
         SetPlayerVisitFlags((unsigned)factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);

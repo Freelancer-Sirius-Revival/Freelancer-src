@@ -55,7 +55,6 @@ enum PlayerStatSlot
 class CNNPlayerInfo : public CWinControl
 {
 public:
-    // Also marks the factions of always_listed_factions as visited.
     CNNPlayerInfo();
     ~CNNPlayerInfo() override;
 
@@ -67,7 +66,7 @@ public:
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
-    // Lists the factions that the player has met, without those of the story.
+    // Lists the factions that the player has met, see IsFactionListed.
     void OnPlayerStats(const PlayerStatsHeader* stats, const PlayerStatsShipKills* shipKills,
                        const Reputation::Relation* reputations);
     // By rising attitude, the player's own faction last.

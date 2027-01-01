@@ -7,7 +7,6 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/DecompExtended.h"
 #include "Server/ISave.h"
 #include "DACOM/DACOM.h"
 #include "INI/CommonFileNames.h"
@@ -27,40 +26,7 @@ using CmnReputation::MIN_FEELING;
 
 namespace
 {
-    // The story factions' nicknames, separated by commas ([Reputation] story_factions).
-    char s_StoryFactionNames[0x200] =
-        "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,fc_ouk_grp,fc_uk_grp";
-
-    const DecompExtended::Key REPUTATION_KEYS[] = {
-        DecompExtended::Text("Reputation", "story_factions", s_StoryFactionNames,
-                           "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,"
-                           "fc_ouk_grp,fc_uk_grp",
-                           DecompExtended::SIDE_BOTH,
-                           "Factions that the reputation screen does not show and that cannot "
-                           "become the affiliation of a player (nicknames separated by commas).")
-            .List(),
-    };
-
-    DecompExtended::Registration s_ReputationKeysRegistration(REPUTATION_KEYS);
-
     std::map<ReputationGroupID, Group> s_Groups;
-
-    // Filled by EnsureStoryFactionIDs.
-    std::vector<ReputationGroupID> s_StoryFactionIDs;
-
-    void EnsureStoryFactionIDs()
-    {
-        if (!s_StoryFactionIDs.empty())
-            return;
-
-        char name[0x80];
-        const char* cursor = s_StoryFactionNames;
-        while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
-        {
-            ReputationGroupID id = (ReputationGroupID)MakeID(name);
-            s_StoryFactionIDs.push_back(id);
-        }
-    }
 } // namespace
 
 namespace CmnReputation
@@ -149,9 +115,12 @@ namespace
         else
             group.IDsShortName = 0;
 
+        group.Visit = 0;
         // LoadFeelings uses the rep lines. Here only their names count, for WarnUnknownNames.
         while (reader.ReadValue())
         {
+            if (reader.IsValue("visit"))
+                group.Visit = (unsigned char)reader.GetValueInt(0);
         }
     }
 } // namespace
@@ -295,6 +264,12 @@ unsigned __cdecl Reputation::GetInfoCard(ReputationGroupID groupID)
     return (unsigned)group->IDsInfo;
 }
 
+unsigned char __cdecl Reputation::GetVisit(ReputationGroupID groupID)
+{
+    const Group* group = FindGroupConst(groupID);
+    return group != nullptr ? group->Visit : 0;
+}
+
 // Retail: 0x0631f5f0
 unsigned __cdecl Reputation::GroupCount()
 {
@@ -365,13 +340,6 @@ int __cdecl Reputation::AffectRelation(ReputationGroupID fromID, ReputationGroup
 
     from->Feelings.insert(std::pair<const ReputationGroupID, float>(toID, std::clamp(delta, MIN_FEELING, MAX_FEELING)));
     return 0;
-}
-
-// Retail: 0x0631f910
-bool __cdecl Reputation::IsStoryFaction(ReputationGroupID groupID)
-{
-    EnsureStoryFactionIDs();
-    return std::find(s_StoryFactionIDs.begin(), s_StoryFactionIDs.end(), groupID) != s_StoryFactionIDs.end();
 }
 
 // Retail: 0x0631f260

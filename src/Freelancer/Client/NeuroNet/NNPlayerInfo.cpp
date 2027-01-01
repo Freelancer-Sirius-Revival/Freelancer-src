@@ -40,8 +40,6 @@
 #include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "Common/CmnMisc.h"
-#include "Common/DecompExtended.h"
-#include "Common/FixedString.h"
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
@@ -61,19 +59,15 @@ namespace
     const char UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
     const char FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
-    // [PlayerInfo] always_listed_factions: nicknames, separated by commas.
-    char s_AlwaysListedFactions[0x100] = "li_p_grp";
-
-    const DecompExtended::Key PLAYER_INFO_KEYS[] = {
-        DecompExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
-                           "li_p_grp", DecompExtended::SIDE_CLIENT,
-                           "Factions that the reputation screen lists from the start (nicknames "
-                           "of at most 15 characters, separated by commas). They are stored in "
-                           "the save as visited.")
-            .List(),
-    };
-
-    DecompExtended::Registration s_PlayerInfoKeysRegistration(PLAYER_INFO_KEYS);
+    // A faction is listed once the player has met it. Its visit key can list it from the start or
+    // never.
+    bool IsFactionListed(ReputationGroupID factionID)
+    {
+        const unsigned char visit = Reputation::GetVisit(factionID);
+        if ((visit & VISIT_UNKNOWABLE) != 0)
+            return false;
+        return ((GetPlayerVisitFlags((unsigned)factionID) | visit) & VISIT_SHOWN) != 0;
+    }
 
     bool IsMultiplayerHiddenStat(unsigned stat)
     {
@@ -167,16 +161,6 @@ CNNPlayerInfo::CNNPlayerInfo()
     {
         m_StatValues[stat] = nullptr;
         m_StatHeadings[stat] = nullptr;
-    }
-
-    // These factions are listed before the player meets them.
-    char name[0x40];
-    const char* cursor = s_AlwaysListedFactions;
-    while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
-    {
-        FixedString<16> groupName;
-        groupName = name;
-        SetPlayerVisitFlags((unsigned)Reputation::GetID(groupName), VISIT_SHOWN | VISIT_FACTION, true);
     }
 
     s_NNPlayerInfo = this;
@@ -589,14 +573,11 @@ void CNNPlayerInfo::OnPlayerStats(const PlayerStatsHeader* stats,
         nextLevel = GetIDsText(IDS_PLAYER_INFO_MISSION);
     m_StatValues[PLAYER_STAT_NEXT_LEVEL]->SetText(nextLevel.c_str());
 
-    // The factions that the player has met, without those of the story.
     m_Factions.clear();
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
         const Reputation::Relation& rep = reputations[entry];
-        if ((GetPlayerVisitFlags((unsigned)rep.GroupID) & VISIT_SHOWN) == 0)
-            continue;
-        if (Reputation::IsStoryFaction(rep.GroupID))
+        if (!IsFactionListed(rep.GroupID))
             continue;
         NNPlayerInfoFaction faction;
         faction.GroupID = rep.GroupID;

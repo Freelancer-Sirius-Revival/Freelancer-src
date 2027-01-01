@@ -20,6 +20,7 @@ namespace CmnReputation
         int IDsName = 0;
         int IDsInfo = 0;
         int IDsShortName = 0;
+        unsigned char Visit = 0;
         std::map<ReputationGroupID, float> Feelings;
     };
 
