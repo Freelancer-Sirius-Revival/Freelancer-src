@@ -904,7 +904,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     card.Title->SetVisible(show);
     if (show)
     {
-        card.Model->LoadMesh(mesh.Value, material.Value, false, false);
+        card.Model->LoadMesh(mesh.Value, material.Value, false);
         card.Title->SetTextIDs(idsName);
         RenderDisplayList text;
         text.Append(CStyleNode(TEXT_STYLE_CHAT_SYSTEM));

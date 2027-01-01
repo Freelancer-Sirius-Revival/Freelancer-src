@@ -785,7 +785,7 @@ void CNNShipTrader::SelectShip(int index)
         {
             const CGoodInfo* const hull = GoodList::FindByID(package->HullGoodID);
             const Archetype::CShipArchetype* const ship = Archetype::GetShip(hull->ShipArchID);
-            m_ShipView->LoadShip(&ship->Nickname, true, false);
+            m_ShipView->LoadShip(&ship->Nickname, false);
             EquipDescList addons;
             addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
@@ -799,7 +799,7 @@ void CNNShipTrader::SelectShip(int index)
     else
     {
         const Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
-        m_ShipView->LoadShip(&ship->Nickname, true, false);
+        m_ShipView->LoadShip(&ship->Nickname, false);
         m_ShipView->LoadEquipment(&GetPlayerEquipDescList());
         m_ViewName->SetTextIDs(ship->IDsName);
         m_ViewClass->SetTextIDs(m_CurrentClassIDs);

@@ -75,6 +75,10 @@ InstanceIndex MiscUtilLoadArchetypeInstance(const Archetype::CRootArchetype& arc
                                             std::vector<Archetype::CliMaterialEntry*>* entries,
                                             long* outHandle);
 
+// The sphere around a model and all of its parts, for the size of an object in a view. Returns the
+// radius. outCenter is in the space of the model.
+float MiscUtilGetModelSphere(InstanceIndex instance, Vector& outCenter);
+
 struct ICamera;
 
 // Also true for a sphere that is only partly in view.

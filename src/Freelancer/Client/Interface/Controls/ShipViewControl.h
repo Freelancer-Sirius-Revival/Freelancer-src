@@ -69,17 +69,14 @@ public:
     // Shows the equipment on the ship. Null removes it but keeps m_Equipment and the markers.
     void LoadEquipment(const EquipDescList* list);
     // Shows an engine instance and places the camera for its size. -1 releases the mesh.
-    // fixedDistance uses [ShipPreview] camera_distance; without it the whole ship fits into the
-    // view.
-    void SetInstance(long newInstance, bool fixedDistance);
+    void SetInstance(long newInstance);
     // Looks at the instance from above.
     void PlaceCamera();
     // Loads a mesh and shows it. materialPath can be null. An empty path only asks whether
     // something is shown.
-    bool LoadMesh(const char* path, const char* materialPath, bool fixedDistance,
-                  bool dpConnect);
+    bool LoadMesh(const char* path, const char* materialPath, bool dpConnect);
     // dpConnect: shows the damage of the player's ship.
-    bool LoadShip(const IDString* shipID, bool fixedDistance, bool dpConnect);
+    bool LoadShip(const IDString* shipID, bool dpConnect);
     // -1 changes nothing.
     void SelectInstance(long newSelection, bool flag);
     // Clears the selected instance. flag is not used.

@@ -605,8 +605,8 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
         if (shipArch != nullptr && m_Ship.ShipView != nullptr)
         {
             m_Ship.ShipView->LoadEquipment(nullptr);
-            m_Ship.ShipView->SetInstance(-1, true);
-            m_Ship.ShipView->LoadShip(&shipArch->Nickname, !m_Ship.FitView, true);
+            m_Ship.ShipView->SetInstance(-1);
+            m_Ship.ShipView->LoadShip(&shipArch->Nickname, true);
         }
 
         if (m_Ship.ShipView != nullptr)

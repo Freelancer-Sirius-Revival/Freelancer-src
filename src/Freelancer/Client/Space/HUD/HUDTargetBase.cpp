@@ -47,7 +47,6 @@
 #include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
-#include <algorithm>
 #include <math.h>
 #include <set>
 #include <stdlib.h>
@@ -148,113 +147,6 @@ namespace
         return (unsigned char)(byte * VIEW_WIRE_DIM);
     }
 } // namespace
-
-// Retail: 0x004e65d0
-HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, const Transform* xform,
-                                       bool includeShieldParts)
-{
-    float radius = 0.0f;
-    Vector center;
-    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &center);
-    const Transform* const instanceXform = InstanceTransform(instance);
-    center = TransformPoint(*instanceXform, center);
-
-    Vector local = InverseTransformPoint(*xform, center);
-    Min.x = local.x - radius;
-    Min.y = local.y - radius;
-    Min.z = local.z - radius;
-
-    local = InverseTransformPoint(*xform, center);
-    Max.x = local.x + radius;
-    Max.y = local.y + radius;
-    Max.z = local.z + radius;
-
-    ExpandChildren(instance, xform, includeShieldParts);
-}
-
-// Retail: 0x004e6580
-Vector* HUDInstanceBounds::GetCenter(Vector* out) const
-{
-    out->x = (Min.x + Max.x) * 0.5f;
-    out->y = (Min.y + Max.y) * 0.5f;
-    out->z = (Min.z + Max.z) * 0.5f;
-    return out;
-}
-
-// A shield part is left out with all of its children.
-// Retail: 0x004e69c0
-void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, const Transform* xform,
-                                        bool includeShieldParts)
-{
-    InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
-        instance, RELATED_CHILDREN, INVALID_INSTANCE_INDEX);
-    while (child != INVALID_INSTANCE_INDEX)
-    {
-        if (includeShieldParts || !IsShieldPart(child))
-        {
-            Vector center;
-            const float radius = GetPartSphere(child, &center);
-
-            Vector local = InverseTransformPoint(*xform, center);
-            Vector low;
-            low.x = local.x - radius;
-            low.y = local.y - radius;
-            low.z = local.z - radius;
-            if (low.x < Min.x)
-            {
-                Min.x = low.x;
-            }
-            if (low.y < Min.y)
-            {
-                Min.y = low.y;
-            }
-            if (low.z < Min.z)
-            {
-                Min.z = low.z;
-            }
-
-            local = InverseTransformPoint(*xform, center);
-            Vector high;
-            high.x = local.x + radius;
-            high.y = local.y + radius;
-            high.z = local.z + radius;
-            if (high.x > Max.x)
-            {
-                Max.x = high.x;
-            }
-            if (high.y > Max.y)
-            {
-                Max.y = high.y;
-            }
-            if (high.z > Max.z)
-            {
-                Max.z = high.z;
-            }
-
-            ExpandChildren(child, xform, includeShieldParts);
-        }
-        child = DALib::g_Engine->GetRelatedInstance(instance, RELATED_CHILDREN, child);
-    }
-}
-
-// Retail: 0x004e68d0
-float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter) const
-{
-    float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
-    const Transform* const xform = InstanceTransform(instance);
-    *outCenter = TransformPoint(*xform, *outCenter);
-    return radius;
-}
-
-// Retail: 0x004e6960
-bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
-{
-    const CObject* const object = static_cast<const CObject*>(
-        DALib::g_Engine->GetInstanceUserData(instance));
-    const long engineInst = instance;
-    return object->IsShieldPart(object->InstToPart(engineInst));
-}
 
 // Retail: 0x00422bc0
 void HUDSpherePick::Setup(const Vector* from, const Vector* to)
@@ -1007,6 +899,67 @@ CHUDTargetBase::~CHUDTargetBase()
     m_PartCache.Clear();
 }
 
+namespace
+{
+    struct JointAngle
+    {
+        InstanceIndex Instance;
+        float Angle;
+    };
+
+    // Turns a joint to its default position and adds its angle to outAngles.
+    void ResetJoint(InstanceIndex instance, std::vector<JointAngle>& outAngles)
+    {
+        const EngineJointBlock* const joint = DALib::g_Engine->GetInstanceRelative(instance);
+        if (joint == nullptr || joint->Type != JOINT_TYPE_REV)
+            return;
+        JointAngle current = {instance, 0.0f};
+        if (!DALib::g_Engine->GetJointParams(instance, 0, &current.Angle))
+            return;
+        outAngles.push_back(current);
+        const float defaultAngle = 0.0f;
+        DALib::g_Engine->SetJointParams(instance, 0, &defaultAngle);
+    }
+
+    // Turns all guns of an object to their default position. Returns the angles for
+    // RestoreGunJoints.
+    std::vector<JointAngle> ResetGunJoints(CObject* object)
+    {
+        std::vector<JointAngle> angles;
+        CEqObj* const eqObj = ObjectCast<CEqObj>(object, CObject::CLASS_EQ_OBJ);
+        if (eqObj == nullptr)
+            return angles;
+
+        EquipTraverser equipWalk(EQUIP_TYPE_GUN);
+        while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
+        {
+            const InstanceIndex gun = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
+            if (gun == INVALID_INSTANCE_INDEX)
+                continue;
+            ResetJoint(gun, angles);
+            InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
+                gun, RELATED_DESCENDANTS, INVALID_INSTANCE_INDEX);
+            while (child != INVALID_INSTANCE_INDEX)
+            {
+                ResetJoint(child, angles);
+                child = DALib::g_Engine->GetRelatedInstance(gun, RELATED_DESCENDANTS, child);
+            }
+        }
+        if (!angles.empty())
+            DALib::g_Engine->UpdateInstance(eqObj->GetIndex(), 0, 0.0f);
+        return angles;
+    }
+
+    void RestoreGunJoints(const CObject& object, const std::vector<JointAngle>& angles)
+    {
+        if (angles.empty())
+            return;
+        for (const JointAngle& joint : angles)
+            DALib::g_Engine->SetJointParams(joint.Instance, 0, &joint.Angle);
+        DALib::g_Engine->UpdateInstance(object.GetIndex(), 0, 0.0f);
+    }
+} // namespace
+
 // OnViewObjectChanged runs before the wireframe is built and can change the object.
 // Retail: 0x004e6270
 void CHUDTargetBase::SetViewObject(const IObjRW* target)
@@ -1042,16 +995,16 @@ void CHUDTargetBase::SetViewObject(const IObjRW* target)
         return;
     }
 
-    const Transform* const xform = &viewed->GetTransform();
-    const InstanceIndex instance = viewed->GetIndex();
-    HUDInstanceBounds bounds(instance, xform, false);
-
-    Vector center;
-    m_ViewCenter = *bounds.GetCenter(&center);
-
-    const float spanX = bounds.Max.x - bounds.Min.x;
-    const float spanZ = bounds.Max.z - bounds.Min.z;
-    m_ViewRadius = std::max<float>(spanX, spanZ) * 0.5f;
+    CObject* const object = GetViewCObject();
+    const InstanceIndex model = object->GetArchetype()->CreateInstance(nullptr);
+    if (model != INVALID_INSTANCE_INDEX)
+    {
+        DALib::g_Engine->UpdateInstance(model, 0, 0.0f);
+        m_ViewRadius = MiscUtilGetModelSphere(model, m_ViewCenter);
+        DALib::g_Engine->DestroyInstance(model);
+    }
+    else
+        m_ViewRadius = MiscUtilGetModelSphere(object->GetIndex(), m_ViewCenter);
 
     // The order of the bytes is alpha, red, green, blue.
     const ColorRGBA8& chrome = g_HUDChromeColorRGBA;
@@ -1065,7 +1018,9 @@ void CHUDTargetBase::SetViewObject(const IObjRW* target)
     const InstanceIndex buildInstance = viewed->GetIndex();
     RendererLODMap savedLods;
     BindRendererLods(buildInstance, VIEW_WIREFRAME_LOD, &savedLods);
+    const std::vector<JointAngle> gunAngles = ResetGunJoints(object);
     m_PartCache.Build(buildInstance, tag);
+    RestoreGunJoints(*object, gunAngles);
     RestoreRendererLods(savedLods);
     HideGroupAndEquipParts();
 }

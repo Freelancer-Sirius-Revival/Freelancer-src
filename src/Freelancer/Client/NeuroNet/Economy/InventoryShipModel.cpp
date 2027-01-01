@@ -35,7 +35,6 @@ InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
     , ShipArchID(NO_ARCHETYPE_ID)
     , Loadout()
-    , FitView(false)
 {
     InfoText = nullptr;
 
@@ -73,7 +72,7 @@ void InventoryShipModel::LoadShip(const EquipDescList* source, bool newDPConnect
 
     if (ShipView != nullptr)
     {
-        ShipView->LoadShip(&shipArch->Nickname, !FitView, newDPConnect);
+        ShipView->LoadShip(&shipArch->Nickname, newDPConnect);
         ShipView->LoadEquipment(source);
     }
 

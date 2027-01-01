@@ -379,8 +379,6 @@ void CNNInventory::CreateShipView(const Vector& base, bool ownWindow)
 // large as the five boxes of the rows, which it replaces.
 void CNNInventory::CreateShipViewControls(const Vector& base, bool ownWindow)
 {
-    m_Ship.FitView = true;
-
     const Vector framePosition = base + Vector{0.248f, -0.267f, 0.0f};
     const Vector frameHalfExtents = {0.138f, 0.17f, 0.0f};
     m_ShipViewFrame = CreateWireStaticControl(WIRE_FLAGS_NONE, "ShipView_Frame", &framePosition,

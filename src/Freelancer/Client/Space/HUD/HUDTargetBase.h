@@ -37,28 +37,6 @@ struct CEqObj;
 struct CShip;
 struct CSimple;
 
-// The box around an object and its parts. Each part counts as a sphere.
-struct HUDInstanceBounds
-{
-    Vector Max;
-    Vector Min;
-
-    // The box is in the space of xform.
-    HUDInstanceBounds(InstanceIndex instance, const Transform* xform, bool includeShieldParts);
-
-    HUDInstanceBounds() = default;
-
-    Vector* GetCenter(Vector* out) const;
-
-    // Without includeShieldParts a shield is left out with its children.
-    void ExpandChildren(InstanceIndex instance, const Transform* xform, bool includeShieldParts);
-
-    // outCenter is in world space.
-    float GetPartSphere(InstanceIndex instance, Vector* outCenter) const;
-
-    bool IsShieldPart(InstanceIndex instance) const;
-};
-
 // Finds the part that lies closest to a ray.
 struct HUDSpherePick
 {

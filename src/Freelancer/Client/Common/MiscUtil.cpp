@@ -569,6 +569,13 @@ InstanceIndex MiscUtilLoadArchetypeInstance(const Archetype::CRootArchetype& arc
     return instance;
 }
 
+float MiscUtilGetModelSphere(InstanceIndex instance, Vector& outCenter)
+{
+    float radius = 0.0f;
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &outCenter);
+    return radius;
+}
+
 // Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, const Vector* center, float radius)
 {

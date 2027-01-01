@@ -5,11 +5,11 @@
 #include "ShipViewControl.h"
 
 #include "Common/Graphics/EngineLight.h"
+#include "Common/MiscUtil.h"
 #include "GameFlow/ObjectShip.h"
 #include "Space/Effects/EquipVisualSet.h"
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUD.h"
-#include "Space/HUD/HUDTarget.h"
 #include "ToolTipHoverInfo.h"
 #include "UIPulse.h"
 #include "Common/Graphics/OpenGL.h"
@@ -39,10 +39,6 @@ namespace
 {
     CWinfactory<CShipViewControl> s_ShipViewControlFactory(CShipViewControl::FACTORY_NAME);
 
-    // [ShipPreview] fixed_camera_distance.
-    bool s_UseFixedCameraDistance = true;
-    // [ShipPreview] camera_distance.
-    float s_FixedCameraDistance = 14.0f;
     // [ShipPreview] zoom_speed, zoom_inverse, zoom_min_distance, zoom_max_distance.
     float s_PreviewZoomSpeed = 3.0f;
     bool s_PreviewZoomInverse = false;
@@ -50,16 +46,6 @@ namespace
     float s_PreviewZoomMaxDistance = 100.0f;
 
     const DecompExtended::Key SHIP_PREVIEW_KEYS[] = {
-        DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "Ship previews of the ship dealer and the ship trader show all ships "
-                           "from the same distance, so their sizes can be compared. false: each "
-                           "ship fills the preview. Ship view of the inventory always fills it."),
-        DecompExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
-                            DecompExtended::SIDE_CLIENT, "m",
-                            "Ship size that fills the preview with fixed_camera_distance, as a "
-                            "radius. Larger values move the camera away, so ships look smaller.")
-            .AtLeast(0.0),
         DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 3.0f,
                             DecompExtended::SIDE_CLIENT, "m per wheel notch",
                             "Distance that the camera of ship previews (dealers, inventory) moves "
@@ -86,6 +72,8 @@ namespace
     const float PREVIEW_Z_FAR = 10000.0f;
     // For ships with a radius of 1 or more.
     const float MIN_FRAMED_REACH = 2.0f;
+    // The zoom settings are for a ship of this radius, the one of the original's ship previews.
+    const float ZOOM_REFERENCE_RADIUS = 14.0f;
     const float MOUSE_RAY_PROJECT_DISTANCE = 1000.0f;
     // A hull is long when its two smaller extents are less than this share of the sum of all three.
     const float MINOR_EXTENTS_MAX_SHARE = 0.5f;
@@ -574,7 +562,7 @@ void CShipViewControl::LoadEquipment(const EquipDescList* list)
 }
 
 // Retail: 0x00585380
-void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
+void CShipViewControl::SetInstance(long newInstance)
 {
     // The parts with the hardpoints are deleted with the old mesh.
     m_Marked.clear();
@@ -588,37 +576,8 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
         return;
     }
     m_Instance = newInstance;
-    const InstanceIndex handle = newInstance;
-
-    // The centre in the space of the instance.
-    Transform xform = *DALib::g_Engine->GetInstanceTransform(handle);
-    float radius = 0.0f;
-    Vector centre;
-    DALib::g_Engine->GetInstanceExtent(handle, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
-    const Vector world = TransformPoint(*DALib::g_Engine->GetInstanceTransform(handle), centre);
-    Vector local = InverseTransformPoint(xform, world);
-
-    const Vector extent = {radius, radius, radius};
-    HUDInstanceBounds bounds;
-    bounds.Min = local - extent;
-    local = InverseTransformPoint(xform, world);
-    bounds.Max = local + extent;
-    bounds.ExpandChildren(handle, &xform, true);
-
-    m_Center = (bounds.Max + bounds.Min) * 0.5f;
-    m_FramingRadius =
-        std::max<float>(bounds.Max.x - bounds.Min.x, bounds.Max.z - bounds.Min.z) * 0.5f;
-
-    // The bounding sphere can have its centre beside the origin.
-    float extentRadius = m_FramingRadius;
-    Vector extentCentre;
-    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &extentRadius, &extentCentre);
-    m_FramingRadius += Length(extentCentre);
-    if (fixedDistance && s_UseFixedCameraDistance)
-        m_FramingRadius = s_FixedCameraDistance;
-
     m_ZoomOffset = 0.0f;
-    PlaceCamera();
+    FitCamera();
     m_ScreenRect[3] = 0;
     m_ScreenRect[2] = 0;
     m_ScreenRect[1] = 0;
@@ -661,10 +620,9 @@ bool CShipViewControl::MouseWheelEvent(int value)
     if (s_PreviewZoomSpeed == 0.0f || m_Instance == -1 || value == 0)
         return CWinControl::MouseWheelEvent(value);
 
-    // The settings are for a ship at the fixed distance. A large ship that fits into the view is
-    // further away.
-    const float fixedReach = s_FixedCameraDistance / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT);
-    const float scale = fixedReach > 0.0f ? std::max<float>(m_FramedReach / fixedReach, 1.0f) : 1.0f;
+    // A larger ship is further away.
+    const float referenceReach = ZOOM_REFERENCE_RADIUS / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT);
+    const float scale = std::max<float>(m_FramedReach / referenceReach, 1.0f);
 
     // One step per event, whatever its value.
     const bool nearer = (value > 0) != s_PreviewZoomInverse;
@@ -687,8 +645,7 @@ bool CShipViewControl::MouseWheelEvent(int value)
 }
 
 // Retail: 0x00585890
-bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool fixedDistance,
-                               bool dpConnect)
+bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool dpConnect)
 {
     if (path == nullptr || path[0] == '\0')
         return m_Instance != -1;
@@ -698,17 +655,14 @@ bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool
     // The engine crashes on the transform of a missing instance.
     if (!m_ShipHolder.HasInstance())
     {
-        SetInstance(-1, fixedDistance);
+        SetInstance(-1);
         return false;
     }
-    if (dpConnect)
-        GFShipApplyCollisionDamage(m_ShipHolder.EngineInstance);
-    SetInstance(m_ShipHolder.EngineInstance, fixedDistance);
+    SetInstance(m_ShipHolder.EngineInstance);
 
     // Moves the centre of the ship to the origin.
-    float radius;
     Vector extentCentre;
-    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &extentCentre);
+    MiscUtilGetModelSphere(m_Instance, extentCentre);
     Transform framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
     Vector delta = extentCentre - framed.translation;
     const Vector local = InverseRotateVector(framed.rotation, delta);
@@ -717,16 +671,19 @@ bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool
     placed.translation = local;
     DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
     DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
-    if (!fixedDistance)
-        FitCamera();
+    FitCamera();
+
+    // Only now, so that the ship has the same size and place with and without its lost parts.
+    if (dpConnect)
+        GFShipApplyCollisionDamage(m_ShipHolder.EngineInstance);
     return m_Instance != -1;
 }
 
+// The whole ship fits into the view from every side. The original shows every ship from the same
+// distance, so that large ones reach beyond the view.
 void CShipViewControl::FitCamera()
 {
-    float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &m_Center);
-    m_FramingRadius = radius * FITTED_VIEW_SHARE;
+    m_FramingRadius = MiscUtilGetModelSphere(m_Instance, m_Center) * FITTED_VIEW_SHARE;
     // The view is narrower than high, and the angle of the camera is the vertical one.
     const float aspect = m_ViewSize.y != 0.0f ? fabsf(m_ViewSize.x / m_ViewSize.y) : 1.0f;
     if (aspect > 0.0f && aspect < 1.0f)
@@ -735,7 +692,7 @@ void CShipViewControl::FitCamera()
 }
 
 // Retail: 0x00585a90
-bool CShipViewControl::LoadShip(const IDString* newShipID, bool fixedDistance, bool dpConnect)
+bool CShipViewControl::LoadShip(const IDString* newShipID, bool dpConnect)
 {
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
@@ -743,7 +700,7 @@ bool CShipViewControl::LoadShip(const IDString* newShipID, bool fixedDistance, b
     if (ship == nullptr)
     {
         m_ShipID.Clear();
-        SetInstance(-1, fixedDistance);
+        SetInstance(-1);
         return false;
     }
 
@@ -751,7 +708,7 @@ bool CShipViewControl::LoadShip(const IDString* newShipID, bool fixedDistance, b
     Archetype::CliMaterialEntry* entries[4];
     const int entryCount = Archetype::ResolveMaterialEntryList(
         Archetype::CliObjMaterialPaths(ship->Companion), entries, _countof(entries));
-    LoadMesh(ship->DAArchetype.Value, 0, fixedDistance, dpConnect);
+    LoadMesh(ship->DAArchetype.Value, nullptr, dpConnect);
     for (int index = 0; index < entryCount; ++index)
         Archetype::ReleaseMaterialEntrySlot(&entries[index]);
     return true;

@@ -417,8 +417,6 @@
 {"ShipDealer", "preview_yaw"},
 {"ShipDealer", "preview_pitch"},
 {"ShipDealer", "preview_roll"},
-{"ShipPreview", "fixed_camera_distance"},
-{"ShipPreview", "camera_distance"},
 {"ShipPreview", "zoom_speed"},
 {"ShipPreview", "zoom_inverse"},
 {"ShipPreview", "zoom_min_distance"},
