@@ -69,6 +69,8 @@ namespace
     constexpr float PATROL_POINT_RANGE = 500.0f;
     // A directive leads to the path point when no axis differs by more than this, squared.
     constexpr double PATROL_POINT_MATCH_SQUARED = 1.0;
+    // Patrols of lawful factions leave players they like better than this alone.
+    constexpr float LAWFUL_SCAN_MAX_PLAYER_ATTITUDE = 1.0f;
     // Patrols of unlawful factions leave players they like better than this alone.
     constexpr float UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE = 0.2f;
     constexpr float LOOT_GOTO_RANGE = 50.0f;
@@ -476,7 +478,7 @@ bool CCargoScanRoute::FindScanTarget()
         {
             const CFactionProps* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
-                                                                         : 1.0f;
+                                                                         : LAWFUL_SCAN_MAX_PLAYER_ATTITUDE;
         }
         if (attitude < SCAN_MIN_ATTITUDE)
             continue;
