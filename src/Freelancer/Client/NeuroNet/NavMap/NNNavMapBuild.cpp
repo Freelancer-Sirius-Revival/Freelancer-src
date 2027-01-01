@@ -40,14 +40,7 @@ namespace
 
 bool CNNNavMap::HasSystemMap() const
 {
-    if (m_CurrentSystem == nullptr)
-        return false;
-    for (const StarSystemID skipped : m_SkipSystemIDs)
-    {
-        if (skipped == m_CurrentSystem->GetID())
-            return false;
-    }
-    return true;
+    return m_CurrentSystem != nullptr && m_CurrentSystem->HasNavMap;
 }
 
 // Retail: 0x004917c0

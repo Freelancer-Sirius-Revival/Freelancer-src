@@ -448,11 +448,6 @@ CNNNavMap::CNNNavMap()
     DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
                                       reinterpret_cast<void**>(&m_IndexBuffer));
     DALib::g_Pipeline->QueryInterface(IID_IRPDraw, reinterpret_cast<void**>(&m_Draw));
-
-    m_SkipSystemIDs[0] = Universe::GetSystemID("St02");
-    m_SkipSystemIDs[1] = Universe::GetSystemID("St03");
-    m_SkipSystemIDs[2] = Universe::GetSystemID("St03b");
-    m_SkipSystemIDs[3] = Universe::GetSystemID("St02c");
 }
 
 // Retail: 0x0048e650

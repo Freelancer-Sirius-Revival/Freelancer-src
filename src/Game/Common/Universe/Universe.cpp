@@ -195,6 +195,10 @@ namespace
             {
                 record.NavMapScale = reader.GetValueFloat(0);
             }
+            else if (reader.IsValue("nav_map"))
+            {
+                record.HasNavMap = reader.GetValueBool(0);
+            }
             else if (reader.IsValue("links"))
             {
                 // Not used.

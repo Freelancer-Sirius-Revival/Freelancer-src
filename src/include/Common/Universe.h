@@ -126,6 +126,7 @@ namespace Universe
         int IDsInfo = 0;
         unsigned char Visit = 0;
         float NavMapScale = 1.0f;
+        bool HasNavMap = true;  // false: the nav map of the system stays empty
         Vector Pos{0.0f, 0.0f, 0.0f};
     };
 

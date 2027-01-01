@@ -43,6 +43,7 @@ Read by `ReadSystemValues`; `CCommReferrable::ReadCommINIData` in [Watchable.cpp
 | `ids_info` | int | 0 | String ID of the infocard. |
 | `visit` | int | 0 | What the player knows about the system from the start. Sum of: 1 (nav map shows the system), 128 (it is never discovered). |
 | `NavMapScale` | float | 1 | Scale of the system on nav map. With a larger value objects are farther apart and the map covers less space. Sector names such as D4 follow this scale. |
+| `nav_map` | bool | true | `false`: nav map of the system stays empty. It shows no objects, zones or trade lanes, and "Nav Map not available" in place of the system name. New key of the decomp; the original does this only for `St02`, `St03`, `St03b` and `St02c`. |
 | `links` | none | n/a | No effect. |
 | `pos` | float x,y[,z] | previous block's position | Position of the system on the map of all systems: `pos = x, y`. Without `pos` and `real_pos` the system gets the position of the system before it, and an error is logged. |
 | `real_pos` | float x,y,z | see `pos` | Same as `pos`. If both are present, the later one counts. |

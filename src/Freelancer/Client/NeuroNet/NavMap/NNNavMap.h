@@ -307,7 +307,7 @@ public:
     void BuildMapZones();
     // Whether an object other than a lane ring or sun, or a zone of the map, has been visited.
     bool HasVisitedContent() const;
-    // False for the systems whose map stays empty.
+    // False for a system with nav_map = false in universe.ini, whose map stays empty.
     bool HasSystemMap() const;
     // The place of the player on the current view and the heading in degrees. A docked player is at
     // the object of the base. systemScale is the scale of the player's system; the universe view
@@ -598,9 +598,6 @@ private:
     CWinControl* m_ContinueButton = nullptr;        // only in a briefing
     CWinControl* m_ContinueText = nullptr;          // only in a briefing
     bool m_Briefing = false;                        // the map belongs to a mission briefing
-    static constexpr int SKIPPED_SYSTEMS = 4;
-    // Systems of the story whose map stays empty.
-    StarSystemID m_SkipSystemIDs[SKIPPED_SYSTEMS] = {};
     CRichTextWin* m_InfoCard = nullptr;
     CWinControl* m_CloseInfocardButton = nullptr;
     CWinControl* m_CloseInfocardText = nullptr;
