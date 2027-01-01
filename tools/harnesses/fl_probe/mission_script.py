@@ -117,35 +117,6 @@ def parse_mission(text: str, name: str) -> MissionScript:
     return script
 
 
-def corrections_source(repo_root: Path) -> str:
-    return (repo_root / "src/Game/Content/Missions/MissionCorrections.cpp").read_text(encoding="latin1")
-
-
-def add_corrections(script: MissionScript, source: str) -> None:
-    """Adds the actions and triggers that Content.dll adds to the original script, from the tables in
-    `source` (corrections_source)."""
-    for path, trigger, _, line in re.findall(r'\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\}', source):
-        if path.lower().endswith(f"\\{script.name}.ini") and trigger.lower() in script.triggers:
-            key, _, value = line.partition("=")
-            values = [part.strip() for part in value.split(",")]
-            script.triggers[trigger.lower()].actions.append((_name(key.strip()), values))
-    # {path, nickname, "line\n" "line\n" "line"}
-    for path, trigger, lines in re.findall(r'\{"([^"]+)",\s*"([^"]+)",\s*("(?:[^"]+"\s*")+[^"]+")\}', source):
-        if path.lower().endswith(f"\\{script.name}.ini"):
-            text = "".join(re.findall(r'"([^"]+)"', lines)).replace("\\n", "\n")
-            added = parse_mission(f"[Trigger]\nnickname = {trigger}\n{text}", script.name)
-            script.triggers.update(added.triggers)
-
-
-def name_added_triggers(script: MissionScript, events: list[dict[str, Any]]) -> None:
-    """Gives the triggers of the script their names in `events`. The probe knows only the names in the
-    file and writes the id of an added trigger."""
-    names = {f"0x{nickname_id(name):08x}": name for name in script.triggers}
-    for event in events:
-        if event.get("event") == "trigger":
-            event["name"] = names.get(event.get("name", ""), event.get("name", ""))
-
-
 def _id_table() -> list[int]:
     table = []
     for value in range(256):
@@ -682,9 +653,7 @@ def main() -> int:
         path = find_script(data_dir, name)
         if path is None:
             parser.error(f"no script {name}.ini in {data_dir / 'MISSIONS'}")
-        script = parse_mission(bini_to_text(path.read_bytes()), name.lower())
-        add_corrections(script, corrections_source(REPO_ROOT))
-        return script
+        return parse_mission(bini_to_text(path.read_bytes()), name.lower())
 
     if args.command == "table":
         names = args.script or [path.stem for path in sorted((data_dir / "MISSIONS").glob("M*/m*.ini"))

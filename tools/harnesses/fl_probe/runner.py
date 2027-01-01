@@ -3858,8 +3858,6 @@ def _run_scenario(
         script_file = mission_script.find_script(REPO_ROOT / "DATA", script_name)
         script_text = bini_to_text(script_file.read_bytes()) if script_file is not None else ""
         script = mission_script.parse_mission(script_text, script_name)
-        mission_script.add_corrections(script, mission_script.corrections_source(REPO_ROOT))
-        mission_script.name_added_triggers(script, events)
         fps = float((clock or {}).get("fps") or 60.0)
         expect_results += mission_script.check_story(events, story_checks, script, fps, first_run is not None)
     expect_results += user_file_results

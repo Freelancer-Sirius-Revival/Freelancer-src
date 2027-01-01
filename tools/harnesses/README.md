@@ -768,7 +768,6 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `save_unknown_base.ini` | A save whose base the game does not have starts at the home base of new characters (GA-250). |
 | `regress_launch_no_dock.ini` | A launch from a base without a dock starts beside its station (GA-251). |
 | `no_hit_points.ini` | A station and cargo with `hit_pts = 0` count as undamaged: the ship docks (GA-252). |
-| `script_*.ini` | Missions 2, 3 and 9 go on when the player is faster than the script expects or meets a patrol near the arch (CB-295 to CB-297). |
 | `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
 | `regress_scroll_arrow.ini` | A held arrow of a scroll bar moves the list as fast at 240 frames per second as at 60 (CB-349). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
