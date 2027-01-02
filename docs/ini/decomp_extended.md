@@ -317,7 +317,6 @@ Declared in [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp), [SrvEqObj.cpp]
 |---|---|---|---|---|---|---|
 | `cloak_counts_in_total_hit_points` | bool | true | - | true, false | server | Hit points of a cloaking device count towards the total hit points of its ship. Damage of hazard zones depends on that total. |
 | `weapons_offline_recovery_time` | double | 60 | s | at least 0 | server | On an object whose weapons are offline, a hull at zero health and disabled launchers are repaired to full this long after their last damage. |
-| `player_equipment_fixed_damage` | float | 0 | hit points | at least 0 | server | Above 0: every hit on mounted equipment of a player ship deals this damage, no matter how strong the shot is. It is still divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by difficulty. 0: damage of the shot counts. |
 | `explosion_hull_falloff` | bool | false | - | true, false | server | true: hull damage of an explosion drops with distance in three steps, as in the original. false: every object in range takes full hull damage. Damage to shields and equipment drops with distance in both cases. |
 | `armor_reduces_zone_damage` | bool | true | - | true, false | server | Armour upgrades also reduce hull damage of zones (radiation, nebula clouds). false: they reduce only other hull damage. |
 

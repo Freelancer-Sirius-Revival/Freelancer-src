@@ -115,7 +115,6 @@
 {"CruiseProgress", "show_charge_text"},
 {"Damage", "cloak_counts_in_total_hit_points"},
 {"Damage", "weapons_offline_recovery_time"},
-{"Damage", "player_equipment_fixed_damage"},
 {"Damage", "explosion_hull_falloff"},
 {"Damage", "armor_reduces_zone_damage"},
 {"DamageIndicator", "fade_time"},

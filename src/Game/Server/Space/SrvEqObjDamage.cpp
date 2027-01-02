@@ -33,18 +33,7 @@ namespace
     // [Damage] explosion_hull_falloff. Off: full damage at any distance.
     bool s_ExplosionHullFalloff = false;
 
-    // [Damage] player_equipment_fixed_damage. 0 keeps the damage of the hit.
-    float s_PlayerEquipmentFixedDamage = 0.0f;
-
     const DecompExtended::Key EQ_OBJ_DAMAGE_KEYS[] = {
-        DecompExtended::Float("Damage", "player_equipment_fixed_damage",
-                            &s_PlayerEquipmentFixedDamage, 0.0f, DecompExtended::SIDE_SERVER,
-                            "hit points",
-                            "Above 0: every hit on mounted equipment of a player ship deals this "
-                            "damage, no matter how strong the shot is. It is still divided by "
-                            "PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by difficulty. 0: "
-                            "damage of the shot counts.")
-            .AtLeast(0.0),
         DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, false,
                            DecompExtended::SIDE_SERVER,
                            "true: hull damage of an explosion drops with distance in three "
@@ -636,11 +625,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     // difficulty counts, too.
     double applied = damage;
     if (CAttachedEquip::Cast(equip) != nullptr && OwnerPlayer() != NO_CLIENT_ID)
-    {
-        if (damage > 0.0f && s_PlayerEquipmentFixedDamage > 0.0f)
-            damage = s_PlayerEquipmentFixedDamage;
         applied = ScaleByDifficulty(damage / g_GameConsts.PlayerAttachedEquipHitPtsScale);
-    }
 
     if (damage > 0.0f)
         newHitPts = SubtractDamage(current, applied);
