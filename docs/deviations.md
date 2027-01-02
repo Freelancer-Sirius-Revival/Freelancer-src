@@ -366,14 +366,14 @@ Stations and mooring fixtures have mooring points for transports and capital shi
 
 Now a player's ship lands at the base when it moors, with the behaviour of adoxa's Moors plugin. In multiplayer, the client and the server both need this version.
 
-- A ship uses moors when its `mission_property` in `shiparch.ini` is `can_use_med_moors` or `can_use_large_moors` and it has no `can_use_berths`. No ship on sale in the stock game does, so this has a use only in mods.
+- A ship uses moors when its `mission_property` in `shiparch.ini` is `can_use_small_moors`, `can_use_med_moors` or `can_use_large_moors` and it has no `can_use_berths`. No ship on sale in the stock game does, so this has a use only in mods.
 - The Dock manoeuvre is offered for objects that have only mooring points, such as mooring fixtures. The station still refuses a ship that fits none of its terminals.
 - At a base with several dockable objects the ship launches from the first one that has a free terminal for it. At a planet a moored ship leaves from the mooring fixture and not from the docking ring.
 - The ship launches facing the moor and backs out. Then the player has control, and the ship still faces the moor. NPCs turn around after backing out, as in the original. The original ends a player's launch after 15 s, so a slow ship can hand back control before it has backed out completely.
 - Mooring needs a base: at a mooring point of an object without one the ship stays in space.
 - In multiplayer, other players see a ship that has moored disappear, because its player is in the base.
 
-Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones.
+Some details differ from the plugin. The plugin launches a moored ship from the last dockable object of the base, whether or not that has a mooring point, and does not test for a base. In single player, ships that use berths still launch from the first berth, where the plugin picks a random one. The launch direction is exact at tilted stations too. Small mooring points follow the same rule as medium and large ones. The original knows `docking_sphere = moor_small` but ignores `mission_property = can_use_small_moors`, so no ship could use them, except an NPC with that name as its `npc_class`.
 
 ### Interface
 

@@ -235,14 +235,14 @@ The behaviour aborts after 15 s for a player's ship and after 60 s for an NPC, a
 :::excerpt CLaunchBehavior::StartLaunchSequence
 from: switch \(\(int\)type\)
 to: default:
-caption: A berth exit faces out of the bay and ends at half throttle. A mooring exit turns the ship around at the outer point.
+caption: A berth exit faces out of the bay and ends at half throttle. A mooring exit turns an NPC around at the outer point.
 :::
 
 | `docking_sphere` type | Orientation of the three points | At the outer point |
 |---|---|---|
 | `berth` | turned 180 degrees about their Y axis, so the ship faces out of the bay | throttle `[Launch] berth_exit_throttle` (default 0.5) |
 | `ring`, `pad`, `jump`, `airlock` | turned 180 degrees about their Y axis | throttle unchanged |
-| `moor_small`, `moor_medium`, `moor_large` | as in the model; never a straight path | turns the ship around |
+| `moor_small`, `moor_medium`, `moor_large` | as in the model; never a straight path | turns an NPC around; a player's ship keeps its heading |
 
 When the behaviour ends, [[CLaunchBehavior::OnDisengage]] switches the shield and avoidance on and reports the Launch directive as completed, also after an abort. The manager calls [[CLaunchAction::OnDirectiveComplete]], which clears the control exclusion and reports the launch completion.
 

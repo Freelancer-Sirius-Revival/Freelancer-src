@@ -369,9 +369,10 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
             }
             else if (reader->IsValue("mission_property"))
             {
-                // "can_use_med_moors" stands for the can_use_medium_moors property.
                 if (_stricmp(reader->GetValueString(), "can_use_berths") == 0)
                     AppendUnique(&properties, ID_CAN_USE_BERTHS);
+                else if (_stricmp(reader->GetValueString(), "can_use_small_moors") == 0)
+                    AppendUnique(&properties, ID_CAN_USE_SMALL_MOORS);
                 else if (_stricmp(reader->GetValueString(), "can_use_med_moors") == 0)
                     AppendUnique(&properties, ID_CAN_USE_MEDIUM_MOORS);
                 else if (_stricmp(reader->GetValueString(), "can_use_large_moors") == 0)
