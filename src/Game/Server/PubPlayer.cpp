@@ -336,7 +336,7 @@ SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outVal
         else
         {
             const int unit = (int)(item.Health * itemGood->Price);
-            outValue += (float)(unit * item.Count) * Resale::g_UsedEquipmentFraction;
+            outValue += (float)(unit * item.Count) * Resale::USED_EQUIPMENT_FRACTION;
         }
     }
     return 0;

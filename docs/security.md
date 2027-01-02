@@ -92,9 +92,9 @@ displays the balance returned by the server.
 |---|---|
 | Goods other than ships and hulls | At a fixed-price base, multiply the local price by the quantity for goods priced up to 9,999,999 credits. For goods without ammunition, correct and log discrepancies (`cash_buy`, observed). |
 | Items sold with ammunition | Charge for the item at purchase. Charge for the ammunition when it is added, at its price times the quantity added, up to the quantity purchased, if its purchase follows within two seconds of the cash request. A purchase that stops before the ammunition arrives (base exit, disconnect, another request) has paid for the item only, and later ammunition is a separate purchase. |
-| Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity, but not for more units than the player has. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). Refuse the sale when the base, good or quantity differs from the announcement (`cash_sale`, impossible) or the player does not have the item (`cash_sale`, observed): pay nothing, remove nothing and send the client its equipment list. |
+| Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity, but not for more units than the player has. For other items, cap the requested payment at the full price. Log discrepancies (`cash_sale`, observed). Refuse the sale when the base, good or quantity differs from the announcement (`cash_sale`, impossible) or the player does not have the item (`cash_sale`, observed): pay nothing, remove nothing and send the client its equipment list. |
 | Incomplete sale | Cancel the payment and log `cash_no_sale` (observed) if another request arrives first, the player leaves the base or the connection closes. |
-| Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. Resale fractions below 1 count as 1, and at a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
+| Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. At a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
 | Mission rewards, bribes, player trades | The server's amount, as in the original. |
 
 ### Amounts the client still controls
@@ -117,9 +117,8 @@ The server assumes the client uses the default price ceiling of 9,999,999 credit
 
 The client calculates hull repair costs with
 [`[Repair] hull_cost_from_ship_price`](ini/decomp_extended.md#repair), and the server does not
-check them. Both sides must use the same
-[`[Economy]`](ini/decomp_extended.md#economy) resale fractions because the server uses its
-own configuration to calculate prices.
+check them. The resale fractions of ships and used equipment are fixed in the code. Client and
+server need versions with the same values.
 
 ## Required reputation
 

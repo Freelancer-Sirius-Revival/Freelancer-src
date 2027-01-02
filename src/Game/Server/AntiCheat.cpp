@@ -11,7 +11,6 @@
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
 #include "Common/DecompExtended.h"
-#include "Common/ResaleFractions.h"
 #include "Common/StringCache.h"
 #include "Common/Constants.h"
 #include "Common/FLIDMaker.h"
@@ -143,8 +142,6 @@ namespace
     const double REPAIR_PAYMENT_WINDOW = 5.0;
     // The default of [Market] max_good_price of the client.
     const float CLIENT_MAX_GOOD_PRICE = 9999999.0f;
-    // The client adds it to the price of used equipment before it cuts the fraction.
-    const double USED_PRICE_ROUNDING = 0.4999989867210388;
     // Limits of a valid orientation.
     const double MIN_QUATERNION_LENGTH_SQ = 0.81;
     const double MAX_QUATERNION_LENGTH_SQ = 1.21;
@@ -559,8 +556,6 @@ namespace
     double ShipTradeBound(const PlayerData& player, const CGoodInfo& package)
     {
         const UniverseBaseID baseID = player.CurrentBase;
-        const double usedFraction =
-            Resale::g_UsedEquipmentFraction > 1.0f ? (double)Resale::g_UsedEquipmentFraction : 1.0;
         double priceScale = 1.0;
         const BaseEntry* const entry = GetBaseDB()->FindBase(baseID);
         if (entry != nullptr && entry->Data != nullptr)
@@ -573,16 +568,15 @@ namespace
             bound += (double)hullPrice * priceScale + 1.0;
 
         for (const EquipDesc& item : player.Equipment)
-            bound += (ArchPrice(baseID, item.ArchID) * priceScale * usedFraction + 1.0) * (double)item.Count;
+            bound += (ArchPrice(baseID, item.ArchID) * priceScale + 1.0) * (double)item.Count;
         for (const EquipDesc& item : package.AddonLow)
             bound += (ArchPrice(baseID, item.ArchID) * priceScale + 1.0) * (double)item.Count;
         return bound;
     }
 
     // What a sale pays. A stackable item gets its full price. For any other item the server does
-    // not know whether the client counts it as used, so it pays the claim, up to the higher of
-    // the two prices. It pays only for units that the player has. When the price is unknown, it pays
-    // the claim.
+    // not know whether the client counts it as used, so it pays the claim, up to the full
+    // price. It pays only for units that the player has. When the price is unknown, it pays the claim.
     int SaleAmount(const PlayerData& player, const PendingSale& sale, const EquipDesc& item, int count,
                    GameClientID sessionID)
     {
@@ -592,16 +586,11 @@ namespace
 
         count = std::min<int>(count, item.Count);
         const double full = (double)(float)price * (double)count;
-        const double usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
-        const double used = (double)count * usedUnit;
-        if (full > (double)INT_MAX || used > (double)INT_MAX)
+        if (full > (double)INT_MAX)
             return sale.Claim;
         int amount = (int)full;
-        if (!ArchIsCombinable(item.ArchID))
-        {
-            const int most = (int)full > (int)used ? (int)full : (int)used;
-            amount = sale.Claim < most ? sale.Claim : most;
-        }
+        if (!ArchIsCombinable(item.ArchID) && sale.Claim < amount)
+            amount = sale.Claim;
         if (amount != sale.Claim)
             ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %s", sale.Claim, amount, count,
                            FormatLogID((unsigned int)sale.GoodID));

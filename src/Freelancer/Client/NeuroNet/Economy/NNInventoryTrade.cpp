@@ -372,7 +372,7 @@ void CNNInventory::SellSelected(int count)
         {
             const double unit =
                 (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
-                    Resale::g_UsedEquipmentFraction +
+                    Resale::USED_EQUIPMENT_FRACTION +
                 USED_PRICE_ROUNDING;
             cash = (int)((double)item->Health * count * unit);
         }

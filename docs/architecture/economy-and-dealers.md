@@ -192,14 +192,14 @@ The Javelin launcher `missile01_mark01` costs 500 credits and has `free_ammo = m
 | Commodity | market price |
 | Good with `combinable = true` (ammunition, nanobots) | market price |
 | Other equipment, bought since the dealer window was opened | market price |
-| Other equipment | health × (market price × 0.3 + 0.5), cut to whole credits |
+| Other equipment | health × (market price × 0.5 + 0.5), cut to whole credits |
 
-0.3 is `[Economy] used_equipment_resale_fraction`. The 0.5 rounds the result for an undamaged item to the nearest credit. The code uses a value a little below 0.5.
+The factor 0.5 is `Resale::USED_EQUIPMENT_FRACTION` in [[src/include/Common/ResaleFractions.h]], 0.3 in the original. The added 0.5 rounds the result for an undamaged item to the nearest credit. The code uses a value a little below 0.5.
 
 | Used item | Market price | Health | Calculation | Paid |
 |---|---|---|---|---|
-| Justice Mk II (`li_gun01_mark02`) | 860 | 1 | 258 + 0.5 | 258 |
-| Justice Mk III (`li_gun01_mark03`) | 1,830 | 0.5 | 0.5 × (549 + 0.5) | 274 |
+| Justice Mk II (`li_gun01_mark02`) | 860 | 1 | 430 + 0.5 | 430 |
+| Justice Mk III (`li_gun01_mark03`) | 1,830 | 0.5 | 0.5 × (915 + 0.5) | 457 |
 
 The multiplier of the market line applies to used equipment too. An item without a good cannot be sold. `[Dealer] unsellable_classes` excludes [engines](#/guide/engine-and-light-upgrades?section=engine-sale-and-ship-purchase).
 
@@ -288,10 +288,10 @@ The net worth is the sum of the credits and the asset value. [[pub::Player::GetA
 |---|---|
 | Ship | 0.5 × `price` of the hull good, without the damage |
 | Commodity, ammunition and other goods with `combinable = true` | count × `price` |
-| Other equipment | 0.3 × (health × `price`, cut to whole credits) × count |
+| Other equipment | 0.5 × (health × `price`, cut to whole credits) × count |
 | Item without a good | 0 |
 
-The purchase of a gun therefore lowers the net worth by about 70 % of its price, and the purchase of a ship by 50 % of its hull price. A commodity that is bought below its `price` raises it.
+The purchase of a gun therefore lowers the net worth by about half of its price, and the purchase of a ship by half of its hull price. A commodity that is bought below its `price` raises it.
 
 | Use | Rule |
 |---|---|
@@ -312,7 +312,7 @@ The client calculates every price and limit in this guide and sends the results.
 | Ship trade | The server applies the client's balance. | The server limits the new balance. |
 | Repair | The server applies the client's amount and health. | The same. The server logs a rise of the hull health without a payment. |
 
-[Cash](../security.md#cash) in the security document gives the conditions and limits. A server and its clients need the same goods and market files and the same `[Economy]` values. The server does not know the random factors of `price_variance`, so it applies the client's amount at a base with that key.
+[Cash](../security.md#cash) in the security document gives the conditions and limits. A server and its clients need the same goods and market files and versions with the same resale fractions. The server does not know the random factors of `price_variance`, so it applies the client's amount at a base with that key.
 
 ## Adding offers in a mod
 

@@ -525,12 +525,12 @@ namespace
     {
         if (shipTrade)
         {
-            const int unit = (int)((double)marketPrice * Resale::g_UsedEquipmentFraction +
+            const int unit = (int)((double)marketPrice * Resale::USED_EQUIPMENT_FRACTION +
                                    USED_PRICE_ROUNDING);
             return (int)((double)health * unit);
         }
         const double unit =
-            (double)marketPrice * Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
+            (double)marketPrice * Resale::USED_EQUIPMENT_FRACTION + USED_PRICE_ROUNDING;
         return (int)(health * unit);
     }
 } // namespace

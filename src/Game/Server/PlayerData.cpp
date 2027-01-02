@@ -791,7 +791,7 @@ long long PlayerData::TotalEquipmentValue() const
 
         const int value = ValuedAtFullPrice(item.ArchID)
             ? (int)price
-            : (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING);
+            : (int)(Resale::USED_EQUIPMENT_FRACTION * price + USED_PRICE_ROUNDING);
         total += (long long)value * item.Count;
     }
 

@@ -523,7 +523,7 @@ int NNLoadoutResaleValue(const EquipDescList* list, const InventoryShipModel* ow
         if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held)
         {
             const int unit = (int)((double)ClientMarketGetPrice(market, good->ID) *
-                                       Resale::g_UsedEquipmentFraction +
+                                       Resale::USED_EQUIPMENT_FRACTION +
                                    USED_PRICE_ROUNDING);
             total += (int)((double)item.Count * item.Health * unit);
         }

@@ -280,22 +280,22 @@ Three [dealer settings](../ini/decomp_extended.md#dealer) in `decomp_extended.in
 
 Without `engine` in `unsellable_classes`, the dealer also buys the equipped engine, and the server does not check that a ship has an engine.
 
-Example: a player with both engines in the inventory buys a Patriot (`lf_package`). The engines stay on the Defender, and the purchase credits each at `[Economy] used_equipment_resale_fraction` (default 0.3) of its market price:
+Example: a player with both engines in the inventory buys a Patriot (`lf_package`). The engines stay on the Defender, and the purchase credits each at half of its market price:
 
 | Position | Credits |
 |---|---|
 | Balance before the purchase | 13,750 |
 | Patriot price | 7,600 |
-| Credit for `guide_engine` | 375 |
-| Credit for `ge_le_engine_01` | 600 |
-| Price shown in the Cargo Transfer window | 6,625 |
+| Credit for `guide_engine` | 625 |
+| Credit for `ge_le_engine_01` | 1,000 |
+| Price shown in the Cargo Transfer window | 5,975 |
 | Trade-in value of the Defender | 5,200 |
-| Balance after the purchase: 13,750 + 5,200 - 6,625 | 12,325 |
+| Balance after the purchase: 13,750 + 5,200 - 5,975 | 12,975 |
 
 The save written after the purchase contains neither Defender engine; the Patriot has `ge_lf_engine_01` from its own ship good.
 
 :::media media/engine-and-light-upgrades/spare-engine.png
-caption: Cargo Transfer window of the ship dealer. Both Defender engines are on the dealer side. Ship price 6,625 credits, balance 13,750 credits.
+caption: Cargo Transfer window of the ship dealer. Both Defender engines are on the dealer side. Ship price 6,625 credits, balance 13,750 credits. The picture was taken when the dealer paid 0.3 of the market price for used equipment.
 alt: The cargo transfer screen with two engines in the right list, a ship price of 6,625 and 13,750 credits in the inventory.
 symbols: [CNNInventory::TransferEquipmentFromDealer, CNNDealer]
 :::

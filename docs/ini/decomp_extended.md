@@ -368,12 +368,11 @@ Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.c
 
 ## `[Economy]`
 
-Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp), [ResaleFractions.h](../../src/include/Common/ResaleFractions.h).
+Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `max_cash` | int | 999999999 | credits | 0 to 1073741823 | server | Maximum credits of a player. Higher values than 1073741823 are not possible, because the sum of two such amounts must fit into a 32-bit number. |
-| `used_equipment_resale_fraction` | float | 0.3 | fraction of the price | at least 0 | client and server, must match | Part of the market price that a dealer pays for used equipment. Used is what the player had before the dealer window opened. Damage lowers the price further. Commodities and stackable items sell at full price. |
 
 ## `[Effects]`
 
