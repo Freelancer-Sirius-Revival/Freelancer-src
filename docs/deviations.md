@@ -369,7 +369,7 @@ Now a player's ship lands at the base when it moors, with the behaviour of adoxa
 - A ship uses moors when its `mission_property` in `shiparch.ini` is `can_use_med_moors` or `can_use_large_moors` and it has no `can_use_berths`. No ship on sale in the stock game does, so this has a use only in mods.
 - The Dock manoeuvre is offered for objects that have only mooring points, such as mooring fixtures. The station still refuses a ship that fits none of its terminals.
 - At a base with several dockable objects the ship launches from the first one that has a free terminal for it. At a planet a moored ship leaves from the mooring fixture and not from the docking ring.
-- The ship launches facing the moor, backs out and turns around, as NPCs do. The original ends a player's launch after 15 s, so a slow ship hands back control before the turn is complete.
+- The ship launches facing the moor and backs out. Then the player has control, and the ship still faces the moor. NPCs turn around after backing out, as in the original. The original ends a player's launch after 15 s, so a slow ship can hand back control before it has backed out completely.
 - Mooring needs a base: at a mooring point of an object without one the ship stays in space.
 - In multiplayer, other players see a ship that has moored disappear, because its player is in the base.
 

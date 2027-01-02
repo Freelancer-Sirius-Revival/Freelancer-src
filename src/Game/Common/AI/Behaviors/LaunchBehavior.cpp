@@ -418,11 +418,15 @@ bool CLaunchBehavior::StartLaunchSequence()
         RotateBasisRowsXZ(m_OuterPoint.rotation, (double)PI_FLOAT);
         return true;
     case TERM_PAD:
+        m_StraightLaunch = false;
+        m_FlipHeadingOnExit = true;
+        return true;
     case TERM_MOOR_SMALL:
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:
+        // Not in the original: a player's ship keeps its heading after backing out.
         m_StraightLaunch = false;
-        m_FlipHeadingOnExit = true;
+        m_FlipHeadingOnExit = !IsSelfPlayer();
         return true;
     default:
         return true;
