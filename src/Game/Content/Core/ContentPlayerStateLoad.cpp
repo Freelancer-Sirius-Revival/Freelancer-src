@@ -41,16 +41,12 @@ namespace
     std::vector<PlayerToughPt> s_PlayerToughnessScale;
 
     // Higher ranks in ptough_graph_pt are cut to this value.
-    int s_RankMaxLevel = 40;
+    constexpr int MAX_RANK = 100;
+
     // The rank and the money for the next rank follow the player's worth.
     bool s_RankFromWorth = true;
 
     const DecompExtended::Key RANK_KEYS[] = {
-        DecompExtended::Int("Rank", "max_level", &s_RankMaxLevel, 40, DecompExtended::SIDE_SERVER,
-                          "level",
-                          "Highest rank of a player. Higher ranks in ptough_graph_pt lines "
-                          "([PlayerToughnessScale]) count as this one.")
-            .AtLeast(1.0),
         DecompExtended::Bool("Rank", "from_worth", &s_RankFromWorth, true,
                            DecompExtended::SIDE_SERVER,
                            "Rank and money for the next rank follow the worth of the player. "
@@ -155,8 +151,8 @@ void LoadPlayerToughnessScale(INIReader* reader)
                 worth = maxWorth;
             maxWorth = worth;
 
-            if (rank > s_RankMaxLevel)
-                rank = s_RankMaxLevel;
+            if (rank > MAX_RANK)
+                rank = MAX_RANK;
             else if (rank < 1)
                 rank = 1;
             s_PlayerToughnessScale.push_back({worth, rank});

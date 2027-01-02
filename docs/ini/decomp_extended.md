@@ -915,7 +915,6 @@ Declared in [ContentPlayerStateLoad.cpp](../../src/Game/Content/Core/ContentPlay
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `max_level` | int | 40 | level | at least 1 | server | Highest rank of a player. Higher ranks in ptough_graph_pt lines ([PlayerToughnessScale]) count as this one. |
 | `from_worth` | bool | true | - | true, false | server | Rank and money for the next rank follow the worth of the player. false: both stay as they are once the worth reaches the first ptough_graph_pt line. |
 
 ## `[Repair]`

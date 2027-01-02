@@ -165,6 +165,7 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 | Top speed that NPCs and the autopilot expect in a zone with damage or interference, such as the Badlands | Half the real one, so they misjudge formation speed and braking distance. | The real one ([CO-073](retail_bugs_fixed.md#co-073)). No key. |
 | Loot outside the range of the tractor beam | Armoured transports fly to it. | Armoured transports stay on their course; fighters and freighters still fly to it ([CO-076](retail_bugs_fixed.md#co-076)). No key. |
 | Weapons of a wingman whose leader has selected a crate or an asteroid | Guns, missiles, torpedoes and mines. | Guns only ([XS-011](retail_bugs_fixed.md#xs-011)). No key. |
+| Highest rank that a line of `PTough.ini` can give | 40. | 100. No key. |
 | Time after the last damage until the server repairs the hull at 0 and the disabled launchers of a static solar, such as a station or weapon platform, in multiplayer | 60 s. | 600 s. No key. |
 | Distance at which a multiplayer client sees NPC ships, solars and loot | 2,500 m. | 10,000 m. No key. |
 | Distance at which a multiplayer client sees other players | 5,000 m, members of the group 10,000 m. | 20,000 m for both. No key. |

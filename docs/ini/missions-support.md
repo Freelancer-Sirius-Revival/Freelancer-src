@@ -117,7 +117,7 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `ptough_graph_pt` | 0: net worth (cash and value of all assets)<br>1: toughness (rank) | int, int | none | Rank of a player by net worth: `<net worth>, <rank>`. Repeatable, with rising net worth. Rank is limited to `1..[Rank] max_level` (default 40, [decomp_extended.md](decomp_extended.md#rank)). A net worth below the previous one is raised to it. Multiplayer: further ranks are added after the last line, each with a net worth one eighth higher, up to 999,999,999. Without the file they start at a net worth of 1. |
+| `ptough_graph_pt` | 0: net worth (cash and value of all assets)<br>1: toughness (rank) | int, int | none | Rank of a player by net worth: `<net worth>, <rank>`. Repeatable, with rising net worth. Rank is limited to 1 to 100 (40 in the original). A net worth below the previous one is raised to it. Multiplayer: further ranks are added after the last line, each with a net worth one eighth higher, up to 999,999,999. Without the file they start at a net worth of 1. |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 
