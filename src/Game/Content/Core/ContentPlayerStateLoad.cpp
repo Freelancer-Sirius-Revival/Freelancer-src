@@ -16,7 +16,6 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h"
-#include "Common/DecompExtended.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -42,19 +41,6 @@ namespace
 
     // Higher ranks in ptough_graph_pt are cut to this value.
     constexpr int MAX_RANK = 100;
-
-    // The rank and the money for the next rank follow the player's worth.
-    bool s_RankFromWorth = true;
-
-    const DecompExtended::Key RANK_KEYS[] = {
-        DecompExtended::Bool("Rank", "from_worth", &s_RankFromWorth, true,
-                           DecompExtended::SIDE_SERVER,
-                           "Rank and money for the next rank follow the worth of the player. "
-                           "false: both stay as they are once the worth reaches the first "
-                           "ptough_graph_pt line."),
-    };
-
-    DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
 
     // In multiplayer, thresholds are added up to this worth.
     constexpr int MULTIPLAYER_MAX_RANK_WORTH = 999999999;
@@ -188,11 +174,7 @@ void CContentPlayerState::RecalculateRank()
                                       { return (unsigned int)point.Worth > worth; });
     unsigned int tableRank = 0;
     if (next != begin)
-    {
-        if (!s_RankFromWorth)
-            return;
         tableRank = (unsigned int)std::prev(next)->Rank;
-    }
 
     int reputationID = m_Reputation;
     pub::Reputation::SetRank(reputationID, (float)tableRank);

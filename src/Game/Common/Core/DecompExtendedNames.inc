@@ -377,7 +377,6 @@
 {"RandomMission", "combat_area_radius"},
 {"RandomMission", "combat_area_margin"},
 {"RandomMission", "return_to_battle_tick"},
-{"Rank", "from_worth"},
 {"Repair", "hull_cost_from_ship_price"},
 {"Repair", "equipment_cost_fraction"},
 {"Repair", "list_unnamed_equipment"},
