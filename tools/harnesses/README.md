@@ -144,7 +144,7 @@ The comments at the top of the source files in `fl_probe/probe/` describe the ho
 
 ### Staging
 
-`runner.py` prepares a game folder in `tools/harnesses/.staging/`: a junction `DATA` to the repository's `DATA`, the EULA files, the EXE, DLL and PDB files and the configuration templates of `bin/` (or `--bin`), and `fl_probe.dll`. `bin/` and `DATA/` are not written. `decomp_extended.ini` is not copied. Changes in the staged configuration files:
+`runner.py` prepares a game folder in `tools/harnesses/.staging/`: a junction `DATA` to the repository's `DATA`, the EXE, DLL and PDB files and the configuration templates of `bin/` (or `--bin`), and `fl_probe.dll`. `bin/` and `DATA/` are not written. `decomp_extended.ini` is not copied. Changes in the staged configuration files:
 
 - `fl_probe.dll` is in the `[Libraries]` lists.
 - `DACOM.INI` has `LOCKABLE_BACKBUFFER = true`, which captures need. RP9 creates no multisampled device then, so edges are rougher than in normal play (`lockable_backbuffer`).

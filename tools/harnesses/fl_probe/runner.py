@@ -1762,12 +1762,6 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     ensure_data_junction(STAGING_DIR / "DATA", REPO_ROOT / "DATA")
 
-    for root_file in ("EBUEula.dll", "EULA.RTF"):
-        src = REPO_ROOT / root_file
-        if not src.is_file():
-            raise FileNotFoundError(f"Required root file missing: {src}")
-        copy_if_newer(src, STAGING_DIR / root_file)
-
     staging_bin = STAGING_DIR / "bin"
     staging_bin.mkdir(parents=True, exist_ok=True)
 

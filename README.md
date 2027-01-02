@@ -17,8 +17,6 @@ src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          configuration files; the Release build writes the programs into it
 docs\         documentation
 tools\        the tests
-EBUEula.dll   the license dialog of the original game
-EULA.RTF      the license text the dialog shows
 ```
 
 ## Prerequisites
@@ -77,7 +75,6 @@ ways to set this up:
   resource DLLs stay in place, and its `DATA` folder is then `..\DATA`.
 
 The client and server reuse the original resource DLLs for text, infocards, menus and dialogs.
-They also load `EBUEula.dll` from the repository or installation root for the licence dialog.
 The solution builds [DecompResources.dll](docs/re/resources.md) for new interface text.
 If the DLL is missing, the programs display the built-in English text.
 
@@ -124,8 +121,8 @@ template and change its value. Keys missing from both files use the built-in def
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository: the
-library under `src\ThirdParty\zlib` (with `bin\zlib-ng2.dll`) keeps its own license, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
-data remain the property of their owners.
+library under `src\ThirdParty\zlib` (with `bin\zlib-ng2.dll`) keeps its own license, and the game data remains the
+property of its owners.
 
 ## Credits
 

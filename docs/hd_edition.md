@@ -144,5 +144,4 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 | FLSharp: button text while multiplayer menus slide out | A text control cannot remove a label that is already drawn. |
 | Numeric Damage | Its source is not available, and it is not documented where it shows the hull and shield values. |
 | Ranks | Its source is not available, and the fields of its `ranks.ini` are not documented. |
-| Skipped EULA dialog | The decomp shows the dialog of the original. |
 | Graphics API wrappers, ReShade | They are separate programs. |

@@ -18,7 +18,6 @@ enum StringID : unsigned int
     IDS_FREELANCER_FATAL_ERROR = 0xd1,                      // "Freelancer Fatal Error"
     IDS_FREELANCER_CRITICAL_WARNING = 0xd2,                 // "Freelancer Critical Warning"
     IDS_ERR_DIRECTX_INIT_FAILED = 0xd7,                     // "Freelancer failed to initialize DirectX 8. Please try rebooting. You may need to re..."
-    IDS_ERR_EULA_MISSING = 0xd9,                            // "Freelancer appears to be missing your EULA (end user license agreement). You may ne..."
     IDS_TIP_LOAD_THE_AUTOSAVE_GAME = 0x320,                 // "Load the autosave game"
     IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME = 0x321,             // "Load a previously saved game"
     IDS_TIP_GO_MAIN_MENU = 0x322,                           // "Go to the Main Menu"

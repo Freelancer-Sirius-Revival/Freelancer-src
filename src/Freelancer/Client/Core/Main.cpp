@@ -400,44 +400,6 @@ namespace
         return true;
     }
 
-    // EBUEula takes them as char*.
-    char s_EulaFile[] = "..\\EULA.rtf";
-    char s_WarrantyFile[] = "..\\Warranty.rtf";
-
-    // The licence dialog of EBUEula.dll, a third-party DLL. An answer of 0 means that the player
-    // did not accept. With checkFirstRun it is shown only until the player has accepted once.
-    typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
-                                     int checkFirstRun);
-
-    // False when the player does not accept the licence.
-    // Retail: 0x005b2d60
-    bool RunEulaGate()
-    {
-        HMODULE eula = LoadLibraryA("..\\EBUEula.dll");
-        if (eula == nullptr)
-        {
-            eula = LoadLibraryA("EBUEula.dll");
-            if (eula == nullptr)
-                ClientFatalError(IDS_ERR_EULA_MISSING, nullptr);
-        }
-
-        const EBUEulaFn eulaFn = reinterpret_cast<EBUEulaFn>(GetProcAddress(eula, "EBUEula"));
-        if (eulaFn == nullptr)
-        {
-            FreeLibrary(eula);
-            ClientFatalError(IDS_ERR_EULA_MISSING, nullptr);
-        }
-
-        char* const warranty =
-            (GetFileAttributesA(s_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? s_WarrantyFile : nullptr;
-
-        const int result =
-            eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", s_EulaFile, warranty, 1);
-
-        FreeLibrary(eula);
-        return result != 0;
-    }
-
     // The answer of ErrorHandler's asserts. In full screen the message is shown in the game.
     // Retail: 0x005b0b00
     int __cdecl ClientAssertHandler(const char* message, const char* caption, bool okCancel)
@@ -816,9 +778,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // installation, without which every text would be empty.
         DecompStrings::LoadAtStart();
         if (!DecompStrings::RequireResourceDll(L"resources.dll"))
-            return 1;
-
-        if (!RunEulaGate())
             return 1;
 
         g_FatalErrorFn = ClientFatalError;

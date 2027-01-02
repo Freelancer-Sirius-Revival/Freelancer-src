@@ -400,37 +400,6 @@ namespace
 
 namespace
 {
-    // Shows the license when it has not been accepted before. false when it is refused and without
-    // a working EBUEula.dll.
-    bool AcceptLicense()
-    {
-        HMODULE eulaModule = LoadLibraryA("..\\EBUEula.dll");
-        if (eulaModule == nullptr)
-        {
-            eulaModule = LoadLibraryA("EBUEula.dll");
-            if (eulaModule == nullptr)
-            {
-                MessageBoxA(nullptr, "FreeLancer failed to attach to EBUEula.dll.", "Notice", MB_ICONHAND);
-                return false;
-            }
-        }
-        typedef int (__cdecl* EbuEulaFn)(const char* registryKey, const char* eulaPath,
-            const char* warrantyPath, int checkFirstRun);
-        EbuEulaFn ebuEula = (EbuEulaFn)GetProcAddress(eulaModule, "EBUEula");
-        if (ebuEula == nullptr)
-        {
-            FreeLibrary(eulaModule);
-            MessageBoxA(nullptr, "FreeLancer failed to find EBUEula entry point.", "Notice", MB_ICONHAND);
-            return false;
-        }
-        const char* warrantyPath = GetFileAttributesA("..\\Warranty.rtf") != INVALID_FILE_ATTRIBUTES
-            ? "..\\Warranty.rtf" : nullptr;
-        const bool accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
-            "..\\EULA.rtf", warrantyPath, 1) != 0;
-        FreeLibrary(eulaModule);
-        return accepted;
-    }
-
     // Major and minor version in the upper bytes, the build in the lower 16 bits. A file without a
     // version counts as 1.0, build 11.
     unsigned int GetProgramVersion(const char* modulePath)
@@ -471,9 +440,6 @@ void CFLServerApp::CreateSummaryForm()
 // Retail: 0x0040b840
 BOOL CFLServerApp::InitInstance()
 {
-    if (!AcceptLicense())
-        return FALSE;
-
     g_CriticalWarningFn = CriticalWarning;
 
     char modulePath[MAX_PATH] = {};

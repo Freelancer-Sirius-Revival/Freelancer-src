@@ -6,7 +6,7 @@ look for a module or an address. The [startup guide](architecture/startup-and-mo
 which program loads which module and in what order, and the [module notes](re/) describe single modules.
 
 The solution builds every module with a source folder into `bin\`. The programs also need the original
-[resource DLLs](#resource-dlls) and the licence dialog. The interfaces shared between modules are in
+[resource DLLs](#resource-dlls). The interfaces shared between modules are in
 `src/include/`.
 
 ## Engine
@@ -63,7 +63,6 @@ The page on [resource DLLs](re/resources.md) describes these files and how to ad
 
 | DLL | Purpose | In the decomp |
 |-----|------|-------------|
-| `EBUEula.dll` | licence dialog | both programs call the original file |
 | `dw15.exe` | Microsoft error reporting after a crash | both programs start the original file |
 | `unicows.dll` | Unicode layer for Windows 9x | not needed |
 | `debuglib.dll` | developer library: debug messages over TCP and a small HTTP server; the original names it in `dacomsrv.ini` but creates none of its components | left out |
