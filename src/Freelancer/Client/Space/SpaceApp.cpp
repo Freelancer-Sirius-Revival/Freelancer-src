@@ -115,12 +115,21 @@ namespace
 
 } // namespace
 
+// The original takes the letter from the position of the docking_sphere line (CB-353).
 // Retail: 0x00543f00
 bool GetDockCameraCsys(const IObjRW* dock, const char* hardpoint, int portIndex, Transform* csys)
 {
     TransformSetIdentity(*csys);
+    char letter = (char)(portIndex + 'A');
+    const CEqObj* const dockEqObj = ObjectCast<CEqObj>(dock->Cobject(), CObject::CLASS_EQ_OBJ);
+    if (dockEqObj != nullptr && dockEqObj->Eqobjarch()->DockTerminalValid(portIndex))
+    {
+        const std::string& mountName = dockEqObj->Eqobjarch()->DockingSpheres[portIndex].HardpointName;
+        if (!mountName.empty())
+            letter = mountName.back();
+    }
     char name[0x40];
-    sprintf_s(name, "%s%c", hardpoint, portIndex + 'A');
+    sprintf_s(name, "%s%c", hardpoint, letter);
     return dock->GetHardpoint(name, &csys->translation, &csys->rotation) == 0;
 }
 
@@ -177,6 +186,7 @@ void CSpaceApp::UpdateSpaceDocking()
 
 void CSpaceApp::BeginDocking(CEqObj* eqObj, const IObjRW* port, int portIndex)
 {
+    m_DockingPortIndex = portIndex;
     IServer* const server = GetLocalServerInterface();
     if (server != nullptr)
     {
@@ -216,6 +226,7 @@ CSpaceApp::CSpaceApp()
 
     m_DockingPending = false;
     m_DockingActive = false;
+    m_DockingPortIndex = 0;
     m_SpaceReady = false;
     m_ScriptCameraLatch = false;
     m_InitInProgress = false;

@@ -420,6 +420,11 @@ bool CSpaceApp::IsDockingCameraCurrent()
     return GetClientSoundListenerObject() == static_cast<ICamera*>(&g_SpaceApp.m_Docking);
 }
 
+int CSpaceApp::GetDockingPortIndex()
+{
+    return g_SpaceApp.m_DockingPending ? g_SpaceApp.m_DockingPortIndex : 0;
+}
+
 // The player's ship is invincible during a cutscene.
 void NotifyCinematicView(bool active)
 {

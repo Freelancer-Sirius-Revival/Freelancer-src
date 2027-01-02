@@ -56,6 +56,9 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
 
     static bool IsDockingCameraCurrent();
 
+    // The port at which the player's ship docks. 0 when it does not dock.
+    static int GetDockingPortIndex();
+
     // Does nothing without a running space client.
     static void RequestCameraMode(SpaceCameraMode mode);
 
@@ -105,6 +108,7 @@ private:
     bool               m_SpaceReady;         // from Init to the end of the launch
     bool               m_DockingPending;
     bool               m_DockingActive;
+    int                m_DockingPortIndex;   // only valid with m_DockingPending
 
 private:
     // Hands the values of cameras.ini to the cameras.
@@ -126,8 +130,9 @@ struct CSpaceApp;
 
 IEnvironment* GetSpaceState();
 
-// The place of a camera at the dock: the hardpoint with this name and the letter of the port ('A'
-// for 0). False when the dock has none; csys is then the identity.
+// The place of a camera at the dock: the hardpoint with this name and the letter of the port's
+// docking_sphere hardpoint (HpDockMountC has HpDockCamC). False when the dock has none; csys is then
+// the identity.
 bool GetDockCameraCsys(const IObjRW* dock, const char* hardpoint, int portIndex, Transform* csys);
 
 void SetPendingLandBase(const UniverseBaseID* baseID);

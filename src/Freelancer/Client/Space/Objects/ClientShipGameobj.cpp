@@ -1124,18 +1124,20 @@ void CClientShipGameobj::RequestLand(const CClientGameobj* dockGo, const Univers
         if (!IsPlayerShip())
             return;
 
-        // Unless the docking camera is already on.
+        // Unless the docking camera is already on. A port without a camera keeps the view; the
+        // original shows the camera of the first port (CB-353).
         if (!CSpaceApp::IsDockingCameraCurrent())
         {
             Transform csys;
-            if (GetDockCameraCsys(dockGo, "HPDockCam", 0, &csys))
+            if (GetDockCameraCsys(dockGo, "HPDockCam", CSpaceApp::GetDockingPortIndex(), &csys))
             {
                 CloseRearAndTurretViews();
                 CSpaceApp::SetDockingCameraTransform(&csys);
             }
         }
 
-        CSpaceApp::BeginDockingCameraSequence(DOCK_CAMERA_FADE_SECONDS);
+        if (CSpaceApp::IsDockingCameraCurrent())
+            CSpaceApp::BeginDockingCameraSequence(DOCK_CAMERA_FADE_SECONDS);
         return;
     }
 

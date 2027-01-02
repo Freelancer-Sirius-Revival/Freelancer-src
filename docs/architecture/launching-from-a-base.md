@@ -261,7 +261,7 @@ With `[Launch] manual_launch = true`, `Start` gives no directive and calls `OnDi
 
 During a launch the cinematic bit hides the cursor and shows the letterbox, so [[CHUD_Maneuvers::OnEvent]] drops the throttle and strafe keys, [[CHUDCamera::OnEvent]] the steering keys and [[UpdateMouseFlightDirection]] the mouse flight. [[CLaunchBehavior]] ignores throttle and steering input as well.
 
-[[CClientShipGameobj::LaunchFromDock]] selects the launch camera. It looks for the hardpoint `HPLaunchCam` plus the port letter (A for port 0, B for port 1) on the launch object, then `HPDockCam` plus the letter. When it finds one, [[CSpaceApp::SetDockingCameraTransform]] switches to the docking camera at that hardpoint, which turns to follow the ship. Otherwise it switches to the player camera. The camera selection does not read `docking_camera`.
+[[CClientShipGameobj::LaunchFromDock]] selects the launch camera. It looks for the hardpoint `HPLaunchCam` plus the letter of the port's `docking_sphere` hardpoint (C for `HpDockMountC`) on the launch object, then `HPDockCam` plus the letter. When it finds one, [[CSpaceApp::SetDockingCameraTransform]] switches to the docking camera at that hardpoint, which turns to follow the ship. Otherwise it switches to the player camera. The camera selection does not read `docking_camera`.
 
 :::media media/launching-from-a-base/launch_camera.png
 caption: The launch camera at HpLaunchCamB of Planet Manhattan's docking ring 0.5 s after the launch in single player, with the letterbox of the cinematic control exclusion. The ship is in the middle of the ring.
@@ -370,7 +370,7 @@ Data that controls a launch:
 | `[Object] dock_with` in the system file | the objects a base launches from ([dock_with](../ini/world-data.md#25-object)) |
 | `docking_sphere` in `solararch.ini` | the port order, terminal type and launch hardpoint ([docking_sphere](../ini/archetypes-ships-solars-asteroids.md#keys-shared-by-ship-and-solar-ceqobjarchetyperead)) |
 | `HpDockPoint<letter>01`, `HpDockPoint<letter>02` in the model | the path of a berth or mooring exit |
-| `HPLaunchCam<letter>`, `HPDockCam<letter>` in the model | the launch camera |
+| `HPLaunchCam<letter>`, `HPDockCam<letter>` in the model | the launch camera of the port with `HpDockMount<letter>` |
 | `docking_camera` in `solararch.ini` | `0` on a docking ring skips the ring path |
 | `mission_property` in `shiparch.ini` | the ports a ship may launch from ([mission properties](../ini/random-missions.md#shipsshiparchini-second-pass-mission-properties)) |
 | `HpMount` in the ship model | the point of the ship placed on the launch point |
