@@ -806,7 +806,7 @@ long long PlayerData::TotalEquipmentValue() const
             float hullPrice = 0.0f;
             // the good of the hull, not the ship package
             pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
-            total += (int)(Resale::g_ShipFraction * hullPrice);
+            total += (int)(Resale::SHIP_FRACTION * hullPrice);
         }
     }
     return total;

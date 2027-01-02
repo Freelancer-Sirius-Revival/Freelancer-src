@@ -136,7 +136,6 @@
 {"Docking", "jump_gates_ignore_reputation"},
 {"Docking", "jump_holes_ignore_reputation"},
 {"Economy", "max_cash"},
-{"Economy", "ship_resale_fraction"},
 {"Economy", "used_equipment_resale_fraction"},
 {"Effects", "gun_light_every_camera"},
 {"Effects", "fuse_impulse_scale"},

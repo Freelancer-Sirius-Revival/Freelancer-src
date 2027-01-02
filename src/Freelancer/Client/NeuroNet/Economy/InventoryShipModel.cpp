@@ -567,5 +567,5 @@ int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition)
 
     // Cut to whole credits twice.
     const int conditioned = (int)(price * mean * hullScale);
-    return (int)((double)conditioned * Resale::g_ShipFraction);
+    return (int)((double)conditioned * Resale::SHIP_FRACTION);
 }

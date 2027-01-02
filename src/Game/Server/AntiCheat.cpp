@@ -559,7 +559,6 @@ namespace
     double ShipTradeBound(const PlayerData& player, const CGoodInfo& package)
     {
         const UniverseBaseID baseID = player.CurrentBase;
-        const double shipFraction = Resale::g_ShipFraction > 1.0f ? (double)Resale::g_ShipFraction : 1.0;
         const double usedFraction =
             Resale::g_UsedEquipmentFraction > 1.0f ? (double)Resale::g_UsedEquipmentFraction : 1.0;
         double priceScale = 1.0;
@@ -571,7 +570,7 @@ namespace
         const CGoodInfo* const hull = GoodListGet()->FindByShipArch(player.GetShipArchetype());
         float hullPrice = 0.0f;
         if (hull != nullptr && pub::Market::GetPrice(baseID, hull->ID, hullPrice) == 0 && hullPrice > 0.0f)
-            bound += (double)hullPrice * priceScale * shipFraction + 1.0;
+            bound += (double)hullPrice * priceScale + 1.0;
 
         for (const EquipDesc& item : player.Equipment)
             bound += (ArchPrice(baseID, item.ArchID) * priceScale * usedFraction + 1.0) * (double)item.Count;

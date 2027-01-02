@@ -63,5 +63,5 @@ constexpr int FULL_HEALTH_PERCENT = 100;
 int NNLoadoutResaleValue(const EquipDescList* list, const InventoryShipModel* owner,
                          const EquipDescList* saved);
 // In whole credits. applyCondition includes the damage of the player's ship and
-// Resale::g_ShipFraction. 0 without a ship, a base or a good for the hull.
+// Resale::SHIP_FRACTION. 0 without a ship, a base or a good for the hull.
 int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition);

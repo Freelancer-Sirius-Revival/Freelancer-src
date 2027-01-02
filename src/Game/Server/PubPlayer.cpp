@@ -321,7 +321,7 @@ SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outVal
     const CGoodInfo* shipGood = goodList->FindByShipArch(shipArch);
     if (!shipGood) return PUB_RESULT_NOT_FOUND;
 
-    outValue = Resale::g_ShipFraction * shipGood->Price;
+    outValue = Resale::SHIP_FRACTION * shipGood->Price;
 
     for (const EquipDesc& item : player->GetEquipment())
     {

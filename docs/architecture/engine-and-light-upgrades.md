@@ -289,8 +289,8 @@ Example: a player with both engines in the inventory buys a Patriot (`lf_package
 | Credit for `guide_engine` | 375 |
 | Credit for `ge_le_engine_01` | 600 |
 | Price shown in the Cargo Transfer window | 6,625 |
-| Trade-in value of the Defender | 8,320 |
-| Balance after the purchase: 13,750 + 8,320 - 6,625 | 15,445 |
+| Trade-in value of the Defender | 5,200 |
+| Balance after the purchase: 13,750 + 5,200 - 6,625 | 12,325 |
 
 The save written after the purchase contains neither Defender engine; the Patriot has `ge_lf_engine_01` from its own ship good.
 

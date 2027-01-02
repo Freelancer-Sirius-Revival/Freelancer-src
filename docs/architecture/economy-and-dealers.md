@@ -222,7 +222,7 @@ A package has no price of its own, so the multiplier of its market line has no e
 The trade-in value of the player's ship ([[NNShipResaleValue]]) is calculated in two steps:
 
 1. Market price of the hull good × hull health × mean health of the collision groups, cut to whole credits.
-2. The result × `[Economy] ship_resale_fraction` (0.8), cut to whole credits.
+2. The result × 0.5 (`Resale::SHIP_FRACTION` in [[src/include/Common/ResaleFractions.h]], 0.8 in the original), cut to whole credits.
 
 [[GoodInfoList::FindByShipArch]] returns the hull good: the first good with this ship.
 
@@ -250,8 +250,8 @@ Example: a Patriot with a hull health of 0.65 is traded for a Rhino.
 | Balance before the purchase | 13,924 |
 | Rhino hull | -7,900 |
 | Rhino shield | -1,270 |
-| Trade-in of the Patriot: 6,600 × 0.65 cut to 4,289, × 0.8 | +3,431 |
-| Balance after the purchase | 8,185 |
+| Trade-in of the Patriot: 6,600 × 0.65 cut to 4,289, × 0.5 | +2,144 |
+| Balance after the purchase | 6,898 |
 
 :::media media/economy-and-dealers/ship-transfer.jpg
 caption: Cargo Transfer window for the Rhino. The two guns of the Patriot have moved to the new ship and cost nothing. The ship price is hull plus shield, 9,170 credits, without the trade-in value.
@@ -286,12 +286,12 @@ The net worth is the sum of the credits and the asset value. [[pub::Player::GetA
 
 | Asset | Value |
 |---|---|
-| Ship | 0.8 × `price` of the hull good, without the damage |
+| Ship | 0.5 × `price` of the hull good, without the damage |
 | Commodity, ammunition and other goods with `combinable = true` | count × `price` |
 | Other equipment | 0.3 × (health × `price`, cut to whole credits) × count |
 | Item without a good | 0 |
 
-The purchase of a gun therefore lowers the net worth by about 70 % of its price, and the purchase of a ship by 20 % of its hull price. A commodity that is bought below its `price` raises it.
+The purchase of a gun therefore lowers the net worth by about 70 % of its price, and the purchase of a ship by 50 % of its hull price. A commodity that is bought below its `price` raises it.
 
 | Use | Rule |
 |---|---|
