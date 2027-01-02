@@ -377,7 +377,6 @@
 {"Repair", "equipment_cost_fraction"},
 {"Repair", "list_unnamed_equipment"},
 {"Reputation", "affiliation_join_feeling"},
-{"Reputation", "depot_destroyed_change"},
 {"Reputation", "friendly_threshold"},
 {"Reputation", "hostile_threshold"},
 {"Reputation", "max_reputation"},

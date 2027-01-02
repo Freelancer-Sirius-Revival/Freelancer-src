@@ -446,7 +446,7 @@ A missing file leaves the table empty. The loader keeps the first section for ea
 |---|---|---|
 | `group` | string | Reputation group nickname that the effects of this section belong to. Without it the section has no effect. |
 | `empathy_rate` | string group, float rate | When player reputation with `group` changes by D, reputation with the named group changes by `D * rate`. Repeatable. |
-| `event` | string, float | Changes player reputation with `group` after an event. Value 0: event. `object_destruction`: player destroys one of its ships or objects. `random_mission_success`, `random_mission_failure`, `random_mission_abortion`: player completes, fails or aborts one of its random missions. Other words are ignored. Value 1: change of reputation. |
+| `event` | string, float | Changes player reputation with `group` after an event. Value 0: event. `object_destruction`: player destroys one of its ships or objects, or a cargo pod of one of its depots (`type = DESTROYABLE_DEPOT`). `random_mission_success`, `random_mission_failure`, `random_mission_abortion`: player completes, fails or aborts one of its random missions. Other words are ignored. Value 1: change of reputation. |
 
 ---
 

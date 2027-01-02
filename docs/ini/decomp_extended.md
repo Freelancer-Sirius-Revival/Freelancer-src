@@ -917,12 +917,11 @@ Declared in [NNRepair.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNRepair
 
 ## `[Reputation]`
 
-Declared in [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.cpp), [FactionFeelings.cpp](../../src/Game/Content/NPCs/FactionFeelings.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
+Declared in [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [FactionFeelings.cpp](../../src/Game/Content/NPCs/FactionFeelings.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `affiliation_join_feeling` | float | 0.9 | feeling (-1 to 1) | -1 to 1 | client and server | Factions with a reputation above this value can become the affiliation of the player, if the reputation with the current affiliation is 0.65 or lower. Of several factions, the one with the highest reputation is chosen. Keep the value above 0.65. |
-| `depot_destroyed_change` | float | -0.1 | reputation | -2 to 2 | server | Change of the reputation with the owner of a depot and its friends when a player destroys one of its cargo pods. |
 | `friendly_threshold` | float | 0.2 | reputation | -1 to 1 | server | From this reputation upwards a faction counts as friendly to another faction or to a player. Used for job offers, for the choice of factions in encounters, and for attacks in random encounters and on trade lanes. |
 | `hostile_threshold` | float | -0.2 | reputation | -1 to 1 | server | From this reputation downwards a faction counts as hostile to another faction or to a player. Used in the same places as friendly_threshold. Between the two values it is neutral. Keep it below friendly_threshold. |
 | `max_reputation` | double | 0.9 | reputation | 0 to 1 | server | Kills, damage, bribes, mission rewards and their effect on other factions (empathy) cannot raise a reputation above this value or lower it below its negative. Reputation that is set directly is not limited. |

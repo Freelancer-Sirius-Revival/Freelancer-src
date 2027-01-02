@@ -66,8 +66,6 @@ namespace
     float s_AllyHostilityImmuneAttitude = 1.0f;
     // The victim's attitude at or above which damage does not provoke it.
     float s_FriendlyFireAttitude = 1.0f;
-    // The reputation change of destroying a destroyable depot's cargo pod.
-    float s_DepotDestroyedChange = -0.1f;
 
     const DecompExtended::Key COMBAT_REPUTATION_KEYS[] = {
         DecompExtended::Float("NpcReputation", "ally_hostility_range", &s_AllyHostilityRange,
@@ -95,11 +93,6 @@ namespace
                             "their attitude towards the attacker is at least this value. Above 1: "
                             "no exception.")
             .Range(-1.0, 2.0),
-        DecompExtended::Float("Reputation", "depot_destroyed_change", &s_DepotDestroyedChange,
-                            -0.1f, DecompExtended::SIDE_SERVER, "reputation",
-                            "Change of the reputation with the owner of a depot and its friends "
-                            "when a player destroys one of its cargo pods.")
-            .Range(-2.0, 2.0),
     };
 
     DecompExtended::Registration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
@@ -227,7 +220,11 @@ void __cdecl HandleDamageReputation(const ObjectDamagedMessage& damageMessage)
     pub::Reputation::GetAffiliation(victimRep, victimAffiliation);
 
     if (victimType == OBJ_DESTROYABLE_DEPOT && event.RelativeHealth <= 0.0f && event.DamagedEquipType == EQUIP_TYPE_CARGO_POD)
-        ApplyFactionReputationChange(attackerRep, s_DepotDestroyedChange, victimAffiliation, true);
+    {
+        // A cargo pod counts as an object of the depot's owner.
+        const float rate = GetFactionEventRate(victimAffiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
+        ApplyFactionReputationChange(attackerRep, rate, victimAffiliation, true);
+    }
 
     if (attackerRep == -1)
         return;
