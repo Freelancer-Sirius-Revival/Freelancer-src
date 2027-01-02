@@ -124,8 +124,6 @@
 {"Dealer", "rank_requirement_in_multiplayer"},
 {"Dealer", "unsellable_classes"},
 {"Dealer", "untransferable_classes"},
-{"Dealer", "reputation_too_low_ids"},
-{"Dealer", "show_reputation_requirement"},
 {"Display", "window_frame"},
 {"Display", "mode"},
 {"Display", "draw_when_inactive"},

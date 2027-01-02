@@ -39,8 +39,7 @@ namespace DecompStrings
     COMMON_API bool RequireResourceDll(const wchar_t* fileName);
 
     // The dealers' message for a good or ship whose required reputation the base does not meet,
-    // with the required reputation from -100 to 100 for %d ([Dealer]
-    // show_reputation_requirement).
+    // with the required reputation from -100 to 100 for %d.
     inline constexpr Text DEALER_REPUTATION_TOO_LOW = {
         1, L"You must be on friendlier terms to purchase this. Required reputation: %d%%."};
 

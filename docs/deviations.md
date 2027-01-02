@@ -62,7 +62,7 @@ In multiplayer, the larger viewing distances, roll in mouse flight, diagonal str
 | Captions on arrival in a system, at a base and after a trade lane | In capitals (NEW YORK SYSTEM, LIBERTY SPACE.). | As the names are written in the resources (New York System, LIBERTY Space.). No key. |
 | Caption for entering a named zone, such as a nebula | None. | Shown, one line for each zone, also on arrival in the system and after a launch. Dangerous zones have a yellow, orange or red caption (`zone_colour_low`, `zone_colour_medium`, `zone_colour_high`). `[ArrivalText] show_zone_names = false` |
 | Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. The stock game has no goods of these kinds, so only mods change. `[Inventory] extra_equipment_stats = false` |
-| Dealer message for a good that needs a better reputation | Says that the reputation is too low. | Names the required reputation. `[Dealer] show_reputation_requirement = false` |
+| Dealer message for a good that needs a better reputation | Says that the reputation is too low. | Names the required reputation, in English in every language version. No key. |
 | Game cursor while the mouse is outside the window | Drawn. | Hidden. `[Mouse] hide_cursor_outside_window = false` |
 
 ![A fighter in a blue nebula with the caption ENTERING TAHOE ICE CLOUD at the upper left](media/deviations/zone_caption.png)

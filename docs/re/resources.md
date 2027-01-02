@@ -83,7 +83,7 @@ literal percent sign), so a malformed translation does not read a nonexistent ar
 
 | ID | Constant | Shown |
 |---|---|---|
-| 1 | `DEALER_REPUTATION_TOO_LOW` | dealer: a good or ship whose required reputation the base does not meet (`[Dealer] show_reputation_requirement`) |
+| 1 | `DEALER_REPUTATION_TOO_LOW` | dealer: a good or ship whose required reputation the base does not meet |
 | 2 | `SAVES_FOLDER_FAILED` | error box when the folder of the saved games cannot be set up |
 | 3–9 | `STAT_CHARGE_RATE`, `STAT_THRUST_CAPACITY`, `STAT_THRUST_CHARGE_RATE`, `STAT_CRUISE_CHARGE_TIME`, `STAT_CARGO_SCAN_RANGE`, `STAT_REACH_SPEED`, `STAT_HULL_BONUS` | labels of the extra equipment stats (`[Inventory] extra_equipment_stats`) |
 | 10–12 | `STAT_UNIT_PER_SECOND`, `STAT_UNIT_SECONDS`, `STAT_NOT_AVAILABLE` | units and the n/a value of those stats |

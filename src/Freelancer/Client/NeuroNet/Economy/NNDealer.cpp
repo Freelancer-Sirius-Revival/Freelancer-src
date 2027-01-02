@@ -110,9 +110,6 @@ namespace
     // [ShipDealer] classes_left_on_old_ship.
     unsigned int s_ClassesLeftOnOldShip =
         DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
-    // [Dealer] reputation_too_low_ids and show_reputation_requirement.
-    int s_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
-    bool s_ShowReputationRequirement = true;
     // [EquipmentDealer] require_capable_hardpoint and require_free_hardpoint.
     bool s_RequireCapableHardpoint = true;
     bool s_RequireFreeHardpoint = true;
@@ -149,20 +146,6 @@ namespace
                             "Equipment classes that stay on the old ship when the player buys a "
                             "new one. All other equipment moves to a free hardpoint of the new "
                             "ship, or into its hold if there is none."),
-        DecompExtended::Int("Dealer", "reputation_too_low_ids", &s_ReputationTooLowIDs,
-                            IDS_ERR_REPUTATION_TOO_LOW_TO_BUY,
-                          DecompExtended::SIDE_CLIENT, "string id",
-                          "Text of equipment and ship dealers when the reputation of the player "
-                          "is too low for a good or a ship. Used only with "
-                          "show_reputation_requirement = false.")
-            .Range(0.0, 1048575.0),
-        DecompExtended::Bool("Dealer", "show_reputation_requirement",
-                           &s_ShowReputationRequirement, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "If the reputation of the player is too low for a good or a ship, "
-                           "dealers show the required value (-100 to 100). This text is English "
-                           "in every language version. false: they show the text "
-                           "reputation_too_low_ids, as in the original."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Items that need a hardpoint are greyed out and cannot be bought if the "
@@ -212,11 +195,6 @@ bool IsPlayerRankTooLow(float rankRequired)
 
 void SetReputationTooLowText(CWinControl* text, float feelingRequired)
 {
-    if (!s_ShowReputationRequirement)
-    {
-        text->SetTextIDs((unsigned)s_ReputationTooLowIDs);
-        return;
-    }
     const std::wstring problem =
         FormatText(DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
                    (int)(feelingRequired * 100.0f));
@@ -705,7 +683,7 @@ void CNNDealer::ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float 
     case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
     case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break;
     case BUY_REASON_FEELING_TOO_LOW:
-        ShowErrorText((unsigned)s_ReputationTooLowIDs, 0);
+        ShowErrorText(NO_TEXT, 0);
         SetReputationTooLowText(m_ErrorHelp, feelingRequired);
         break;
     case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;

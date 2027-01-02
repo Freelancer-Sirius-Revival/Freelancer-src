@@ -82,8 +82,8 @@ enum DealerClassBit : unsigned int
 // the player buys a new one.
 bool DealerClassStaysOnOldShip(int classType);
 
-// The message for a reputation that is too low. With [Dealer] show_reputation_requirement it names
-// the required reputation; feelingRequired from -1 to 1 is shown as -100 to 100.
+// The message for a reputation that is too low. It names the required reputation; feelingRequired
+// from -1 to 1 is shown as -100 to 100.
 void SetReputationTooLowText(CWinControl* text, float feelingRequired);
 
 // The greeting of the base for the visitor of a dealer, in capitals. Empty without a base.

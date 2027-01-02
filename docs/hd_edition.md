@@ -77,7 +77,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 
 | Plugin | Option | Key |
 |---|---|---|
-| FLSharp | Required reputation at the dealer | `[Dealer] show_reputation_requirement` |
+| FLSharp | Required reputation at the dealer | Always active |
 | FLSharp | Formation with a hostile group member | `[Group] formation_with_hostile_members` |
 | FLSharp | Cursor hidden outside the window | `[Mouse] hide_cursor_outside_window` |
 | FLSharp | Ammunition per barrel (server) | `[Fixes] ammo_per_barrel` |
