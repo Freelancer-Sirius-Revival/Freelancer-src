@@ -89,7 +89,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
 | Story Factions | Factions that the faction list never shows | `visit = 128` in the `[Group]` of [`initialworld.ini`](ini/saves-and-initial-world.md#group-repeated-one-per-faction-group), instead of the mod's `storyfactions.ini` |
 | Console | Recall of sent chat lines | `[Chat] input_history_keys` |
-| FLHook crash_catcher | View distance and lifetime of NPCs in multiplayer (server) | `[Visibility] npc_view_distance`, `[NpcLife] persist_distance_mp` |
+| FLHook crash_catcher | View distance and lifetime of NPCs in multiplayer (server) | View distance: always 10,000 m, no key. Lifetime: `[NpcLife] persist_distance_mp` |
 
 In multiplayer, only the values in the `decomp_extended.ini` of the server count for the keys marked "(server)". In single player, the game reads them.
 

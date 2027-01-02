@@ -24,7 +24,6 @@
 #include "../ServerInternal.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
-#include "Common/DecompExtended.h"
 
 #include <cstdlib>
 #include <list>
@@ -662,27 +661,11 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 
 namespace
 {
-    // In metres: how far a client sees the objects of other players and of its group. For the group
-    // the larger of the two counts.
+    // In metres: how far a client sees objects without a player (NPC ships, solars, loot), those of
+    // other players and those of its group. For the group the larger of the last two counts.
+    constexpr float NPC_VIEW_DISTANCE = 10000.0f;
     constexpr float PLAYER_VIEW_DISTANCE = 20000.0f;
     constexpr float GROUP_VIEW_DISTANCE = 20000.0f;
-
-    // For NPCs and solars. The variable is the squared distance from [Visibility] of
-    // decomp_extended.ini.
-    constexpr float DEFAULT_NPC_VIEW_DISTANCE = 6500.0f;
-    float s_ViewRadiusSqUnowned = DEFAULT_NPC_VIEW_DISTANCE * DEFAULT_NPC_VIEW_DISTANCE;
-
-    const DecompExtended::Key VISIBILITY_KEYS[] = {
-        DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned,
-                            DEFAULT_NPC_VIEW_DISTANCE,
-                            DecompExtended::SIDE_SERVER, "m",
-                            "Multiplayer: distance up to which a client sees objects that belong "
-                            "to no player (NPC ships, solars, loot). Original: 2500.")
-            .AtLeast(0.0)
-            .Squared(),
-    };
-
-    DecompExtended::Registration s_VisibilityKeysRegistration(VISIBILITY_KEYS);
 } // namespace
 
 // By distance only. Always true for the own ship, for null and in single player.
@@ -707,7 +690,7 @@ bool CObserver::ShouldBeVisible(const CSrvGameObject* obj) const
     const float distSq = dx * dx + dy * dy + dz * dz;
 
     if (ownerPlayer == NO_CLIENT_ID)
-        return distSq <= s_ViewRadiusSqUnowned;
+        return distSq <= NPC_VIEW_DISTANCE * NPC_VIEW_DISTANCE;
 
     // A member of the group has its own distance.
     const CPlayerGroup* const myGroup = g_Players[m_PlayerID].Group;

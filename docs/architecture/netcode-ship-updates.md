@@ -35,7 +35,7 @@ This guide documents the multiplayer position updates of ships: when the owner's
 | Update packet | [[SPObjUpdateInfo]], [[CUpdateObjectPacket::Encode]], [[CommonUpdateObjectInfo]] | [CB-137](../retail_bugs_fixed.md#cb-137): the client sends the ship's throttle. |
 | Send timing of the owner's client | [[ClientObjDB_UpdateRemotePhysics]], [[CRemotePhysicsSimulation::CheckForSync]], [[PaceShipUpdate]] | [CB-202](../retail_bugs_fixed.md#cb-202): an update at least every 2 s, after a turn and on engine kill. |
 | Server checks and forwarding | [[Server::IServerImpl::SPObjUpdate]], [[CStarSystem::SPObjUpdate]] | [[AntiCheat::AcceptObjUpdate]] rejects invalid reports and logs speed. |
-| NPC updates per client | [[CObserver::Update]], [[CObserver::ShouldBeVisible]] | The view distance for NPCs, solars and loot is `[Visibility] npc_view_distance` in `decomp_extended.ini`. Those for players are constants in [[src/Game/Server/Space/Observer.cpp]]. |
+| NPC updates per client | [[CObserver::Update]], [[CObserver::ShouldBeVisible]] | The view distances are constants in [[src/Game/Server/Space/Observer.cpp]]. |
 | Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
 | Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
 
@@ -233,11 +233,11 @@ caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skip
 
 ### View distances in ShouldBeVisible
 
-[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The radius for objects no player owns is a key in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii are constants in [[src/Game/Server/Space/Observer.cpp]]. Both are 20,000 m; the original has 5,000 m for other players and 10,000 m for the group. The radius for objects no player owns is 2,500 m in the original and 6,500 m in the decomp, as on the servers of [Freelancer: HD Edition](../hd_edition.md).
+[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. They are constants in [[src/Game/Server/Space/Observer.cpp]]. The original has 2,500 m for objects no player owns, 5,000 m for other players and 10,000 m for the group.
 
-| Object | Visible within | Key or constant |
+| Object | Visible within | Constant |
 |---|---|---|
-| An object no player owns: NPC ships, solars, loot | 6,500 m | `[Visibility] npc_view_distance` |
+| An object no player owns: NPC ships, solars, loot | 10,000 m | `NPC_VIEW_DISTANCE` |
 | Another player's ship and objects | 20,000 m | `PLAYER_VIEW_DISTANCE` |
 | A group mate's ship and objects | 20,000 m | `GROUP_VIEW_DISTANCE` |
 
@@ -259,7 +259,7 @@ For an NPC, [[CObserver::QueuePositionUpdate]] passes the position of the player
 | 1,000 m | 2 | 4 m | 1.0 (60 degrees) |
 | 2,000 m | 4 | 8 m | 2.0: never exceeded |
 | 2,500 m (NPC view distance of the original) | 5 | 10 m | never exceeded |
-| 5,000 m and beyond (NPC view distance of the decomp: 6,500 m) | 10 | 20 m | never exceeded |
+| 5,000 m and beyond (NPC view distance of the decomp: 10,000 m) | 10 | 20 m | never exceeded |
 
 Two unit vectors are at most 2.0 apart, so from 2,000 m on a turn alone does not trigger an NPC update; the position test and the backoff still do. An observer sends at most one update per object per tick, 30 per second.
 

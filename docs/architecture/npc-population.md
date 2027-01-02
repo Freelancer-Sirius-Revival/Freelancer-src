@@ -35,7 +35,7 @@ This guide documents how `Content.dll` spawns NPC ships around players from the 
 
 The decomp fixes [GA-054](#/guide/random-mission-spawn-fixes) in this code (server-side only, always active): in the original, a population exclusion sphere blocks spawns at its coordinates in every system.
 
-Where the original can crash on missing encounter data, the decomp logs an error and continues ([Missing encounter data](#/guide/npc-population?section=missing-encounter-data)). The `[SpacePop]`, `[NpcSpawn]`, `[NpcLife]`, `[TradeLaneAttack]`, `[RandomMission]`, `[Visibility]` and `[Server]` keys in this guide are settings of [decomp_extended.ini](../ini/decomp_extended.md).
+Where the original can crash on missing encounter data, the decomp logs an error and continues ([Missing encounter data](#/guide/npc-population?section=missing-encounter-data)). The `[SpacePop]`, `[NpcSpawn]`, `[NpcLife]`, `[TradeLaneAttack]`, `[RandomMission]` and `[Server]` keys in this guide are settings of [decomp_extended.ini](../ini/decomp_extended.md).
 
 ## NPC spawning
 
@@ -122,7 +122,7 @@ to: spheres->push_back\(around\);
 caption: Cruise formations spawn between 2,500 and 2,550 m from the player's predicted position on a heartbeat.
 :::
 
-Multiplayer clients see NPC ships within 6,500 m (`[Visibility] npc_view_distance`), so a player can see the ships of a heartbeat pass appear. With the original's 2,500 m they come into view at the visibility limit.
+Multiplayer clients see NPC ships within 10,000 m, so a player can see the ships of a heartbeat pass appear. With the original's 2,500 m they come into view at the visibility limit.
 
 :::media media/system-anatomy/ships_player_annotated.png
 caption: 6 km around the player at the end of a flight. Cyan: the 2,500 m spawn radius of heartbeat passes. Orange: the 1,875 m outer limit of arrival passes.
@@ -237,5 +237,5 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_system_overview.ini
 | Goal | Setting | Effect |
 |---|---|---|
 | Fill empty space faster | `[SpacePop] heartbeat_interval` | 1 s instead of 3 s triples the number of heartbeat passes; the chance per pass is unchanged. |
-| Move heartbeat spawns farther from the player | `[NpcSpawn] spawn_radius` | The default is 2,500 m. More than 6,500 m places ships beyond the multiplayer visibility limit (`[Visibility] npc_view_distance`) and beyond the distance that protects their lifetime in multiplayer. |
+| Move heartbeat spawns farther from the player | `[NpcSpawn] spawn_radius` | The default is 2,500 m. More than 6,500 m places ships beyond the distance that protects their lifetime in multiplayer, more than 10,000 m also beyond the multiplayer visibility limit. |
 | Keep ships alive farther from the player | `[NpcLife] persist_distance_sp` or `persist_distance_mp` | More than the default (2,500 m in single player, 6,500 m in multiplayer) keeps more ships active and raises the server load. The visibility limit is unchanged. |

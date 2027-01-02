@@ -490,7 +490,6 @@
 {"TurretView", "steering_keys_turn_camera"},
 {"TurretView", "mouse_flies_ship"},
 {"TurretView", "suspend_auto_level"},
-{"Visibility", "npc_view_distance"},
 {"Wander", "min_waypoint_distance"},
 {"Wander", "max_waypoint_distance"},
 {"Wander", "random_directions"},
