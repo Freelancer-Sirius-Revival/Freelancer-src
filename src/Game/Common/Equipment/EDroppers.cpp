@@ -11,17 +11,11 @@
 namespace
 {
     bool s_MinesDropInCruise = false;
-    bool s_CountermeasureWatchWhenInactive = false;
 
     const DecompExtended::Key DROPPER_KEYS[] = {
         DecompExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
                            "true: mines can be dropped in cruise."),
-        DecompExtended::Bool("Countermeasure", "watch_when_inactive",
-                           &s_CountermeasureWatchWhenInactive, false, DecompExtended::SIDE_BOTH,
-                           "true: countermeasure droppers that are switched off still drop "
-                           "countermeasures by themselves when a missile comes within their AI "
-                           "range. Disabled or destroyed droppers do not."),
     };
 
     DecompExtended::Registration s_DropperKeysRegistration(DROPPER_KEYS);
@@ -67,9 +61,7 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 // Retail: 0x0629a320
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    const bool watching =
-        s_CountermeasureWatchWhenInactive ? !IsDisabled() && !IsDestroyed() : IsFunctioning();
-    if (watching && (flags & CObject::NO_COUNTERMEASURE_AI) == 0)
+    if (IsFunctioning() && (flags & CObject::NO_COUNTERMEASURE_AI) == 0)
     {
         const Archetype::CCounterMeasureDropperArchetype* cmArch = CounterMeasureDropperArch();
         if (cmArch->AIRangeSq > 0.0f)
