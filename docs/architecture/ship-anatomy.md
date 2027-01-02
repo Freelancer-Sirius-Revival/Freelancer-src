@@ -342,7 +342,7 @@ flowchart LR
 
 ## Hull and shield damage
 
-The hull has `hit_pts = 1600`. [[CSrvEqObj::DamageHullScaled]] divides hull damage by the armour's `hit_pts_scale` (1.3689 for `armor_scale_2`), so the Navy Defender's hull takes about 2,190 points of damage. The hull fuses `intermed_damage_smallship01` to `03` light at 400, 200 and 133 hit points.
+The hull has `hit_pts = 1600`. [[CSrvEqObj::DamageHull]] divides hull damage by the armour's `hit_pts_scale` (1.3689 for `armor_scale_2`), so the Navy Defender's hull takes about 2,190 points of damage. The hull fuses `intermed_damage_smallship01` to `03` light at 400, 200 and 133 hit points.
 
 Each external item has its own hit points: 750 for `li_gun01_mark03`, 1026 for `li_gun01_mark04`, 1000 for the thruster. On a player's ship [[CSrvEqObj::DamageEquip]] divides damage to attached equipment by `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` (5 in `DATA/constants.ini`).
 

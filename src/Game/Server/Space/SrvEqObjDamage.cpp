@@ -570,14 +570,9 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
     out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
+// The present ship of a player takes his difficulty scale. Armour divides by its HitPtsScale.
 // Retail: 0x06cea3a0
 bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
-{
-    return DamageHullScaled(amount, true, damage);
-}
-
-// The present ship of a player takes his difficulty scale. Armour divides by its HitPtsScale.
-bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& damage)
 {
     if (amount < 0.0f && IsRepairBlocked())
         return false;
@@ -588,12 +583,9 @@ bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& da
         if (player != nullptr)
             amount = player->DifficultyScale * amount;
 
-        if (armorReduces)
-        {
-            CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
-            if (armor != nullptr)
-                amount = amount / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
-        }
+        CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
+        if (armor != nullptr)
+            amount = amount / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
     }
 
     return CSrvGameObject::DamageHull(amount, damage);

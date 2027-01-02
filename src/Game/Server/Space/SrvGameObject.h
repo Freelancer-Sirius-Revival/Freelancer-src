@@ -378,8 +378,6 @@ public:
     void QueueDockRequest(int port, WorldObjectID shipID);
     // A negative port means any port.
     bool DequeueDockRequest(int port, WorldObjectID shipID);
-    // armorReduces: the armour of the ship counts.
-    bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
 protected:
     // false for a destroyed object and outside of a system.

@@ -21,7 +21,6 @@
 #include "Common/Solar.h"
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
-#include "Common/DecompExtended.h"
 
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
@@ -33,18 +32,6 @@ namespace
     // The time a multiplayer client has to report the end of a launch or of an arrival. The client
     // itself waits at most 60 seconds for the server.
     constexpr float COMPLETION_REPORT_SECONDS = 120.0f;
-
-    // [Damage] armor_reduces_zone_damage
-    bool s_ArmorReducesZoneDamage = true;
-
-    const DecompExtended::Key SHIP_KEYS[] = {
-        DecompExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
-                           true, DecompExtended::SIDE_SERVER,
-                           "Armour upgrades also reduce hull damage of zones (radiation, nebula "
-                           "clouds). false: they reduce only other hull damage."),
-    };
-
-    DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);
 } // namespace
 
 // Retail: 0x06d00e80
@@ -178,7 +165,7 @@ void CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
         return;
     }
 
-    DamageHullScaled(Csimple()->GetMaxHitPts() * ratio, s_ArmorReducesZoneDamage, damage);
+    DamageHull(Csimple()->GetMaxHitPts() * ratio, damage);
 
     if (!damage.Destroyed)
     {

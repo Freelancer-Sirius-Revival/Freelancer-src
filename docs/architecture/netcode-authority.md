@@ -236,7 +236,7 @@ The player's client detects collisions with NPCs, asteroids, stations and other 
 
 An asteroid whose `asteroid` line in the `[Cube]` section of an asteroid field file has the flag `instant_kill` destroys a ship on contact. The ship owner's client reports the destruction through [[CCliMedAsteroidGameobj::ReportCollisionToServer]], and [[CStarSystem::BadlandsCollision]] destroys the object unless it is invincible. No stock asteroid field sets the flag.
 
-The server calculates radiation and nebula cloud damage from its copy of the ship's position. Each update, [[CSrvShip::TickZoneDamage]] adds the zone's damage rate times the ship's immersion times the update time to a total. When the ship has existed for more than one second and the total exceeds 1% of its total hit points, it applies the total and clears it. An invincible ship takes no zone damage. `[Damage] armor_reduces_zone_damage` (default true) divides the hull share by the armour's hit point scale.
+The server calculates radiation and nebula cloud damage from its copy of the ship's position. Each update, [[CSrvShip::TickZoneDamage]] adds the zone's damage rate times the ship's immersion times the update time to a total. When the ship has existed for more than one second and the total exceeds 1% of its total hit points, it applies the total and clears it. An invincible ship takes no zone damage. The armour's hit point scale divides the hull share, as with other hull damage.
 
 ## Movement reports
 
