@@ -52,8 +52,6 @@ namespace
     bool s_TradeLaneRingsVisited = false;
     // For [NavMap] star_forces_visit. When off, a visit line after the star line counts.
     bool s_StarForcesVisit = true;
-    // For [Zones] allow_drag_modifier_below_one.
-    bool s_AllowDragModifierBelowOne = false;
 
     const DecompExtended::Key UNIVERSE_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_visited", &s_TradeLaneRingsVisited, false,
@@ -67,11 +65,6 @@ namespace
                            "Objects with a star line (suns) are on the nav map from the start, "
                            "whatever their visit line says. false: visit line overrides this if "
                            "it follows the star line."),
-        DecompExtended::Bool("Zones", "allow_drag_modifier_below_one", &s_AllowDragModifierBelowOne,
-                           false, DecompExtended::SIDE_MUST_MATCH,
-                           "true: drag_modifier of a zone can be between 0 and 1, so ships have "
-                           "less drag there than in open space. Values of 0 or less are logged "
-                           "and count as 1. false: all values below 1 are logged and count as 1."),
     };
 
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
@@ -380,7 +373,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             // The test uses the value before the rounding to float.
             const double unrounded = reader.GetValueFloat(0);
             const float value = (float)unrounded;
-            if (s_AllowDragModifierBelowOne ? unrounded <= 0.0 : unrounded < 1.0)
+            if (unrounded < 1.0)
             {
                 const char* const fileName = reader.GetFileName();
                 IDString zoneID;
@@ -389,21 +382,12 @@ void CZone::ReadZoneValues(INIReader& reader)
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
                       __FILE__, __LINE__, zoneID.GetLogString(), fileName);
             }
-            if (s_AllowDragModifierBelowOne)
-            {
-                m_DragModifier = value > 0.0f ? value : 1.0f;
-                if (m_DragModifier != 1.0f)
-                    m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
-            }
+            if (value < 1.0f)
+                m_DragModifier = 1.0f;
             else
-            {
-                if (value < 1.0f)
-                    m_DragModifier = 1.0f;
-                else
-                    m_DragModifier = value;
-                if (value > 1.0f)
-                    m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
-            }
+                m_DragModifier = value;
+            if (value > 1.0f)
+                m_PropertyFlags |= Universe::ZONE_PROP_DRAG;
         }
         else if (reader.IsValue("damage"))
         {

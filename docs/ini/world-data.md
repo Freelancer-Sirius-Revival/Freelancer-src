@@ -87,7 +87,7 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 | `edge_fraction` | float | 0 | Share of the zone, from its edge inwards, in which its effects rise from 0 to full strength. `0`: full strength in the whole zone. Values are limited to 0 to 1. |
 | `property_flags` | int | 0 | Kind of field that nav map shows. Sum of: 64 rock, 128 debris, 256 ice, 512 lava, 1024 Nomad asteroids, 2048 crystal, 4096 mines, 8192 badlands, 16384 volatile gases, 32768 nebula. 65536 and 131072 mark an exclusion zone. Several lines are combined. |
 | `property_fog_color` | float r,g,b | 255, 255, 255 | Colour of a nebula zone on nav map: red, green and blue from 0 to 255. |
-| `drag_modifier` | float | 1.0 | Factor for the linear drag of ships in the zone. A value below 1.0 logs an error and counts as 1.0. With `[Zones] allow_drag_modifier_below_one = true` in [decomp_extended.md](decomp_extended.md#zones) it is accepted, and only 0 or less counts as 1.0. |
+| `drag_modifier` | float | 1.0 | Factor for the linear drag of ships in the zone. A value below 1.0 logs an error and counts as 1.0. |
 | `damage` | float | 0 | Damage per second to ships in the zone, in hit points. Near the edge of the zone it is lower (`edge_fraction`). A negative value [repairs](../deviations.md#weapons-equipment-and-objects) the ships. |
 | `interference` | float | 0 | Share by which the zone shortens scanner ranges, from 0 to 1. `0.3`: 30% shorter. Near the edge of the zone the effect is weaker (`edge_fraction`). |
 | `music` | id | none | Music that plays in the zone. |

@@ -501,4 +501,3 @@
 {"Waypoint", "inactive_reached_distance"},
 {"WeaponGroups", "ammo_guns_join_on_mount"},
 {"WeaponGroups", "explicit_assignment"},
-{"Zones", "allow_drag_modifier_below_one"},
