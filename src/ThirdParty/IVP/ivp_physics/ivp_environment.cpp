@@ -637,59 +637,155 @@ void IVP_Anomaly_Manager::MaxAngularVelocityExceeded(IVP_Anomaly_Limits* Limits,
     RotSpeed->z = (float)(Scale * RotSpeed->z);
 }
 
-// Pushes the two objects apart along the centre line; speed is
-// the virtual get_push_speed_penetration, rounded to float. As in the
-// original, Object1 is also pushed at Core0's position, and both get the
-// rotation speed {delta_time, 0, 0}. No pointer is tested.
-// Retail: 0x06360fd0
-void IVP_Anomaly_Manager::solve_inter_penetration_simple(IVP_Real_Object* Object0, IVP_Real_Object* Object1)
+namespace
 {
-    IVP_Environment* const Env = Object0->environment;
-    IVP_Core* const Core0 = Object0->core;
-    IVP_Core* const Core1 = Object1->core;
-    const IVP_U_Point* const Center0 = &Core0->MWorldFCore.vv;
-    const IVP_U_Point* const Center1 = &Core1->MWorldFCore.vv;
-    const float DeltaTime = Env->delta_time;
+    // In m/s. How fast two objects that overlap move apart.
+    constexpr double PENETRATION_SEPARATION_SPEED = 10.0;
 
-    IVP_U_Point Dir;
-    Dir.k[1] = Center1->k[1] - Center0->k[1];
-    Dir.k[2] = Center1->k[2] - Center0->k[2];
-    Dir.k[0] = Center1->k[0] - Center0->k[0];
-    Dir.normize();
-
-    const float Speed = (float)(get_push_speed_penetration(Object0, Object1));
-
-    if (static_cast<int8_t>(Core0->MovementState & 0xffu) < IVP_MT_NOT_SIM)
+    bool IsPushable(const IVP_Core* Core)
     {
-        const double Factor = -((double)(Core0->Mass) * Speed);
-        IVP_U_Point Impulse;
-        Impulse.k[0] = (float)(Factor * Dir.k[0]);
-        Impulse.k[1] = (float)(Factor * Dir.k[1]);
-        Impulse.k[2] = (float)(Factor * Dir.k[2]);
-        Object0->async_push_object_ws(Center0, &Impulse);
-
-        IVP_U_Point RotSpeed;
-        RotSpeed.k[0] = DeltaTime;
-        RotSpeed.k[1] = 0.0f;
-        RotSpeed.k[2] = 0.0f;
-        Object0->async_add_rot_speed_object_cs(&RotSpeed);
+        return (Core->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0 &&
+               static_cast<int8_t>(Core->MovementState & 0xffu) < IVP_MT_NOT_SIM;
     }
 
-    if (static_cast<int8_t>(Core1->MovementState & 0xffu) >= IVP_MT_NOT_SIM)
+    // The speed along Dir with the pending change.
+    double SpeedAlong(const IVP_Core* Core, const IVP_U_Point& Dir)
+    {
+        return ((double)Core->Speed.x + Core->SpeedChange.x) * Dir.k[0] +
+               ((double)Core->Speed.y + Core->SpeedChange.y) * Dir.k[1] +
+               ((double)Core->Speed.z + Core->SpeedChange.z) * Dir.k[2];
+    }
+
+    // The plane of the triangle in the space of the ledge.
+    void SetTrianglePlane(const IVP_Compact_Ledge* Ledge, const IVP_Compact_Triangle* Triangle, IVP_U_Point& Plane)
+    {
+        IVP_U_Point P0;
+        IVP_U_Point P1;
+        IVP_U_Point P2;
+        P0.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(0))));
+        P1.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(1))));
+        P2.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(2))));
+
+        Plane.set_plane_from_3_points(&P0, &P2, &P1);
+        Plane.normize_plane();
+    }
+
+    // The direction in world space from Ledges[0] to Ledges[1] on which the two convex ledges need the
+    // shortest way to separate, out of the directions of their triangles. Returns false when the
+    // ledges do not overlap.
+    bool FindSeparatingDirection(IVP_Real_Object* const Objects[2], const IVP_Compact_Ledge* const Ledges[2],
+                                 IVP_U_Point& Dir)
+    {
+        float LeastDepth = FLT_MAX;
+        for (int32_t Side = 0; Side < 2; ++Side)
+        {
+            const IVP_Compact_Ledge* const Ledge = Ledges[Side];
+            const IVP_Compact_Ledge* const Other = Ledges[1 - Side];
+            const IVP_U_Matrix* const Transform = &Objects[Side]->get_cache_object_no_lock()->WorldTransform;
+            const IVP_U_Matrix* const OtherTransform = &Objects[1 - Side]->get_cache_object_no_lock()->WorldTransform;
+
+            const IVP_Compact_Triangle* Triangle = Ledge->GetFirstTriangle();
+            for (int32_t I = 0; I < static_cast<int32_t>(Ledge->GetNTriangles()); ++I, ++Triangle)
+            {
+                IVP_U_Point Plane;
+                SetTrianglePlane(Ledge, Triangle, Plane);
+
+                // The plane in the space of the other ledge.
+                IVP_U_Point PointWs;
+                Transform->vmult4(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(0))), &PointWs);
+                IVP_U_Point PointOther;
+                OtherTransform->vimult4(&PointWs, &PointOther);
+                IVP_U_Point NormalWs;
+                Transform->vmult(&Plane, &NormalWs);
+                IVP_U_Point Normal;
+                OtherTransform->vimult(&NormalWs, &Normal);
+
+                float Depth = -FLT_MAX;
+                const IVP_Compact_Triangle* OtherTriangle = Other->GetFirstTriangle();
+                for (int32_t K = 0; K < static_cast<int32_t>(Other->GetNTriangles()); ++K, ++OtherTriangle)
+                {
+                    for (int32_t E = 0; E < 3; ++E)
+                    {
+                        const IVP_U_Float_Point* const Point = Other->GetPoint(OtherTriangle->GetEdge(E));
+                        const float PointDepth = (PointOther.k[0] - Point->X) * Normal.k[0] +
+                                                 (PointOther.k[1] - Point->Y) * Normal.k[1] +
+                                                 (PointOther.k[2] - Point->Z) * Normal.k[2];
+                        if (PointDepth > Depth)
+                            Depth = PointDepth;
+                    }
+                }
+
+                if (Depth <= 0.0f)
+                    return false;
+                if (Depth < LeastDepth)
+                {
+                    LeastDepth = Depth;
+                    const float Sign = Side == 0 ? 1.0f : -1.0f;
+                    Dir.set(NormalWs.k[0] * Sign, NormalWs.k[1] * Sign, NormalWs.k[2] * Sign);
+                }
+            }
+        }
+        return LeastDepth < FLT_MAX;
+    }
+
+    void AddSpeedAlong(IVP_Real_Object* Object, const IVP_U_Point& Dir, double Speed)
+    {
+        IVP_U_Point Delta;
+        Delta.k[0] = (float)(Dir.k[0] * Speed);
+        Delta.k[1] = (float)(Dir.k[1] * Speed);
+        Delta.k[2] = (float)(Dir.k[2] * Speed);
+        Object->async_add_speed_object_ws(&Delta);
+    }
+} // namespace
+
+// Pushes the two objects apart until they separate with PENETRATION_SEPARATION_SPEED. The lighter
+// object takes the larger part. Each pair of overlapping ledges calls this, for example one pair with
+// the hull of a capital ship and one with its tower. So the direction comes from the two ledges, and
+// only the missing speed is added: the pushes of several pairs do not add up.
+// The original pushes along the centre line with get_push_speed_penetration, which is 0 without
+// gravity, and adds the rotation speed {delta_time, 0, 0} to both: in space the objects only turned
+// nose up (CB-352).
+// Retail: 0x06360fd0
+void IVP_Anomaly_Manager::solve_inter_penetration_simple(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* Object0,
+                                                         IVP_Real_Object* Object1)
+{
+    const IVP_Core* const Core0 = Object0->core;
+    const IVP_Core* const Core1 = Object1->core;
+
+    const double InvMass0 = IsPushable(Core0) ? Core0->InvMass : 0.0;
+    const double InvMass1 = IsPushable(Core1) ? Core1->InvMass : 0.0;
+    const double InvMassSum = InvMass0 + InvMass1;
+    if (!(InvMassSum > 0.0))
         return;
 
-    const double Factor = (double)(Core1->Mass) * Speed;
-    IVP_U_Point Impulse;
-    Impulse.k[0] = (float)(Factor * Dir.k[0]);
-    Impulse.k[1] = (float)(Factor * Dir.k[1]);
-    Impulse.k[2] = (float)(Factor * Dir.k[2]);
-    Object1->async_push_object_ws(Center0, &Impulse); // Core0's position, as in the original
+    IVP_U_Point Dir;
+    if (Mindist->synapse[0].status <= IVP_SYNAPSE_POLY && Mindist->synapse[1].status <= IVP_SYNAPSE_POLY)
+    {
+        IVP_Real_Object* const Objects[2] = { Object0, Object1 };
+        const IVP_Compact_Ledge* const Ledges[2] = { Mindist->synapse[0].get_ledge(), Mindist->synapse[1].get_ledge() };
+        if (!FindSeparatingDirection(Objects, Ledges, Dir))
+            return;
+    }
+    else
+    {
+        // A ball has no ledge: along the centre line.
+        const double Dx = (double)Core1->MWorldFCore.vv.k[0] - Core0->MWorldFCore.vv.k[0];
+        const double Dy = (double)Core1->MWorldFCore.vv.k[1] - Core0->MWorldFCore.vv.k[1];
+        const double Dz = (double)Core1->MWorldFCore.vv.k[2] - Core0->MWorldFCore.vv.k[2];
+        const double Distance = std::sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
+        Dir.set(0.0f, 1.0f, 0.0f);
+        if (Distance > 0.001)
+            Dir.set((float)(Dx / Distance), (float)(Dy / Distance), (float)(Dz / Distance));
+    }
 
-    IVP_U_Point RotSpeed;
-    RotSpeed.k[0] = DeltaTime;
-    RotSpeed.k[1] = 0.0f;
-    RotSpeed.k[2] = 0.0f;
-    Object1->async_add_rot_speed_object_cs(&RotSpeed);
+    const double Missing = PENETRATION_SEPARATION_SPEED - (SpeedAlong(Core1, Dir) - SpeedAlong(Core0, Dir));
+    if (!(Missing > 0.0))
+        return;
+
+    if (InvMass0 > 0.0)
+        AddSpeedAlong(Object0, Dir, -Missing * InvMass0 / InvMassSum);
+    if (InvMass1 > 0.0)
+        AddSpeedAlong(Object1, Dir, Missing * InvMass1 / InvMassSum);
 }
 
 // Called by IVP_Ledge_Mindist::mindist_rescue_push. When one side is fixed
@@ -707,14 +803,14 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
     IVP_Real_Object* const Fixed = Objects[Idx];
     if ((Fixed->core->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
     {
-        solve_inter_penetration_simple(Object0, Object1);
+        solve_inter_penetration_simple(Mindist, Object0, Object1);
         return;
     }
 
     const IVP_Synapse_Real* const Synapse = &Mindist->synapse[Idx];
     if (Synapse->status > IVP_SYNAPSE_POLY)
     {
-        solve_inter_penetration_simple(Object0, Object1);
+        solve_inter_penetration_simple(Mindist, Object0, Object1);
         return;
     }
 
@@ -740,16 +836,8 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
     const IVP_Compact_Triangle* Triangle = Ledge->GetFirstTriangle();
     for (int32_t i = 0; i < static_cast<int32_t>(Ledge->GetNTriangles()); ++i, ++Triangle)
     {
-        IVP_U_Point P0;
-        IVP_U_Point P1;
-        IVP_U_Point P2;
-        P0.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(0))));
-        P1.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(1))));
-        P2.set(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(Triangle->GetEdge(2))));
-
         IVP_U_Point Plane;
-        Plane.set_plane_from_3_points(&P0, &P2, &P1);
-        Plane.normize_plane();
+        SetTrianglePlane(Ledge, Triangle, Plane);
 
         const double Distance = (((double)(Plane.k[2]) * PositionOs.k[2] +
                                   (double)(Plane.k[1]) * PositionOs.k[1]) +
@@ -767,10 +855,6 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
     IVP_U_Point NormalWs;
     Transform->vmult(&BestNormal, &NormalWs);
 
-    IVP_U_Point Dir;
-    Dir.k[0] = NormalWs.k[0];
-    Dir.k[1] = NormalWs.k[1];
-    Dir.k[2] = NormalWs.k[2];
     const double Speed = get_push_speed_penetration(Object0, Object1);
 
     if (!(static_cast<int8_t>(Free->core->MovementState & 0xffu) < IVP_MT_NOT_SIM))
@@ -778,13 +862,7 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
         return;
     }
 
-    const float Y = (float)((double)(Dir.k[1]) * Speed);
-    const float Z = (float)((double)(Dir.k[2]) * Speed);
-    const float X = (float)((double)(Dir.k[0]) * Speed);
-    Dir.k[2] = Z;
-    Dir.k[0] = X;
-    Dir.k[1] = Y;
-    Free->async_add_speed_object_ws(&Dir);
+    AddSpeedAlong(Free, NormalWs, Speed);
 }
 
 // Retail: 0x06361490

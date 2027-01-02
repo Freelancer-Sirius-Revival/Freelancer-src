@@ -574,6 +574,8 @@ namespace
         IVP_Environment* Env = Core->Environment;
         IVP_Anomaly_Limits* Limits = Env->anomaly_limits;
 
+        Env->anomaly_manager->LimitImpactSpin(*Core, *WorkingRotSpeed);
+
         const Vector* PerAxisRotLimit = Core->SpinClipping;
         if (PerAxisRotLimit != nullptr)
         {

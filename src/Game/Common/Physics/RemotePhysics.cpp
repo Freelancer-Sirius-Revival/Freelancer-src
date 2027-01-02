@@ -9,7 +9,15 @@
 #include "Common/RemotePhysics.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
+
 using namespace CmnPhySys;
+
+namespace
+{
+    // In seconds. How fast a remote body loses the speed of its collisions.
+    constexpr float COLLISION_SPEED_DECAY_TIME = 2.0f;
+}
 
 // The start pose does not count as a sample.
 CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* body,
@@ -19,16 +27,45 @@ CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* body,
                                                    const Vector& velocity)
     : IVP_Controller_Golem(body, parms)
     , CRemotePhysicsSimulation()
+    , m_BodySpeed(body->core->Speed)
+    , m_CollisionSpeed{0.0f, 0.0f, 0.0f}
 {
     RemoteUpdate(position, orientation, 0.0);
 
     m_Velocity = velocity;
     m_SampleCount = 0;
+
+    Environment->psi_listeners.Add(this);
 }
 
 // Retail: 0x06285aa0
 CRemotePhysicsController::~CRemotePhysicsController()
 {
+    if (Environment->psi_listeners.Contains(this))
+        Environment->psi_listeners.RemoveElement(this);
+}
+
+// Collects what collisions have changed since the last step. The controllers of the step, such as the
+// engines of the ship, have not run yet.
+void CRemotePhysicsController::event_PSI(IVP_Event_PSI* event)
+{
+    (void)event;
+
+    // IVP has reduced the speed of the body itself.
+    const float maxSpeed = Environment->anomaly_limits->MaxVelocity;
+    if (Dot(m_BodySpeed, m_BodySpeed) >= maxSpeed * maxSpeed)
+    {
+        m_CollisionSpeed = Vector{0.0f, 0.0f, 0.0f};
+        return;
+    }
+
+    // SpeedChange holds the pushes that the step has still to add.
+    m_CollisionSpeed += Core->Speed + Core->SpeedChange - m_BodySpeed;
+}
+
+void CRemotePhysicsController::environment_will_be_deleted(IVP_Environment* environment)
+{
+    environment->psi_listeners.RemoveElement(this);
 }
 
 // Retail: 0x062923a0
@@ -65,7 +102,17 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     CurrentTargetQuat.z = m_Orientation.z;
     CurrentTargetQuat.w = m_Orientation.w;
 
+    // Without the speed of its collisions the body would hit with its full speed again in every step of
+    // a contact and push even a much heavier ship away.
+    m_CollisionSpeed *= (std::max)(0.0f, 1.0f - eventSim->delta_time / COLLISION_SPEED_DECAY_TIME);
+
     beam_to_current_target(eventSim);
+
+    // The jump sets the speed to 0. The original leaves it there, so a collision counts this body as
+    // standing still (CB-352). The spin of a collision does not belong to the computed pose.
+    m_BodySpeed = m_Velocity + m_CollisionSpeed;
+    Core->Speed = m_BodySpeed;
+    Core->RotSpeed = Vector{0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x06292570

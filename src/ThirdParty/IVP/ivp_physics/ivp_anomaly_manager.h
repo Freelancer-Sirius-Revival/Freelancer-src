@@ -67,10 +67,10 @@ public:
     // front of it. Body in ivp_environment.cpp.
     virtual void inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* Object0, IVP_Real_Object* Object1);
 
-    // Pushes the two objects apart along the line between their cores.
+    // Pushes the two objects apart along the shortest way out of the two ledges.
     // Non-virtual; its only callers are inter_penetration's two early exits.
     // Library name solve_inter_penetration_simple.
-    void solve_inter_penetration_simple(IVP_Real_Object* Object0, IVP_Real_Object* Object1);
+    void solve_inter_penetration_simple(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* Object0, IVP_Real_Object* Object1);
 
     // Returns 1 (always allows the freeze). CommitCoreVelocityImmediate calls it
     // when a core's PendingImpactCount exceeds Limits->MaxCollisionsPerPsi.
@@ -81,11 +81,15 @@ public:
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Env);
 
     // The library's get_push_speed_penetration: 2 * |gravity| * delta_time of
-    // Object0's environment. Returned as double: solve_inter_penetration_simple
-    // rounds it to float, inter_penetration multiplies the unrounded value.
+    // Object0's environment. Returned as double: inter_penetration multiplies
+    // the unrounded value.
     virtual double get_push_speed_penetration(IVP_Real_Object* Object0, IVP_Real_Object* Object1);
 
     virtual ~IVP_Anomaly_Manager();
+
+    // Not in the original. DoImpactSystem calls it for each core with the rotation speed that the impact
+    // gives the core. Core still has the speed from before.
+    virtual void LimitImpactSpin(const IVP_Core& /*Core*/, Vector& /*RotSpeed*/) {}
 
     // The constructor argument, 1 for the environment-owned singleton.
     int32_t bDeleteOnEnvironmentDelete;

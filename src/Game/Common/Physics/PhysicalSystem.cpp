@@ -7,8 +7,11 @@
 
 #include "PhySysInternal.h"
 #include "Common/DecompExtended.h"
+#include "Common/Ship.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
+
+#include <algorithm>
 
 using namespace CmnPhySys;
 
@@ -33,6 +36,15 @@ namespace PhySys
 
         // Retail: 0x063602c0
         virtual ~CPhyPerfCounter() {}
+    };
+
+    // Collisions turn ships only slowly.
+    class CPhyAnomalyManager : public IVP_Anomaly_Manager
+    {
+    public:
+        CPhyAnomalyManager() : IVP_Anomaly_Manager(1) {}
+
+        virtual void LimitImpactSpin(const IVP_Core& core, Vector& rotSpeed) override;
     };
 }
 
@@ -118,6 +130,33 @@ void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* e
 {
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
     MovingObjects.erase(object);
+}
+
+namespace
+{
+    // Of the fastest turn that the ship can steer itself.
+    constexpr float SHIP_COLLISION_SPIN_SHARE = 0.25f;
+
+    void LimitSpinAxis(float& spin, float spinBefore, float turnRate)
+    {
+        const float limit = std::clamp(fabsf(spinBefore), SHIP_COLLISION_SPIN_SHARE * turnRate, turnRate);
+        spin = std::clamp(spin, -limit, limit);
+    }
+}
+
+// Fighters have so little inertia, above all for a roll, that a hit beside the center of mass spins
+// them many times faster than they can steer (CB-352). A turn from before the impact can stay.
+void PhySys::CPhyAnomalyManager::LimitImpactSpin(const IVP_Core& core, Vector& rotSpeed)
+{
+    const CShip* const ship =
+        ObjectCast<CShip>(static_cast<const CObject*>(core.Objects.elems[0]->client_data), CObject::CLASS_SHIP);
+    if (ship == nullptr)
+        return;
+
+    const Vector before = core.RotSpeed + core.RotSpeedChange;
+    LimitSpinAxis(rotSpeed.x, before.x, ship->GetAngularSpeedXY(1.0f, 0.0f));
+    LimitSpinAxis(rotSpeed.y, before.y, ship->GetAngularSpeedXY(0.0f, 1.0f));
+    LimitSpinAxis(rotSpeed.z, before.z, ship->GetAngularSpeedZ(1.0f));
 }
 
 // Records contacts between two objects. A projectile no longer collides after its first contact,
@@ -234,6 +273,7 @@ void CPhysicalSystem::AddRef()
     IVP_Environment_Create_Parms parms;
     parms.CollisionFilter = this;
     parms.PerformanceCounter = new PhySys::CPhyPerfCounter();
+    parms.AnomalyManager = new PhySys::CPhyAnomalyManager();
 
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", IVP_LICENSE_KEY);

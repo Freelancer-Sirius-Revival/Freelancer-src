@@ -10,6 +10,7 @@
 #include "Object.h"
 #include "Common/DeadReckonedVector.h"
 #include "IVP/ivp_controller.h"
+#include "IVP/ivp_listener_psi.h"
 
 #include <cmath>
 #include <new>
@@ -110,7 +111,8 @@ private:
 };
 
 // The controller of a remote object. PhySys::RCBegin makes it.
-class CRemotePhysicsController : public IVP_Controller_Golem, public CRemotePhysicsSimulation
+class CRemotePhysicsController : public IVP_Controller_Golem, public CRemotePhysicsSimulation,
+                                 public IVP_Listener_PSI
 {
 public:
     CRemotePhysicsController(IVP_Real_Object* body, const FLControllerGolemParms& parms,
@@ -126,4 +128,14 @@ public:
 
     virtual void RemoteUpdate(const Vector& position, const Quaternion& orientation,
                               double timestamp) override;
+
+    virtual void event_PSI(IVP_Event_PSI* event) override;
+
+    virtual void environment_will_be_deleted(IVP_Environment* environment) override;
+
+private:
+    // The speed that the last step of the controller gave the body.
+    Vector m_BodySpeed;
+    // The change of speed by collisions that the computed movement does not show yet.
+    Vector m_CollisionSpeed;
 };

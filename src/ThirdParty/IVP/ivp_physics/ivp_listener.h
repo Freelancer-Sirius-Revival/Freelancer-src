@@ -17,6 +17,8 @@
 //   PhySys::CPhyPerfCounter derives from IVP_PerformanceCounter.
 // ============================================================================
 
+#include "IVP/ivp_listener_psi.h"
+
 #include <cstdint>
 
 class IVP_Environment;
@@ -113,24 +115,6 @@ public:
 protected:
     IVP_Listener_Hull() {}
     ~IVP_Listener_Hull() {}
-};
-
-// The record IVP_Environment's PSI broadcast passes: a stack local holding
-// only the environment.
-struct IVP_Event_PSI
-{
-    IVP_Environment* environment;
-};
-
-// Elements of IVP_Environment::psi_listeners, library name
-// IVP_Listener_PSI. No implementation is known, so only the two called
-// methods are declared.
-class IVP_Listener_PSI
-{
-public:
-    virtual void event_PSI(IVP_Event_PSI* Event) = 0; // the PSI broadcast
-    // ~IVP_Environment calls it on every element, last to first.
-    virtual void environment_will_be_deleted(IVP_Environment* Environment) = 0;
 };
 
 // Decides which pairs of objects IVP collision-tests.
