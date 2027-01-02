@@ -90,7 +90,7 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Speed display in cruise | At most 300 m/s. | Up to 99,999 m/s. `[Gauges] cruise_speed_text_cap = 300` |
 | Roll keys in mouse flight | No effect. | Roll the ship. `[Controls] roll_in_mouse_flight = false` |
 | Two strafe keys together | The last key counts. | Strafe diagonally with the force of one strafe. `[Controls] diagonal_strafe = false` |
-| Fire weapons command | Also drops countermeasures. | Does not. `[Countermeasure] fire_with_weapons = true` |
+| Fire weapons command | Also drops countermeasures. | Does not. No key. |
 | Mouse wheel in turret view | Sets the throttle. | Moves the camera up to 1,000 m behind the ship. `[TurretView] wheel_zoom = false` |
 | Target view | Takes the place of the contact list. | In a second window beside the contact list and the formation list, with names, rank and the buttons for sub-targets and trade. `[TargetPanel] always_show_wireframe = false`. See [second windows](#second-windows-of-the-hud-panels). |
 | View of the player's ship | None. | In a second window beside the weapon list. No key. |

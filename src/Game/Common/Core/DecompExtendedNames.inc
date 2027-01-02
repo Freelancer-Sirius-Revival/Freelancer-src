@@ -105,7 +105,6 @@
 {"Controls", "diagonal_strafe"},
 {"Controls", "auto_level_toggle"},
 {"Controls", "roll_in_mouse_flight"},
-{"Countermeasure", "fire_with_weapons"},
 {"Countermeasure", "watch_when_inactive"},
 {"Credits", "text_ids"},
 {"Cruise", "zero_throttle_on_exit"},

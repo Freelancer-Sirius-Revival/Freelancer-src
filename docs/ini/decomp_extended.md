@@ -275,11 +275,10 @@ Declared in [GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp)
 
 ## `[Countermeasure]`
 
-Declared in [EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp), [EDroppers.cpp](../../src/Game/Common/Equipment/EDroppers.cpp).
+Declared in [EDroppers.cpp](../../src/Game/Common/Equipment/EDroppers.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `fire_with_weapons` | bool | false | - | true, false | client | true: Fire Weapons command also drops countermeasures from every active dropper, as in the original. false: only the countermeasure command drops them. |
 | `watch_when_inactive` | bool | false | - | true, false | client and server | true: countermeasure droppers that are switched off still drop countermeasures by themselves when a missile comes within their AI range. Disabled or destroyed droppers do not. |
 
 ## `[Credits]`

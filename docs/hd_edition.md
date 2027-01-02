@@ -37,7 +37,7 @@ The default of each key is the value of the mod's express installation, except f
 | Contact list | `[ContactList] range_far_limit`, `rebuild_interval` |
 | Weapon list and speed display | `[StatusPanel] refresh_interval`, `[Gauges] speed_text_max`, `cruise_speed_text_cap` |
 | Target name at once | `[TargetPanel] name_typewriter` |
-| No countermeasures with the fire weapons command | `[Countermeasure] fire_with_weapons` |
+| No countermeasures with the fire weapons command | Always active |
 | Full explosion damage to the hull at every distance (server) | `[Damage] explosion_hull_falloff` |
 | Saves without encryption (server) | Always active |
 

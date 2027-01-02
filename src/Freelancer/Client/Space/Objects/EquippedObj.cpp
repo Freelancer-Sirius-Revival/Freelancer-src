@@ -27,7 +27,6 @@
 #include "ClientObjDB.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
-#include "Common/DecompExtended.h"
 #include "EngBase/EngBase.h"
 #include "Render/IFLAppearance.h"
 #include "Space/PlayerSpawn.h"
@@ -61,19 +60,6 @@ struct FiredLaunchers
 
 namespace
 {
-    // The fire command also drops countermeasures.
-    bool s_FireCountermeasuresWithWeapons = false;
-
-    const DecompExtended::Key EQUIPPED_OBJ_KEYS[] = {
-        DecompExtended::Bool("Countermeasure", "fire_with_weapons", &s_FireCountermeasuresWithWeapons,
-                           false, DecompExtended::SIDE_CLIENT,
-                           "true: Fire Weapons command also drops countermeasures from every "
-                           "active dropper, as in the original. false: only the countermeasure "
-                           "command drops them."),
-    };
-
-    DecompExtended::Registration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
-
     // A launcher with several barrels counts once for the sound.
     int OneShotSoundShare(const CELauncher* launch)
     {
@@ -844,8 +830,8 @@ void CClientEquippedObj::FireLocalWeapons(const unsigned short* equipIDs, unsign
             const CELauncher* const launch = CELauncher::Cast(wrapper->GetEquip());
             if (launch == nullptr || !launch->IsActive())
                 continue;
-            if (!s_FireCountermeasuresWithWeapons &&
-                launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
+            // Only the countermeasure command drops them.
+            if (launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                 continue;
             CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(wrapper);
             if (FireLauncher(launcher, targetPos, info))
