@@ -501,7 +501,6 @@
 {"Waypoint", "inactive_reached_distance"},
 {"WeaponGroups", "ammo_guns_join_on_mount"},
 {"WeaponGroups", "explicit_assignment"},
-{"Weapons", "mines_drop_in_cruise"},
 {"Weapons", "guns_fire_in_cruise"},
 {"Weapons", "fire_in_trade_lane"},
 {"Zones", "allow_drag_modifier_below_one"},

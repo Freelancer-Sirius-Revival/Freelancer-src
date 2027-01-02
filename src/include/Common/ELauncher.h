@@ -248,9 +248,6 @@ public:
     }
     const Archetype::CMineDropperArchetype* MineDropperArch() const;
     const Archetype::CMineArchetype* MineArch() const;
-
-protected:
-    virtual FireResult CanFire(const Vector& target) const override;
 };
 
 class COMMON_API CECounterMeasureDropper : public CELauncher

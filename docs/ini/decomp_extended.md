@@ -1266,11 +1266,10 @@ Declared in [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInv
 
 ## `[Weapons]`
 
-Declared in [EDroppers.cpp](../../src/Game/Common/Equipment/EDroppers.cpp), [EGun.cpp](../../src/Game/Common/Equipment/EGun.cpp), [ELauncher.cpp](../../src/Game/Common/Equipment/ELauncher.cpp).
+Declared in [EGun.cpp](../../src/Game/Common/Equipment/EGun.cpp), [ELauncher.cpp](../../src/Game/Common/Equipment/ELauncher.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `mines_drop_in_cruise` | bool | false | - | true, false | client and server, must match | true: mines can be dropped in cruise. |
 | `guns_fire_in_cruise` | bool | false | - | true, false | client and server, must match | true: guns can fire in cruise. |
 | `fire_in_trade_lane` | bool | false | - | true, false | client and server, must match | true: guns, missile launchers, mines and countermeasures can be used in a trade lane. |
 

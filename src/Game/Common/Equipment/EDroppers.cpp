@@ -3,23 +3,9 @@
 // Retail: Common.dll, classes CEMineDropper and CECounterMeasureDropper.
 
 #include "Common/ELauncher.h"
-#include "Common/DecompExtended.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/Ship.h"
+#include "Common/EqObj.h"
 #include "Common/UtilityEquip.h"
-
-namespace
-{
-    bool s_MinesDropInCruise = false;
-
-    const DecompExtended::Key DROPPER_KEYS[] = {
-        DecompExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
-                           DecompExtended::SIDE_MUST_MATCH,
-                           "true: mines can be dropped in cruise."),
-    };
-
-    DecompExtended::Registration s_DropperKeysRegistration(DROPPER_KEYS);
-} // namespace
 
 CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
                              const Archetype::CMineDropperArchetype* archObj, bool missionFlag)
@@ -29,20 +15,6 @@ CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
 
 CEMineDropper::~CEMineDropper()
 {
-}
-
-// Retail: 0x0629a270
-FireResult CEMineDropper::CanFire(const Vector& target) const
-{
-    FireResult result = CELauncher::CanFire(target);
-    if (result == FIRE_OK && !s_MinesDropInCruise && m_Owner != nullptr &&
-        IsObjectClass(m_Owner, CObject::CLASS_SHIP))
-    {
-        const CShip* ship = static_cast<CShip*>(m_Owner);
-        if (ship->IsCruiseActive())
-            return FIRE_CRUISE;
-    }
-    return result;
 }
 
 CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
