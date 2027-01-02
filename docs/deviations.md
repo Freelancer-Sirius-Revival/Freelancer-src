@@ -165,6 +165,7 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 | Top speed that NPCs and the autopilot expect in a zone with damage or interference, such as the Badlands | Half the real one, so they misjudge formation speed and braking distance. | The real one ([CO-073](retail_bugs_fixed.md#co-073)). No key. |
 | Loot outside the range of the tractor beam | Armoured transports fly to it. | Armoured transports stay on their course; fighters and freighters still fly to it ([CO-076](retail_bugs_fixed.md#co-076)). No key. |
 | Weapons of a wingman whose leader has selected a crate or an asteroid | Guns, missiles, torpedoes and mines. | Guns only ([XS-011](retail_bugs_fixed.md#xs-011)). No key. |
+| Attitude at or below which a base, jump gate or other docking target refuses a ship | -0.6. Ships with this attitude are also hostile. | -0.4, so some ships are refused that are not hostile yet. No key. |
 | Jump gate whose faction is hostile to the ship | Lets the ship through. | Refuses the ship, like a base. Jump holes let every ship through. No key. |
 | Highest rank that a line of `PTough.ini` can give | 40. | 100. No key. |
 | Time after the last damage until the server repairs the hull at 0 and the disabled launchers of a static solar, such as a station or weapon platform, in multiplayer | 60 s. | 600 s. No key. |

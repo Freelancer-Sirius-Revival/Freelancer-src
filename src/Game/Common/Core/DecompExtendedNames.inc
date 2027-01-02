@@ -127,7 +127,6 @@
 {"Docking", "bay_approach_speed"},
 {"Docking", "ignore_freighters"},
 {"Docking", "ignore_capital_ships"},
-{"Docking", "hostile_attitude"},
 {"Economy", "max_cash"},
 {"Effects", "gun_light_every_camera"},
 {"Effects", "fuse_impulse_scale"},

@@ -341,7 +341,7 @@ Declared in [RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp), [Wi
 
 ## `[Docking]`
 
-Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp), [DockQueues.cpp](../../src/Game/Content/SpaceSupport/DockQueues.cpp).
+Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -350,7 +350,6 @@ Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.c
 | `bay_approach_speed` | float | 18 | m/s | at least 1 | client and server | Speed limit of a docking ship on the last part of the way into the bay of a station, base or ship. |
 | `ignore_freighters` | bool | true | - | true, false | client | Docking is not offered if a freighter is targeted. false: it is offered for a freighter with dock hardpoints. |
 | `ignore_capital_ships` | bool | true | - | true, false | client | Docking is not offered if a capital ship is targeted. false: it is offered for a capital ship with dock hardpoints. |
-| `hostile_attitude` | float | -0.6 | attitude | -1 to 1 | server | Docking is refused if the attitude of the target towards the ship is at or below this value. Applies to players and NPCs. |
 
 ## `[Economy]`
 

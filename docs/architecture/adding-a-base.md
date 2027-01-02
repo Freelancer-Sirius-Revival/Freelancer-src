@@ -78,7 +78,7 @@ to: ^visit
 - `base` and `dock_with` both name the base. `dock_with` makes the station dockable, and `base` connects it with the characters and offers of the base.
 - `ids_name` must be the same number as `strid_name` in step 1.
 - `archetype` is a `[Solar]` section of `DATA\SOLAR\solararch.ini`. For a base it needs `docking_sphere` lines. The original stations have them.
-- `reputation` is the faction of the station, here Interspace Commerce. The station refuses a player whose reputation with it is -0.6 or lower.
+- `reputation` is the faction of the station, here Interspace Commerce. The station refuses a player whose reputation with it is -0.4 or lower.
 - `voice` and `space_costume` are the voice and the look of the traffic controller on the radio.
 - `visit = 1` shows the station on the nav map from the start.
 

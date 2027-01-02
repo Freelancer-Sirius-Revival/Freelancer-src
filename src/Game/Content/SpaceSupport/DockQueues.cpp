@@ -19,7 +19,6 @@
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
 #include "Universe/SystemInfo.h"
-#include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
@@ -75,17 +74,9 @@ namespace
     // The states last sent to the dock targets.
     std::vector<DockTerminal> s_DockTerminalsApplied;
 
-    float s_DockHostileAttitude = -0.6f;
-
-    const DecompExtended::Key DOCKING_KEYS[] = {
-        DecompExtended::Float("Docking", "hostile_attitude", &s_DockHostileAttitude, -0.6f,
-                            DecompExtended::SIDE_SERVER, "attitude",
-                            "Docking is refused if the attitude of the target towards the ship is "
-                            "at or below this value. Applies to players and NPCs.")
-            .Range(-1.0, 1.0),
-    };
-
-    DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);
+    // Docking is refused if the attitude of the target towards the ship, a player's or an NPC's, is
+    // at or below this value.
+    constexpr float DOCK_HOSTILE_ATTITUDE = -0.4f;
 
     bool DoesTerminalFitClasses(TerminalType terminalType, const std::vector<unsigned int>& classIDs)
     {
@@ -582,7 +573,7 @@ DockHostResponse __cdecl CheckDockPermission(const std::vector<unsigned int>& cl
             pub::SpaceObj::GetRep(dockTargetID, targetRep);
             pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
         }
-        if (attitude <= s_DockHostileAttitude)
+        if (attitude <= DOCK_HOSTILE_ATTITUDE)
         {
             *dockIndex = -1;
             if (player != nullptr)
@@ -1091,7 +1082,7 @@ bool __cdecl CanUseDockTarget(const std::vector<unsigned int>& classIDs, Reputat
         if (affiliation != NO_AFFILIATION)
             pub::Reputation::GetReputation(affiliation, group, attitude);
     }
-    if (attitude <= s_DockHostileAttitude)
+    if (attitude <= DOCK_HOSTILE_ATTITUDE)
         return false;
 
     pub::SpaceObj::TerminalInfo info;
