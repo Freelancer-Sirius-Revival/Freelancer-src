@@ -339,7 +339,6 @@ public:
     virtual void ExplosionHitHull(const ExplosionDamageEvent& blast, DamageList& out);
     void ExplosionHitSubobjs(const ExplosionDamageEvent& blast, DamageList& out);
     bool ExplosionHitShield(const ExplosionDamageEvent& blast, DamageList& out);
-    void ExplosionHitPower(const ExplosionDamageEvent& blast, DamageList& out);
     void MunitionHitShield(const CEShield* shield, const Archetype::CMunitionArchetype* munition,
                              DamageList& out);
     // true when the equipment is destroyed. Negative damage repairs. Not for shields.
@@ -348,8 +347,6 @@ public:
     bool DamageShield(const CEShield* shield, float damage, DamageList& out);
     // true when the group or the hull is destroyed. Negative damage repairs.
     bool DamageGroup(const ArchGroup* group, float damage, DamageList& out);
-    // true when no power is left.
-    bool DamagePower(float damage, DamageList& out);
     void DestroyGroup(const ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                        bool withChildren);
     // fate decides whether the equipment becomes loot.

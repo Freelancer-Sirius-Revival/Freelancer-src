@@ -111,9 +111,9 @@ to: target->ApplyDamageList\(damage\);
 
 ## Damage distribution
 
-[[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit to the root, a group of the ship's parts or a piece of equipment, and its energy damage to power, except that a hit on a shield goes whole to [[CSrvEqObj::MunitionHitShield]]. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
+[[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit to the root, a group of the ship's parts or a piece of equipment. A hit on a shield goes to [[CSrvEqObj::MunitionHitShield]], the only place where the energy damage counts. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
 
 :::excerpt CSrvEqObj::MunitionHit
 from: const Archetype::CMunitionArchetype\* const munition = hit.Munition;
-to: DamagePower\(munition->EnergyDamage, damage\);
+to: DamageEquip\(equip, munition->HullDamage, damage\);
 :::

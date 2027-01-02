@@ -1,5 +1,5 @@
-// The damage of CSrvEqObj: hits and explosions on hull, groups, equipment, cargo, shields and
-// power, destruction, and applying a finished damage list.
+// The damage of CSrvEqObj: hits and explosions on hull, groups, equipment, cargo and shields,
+// destruction, and applying a finished damage list.
 //
 // Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj.
 
@@ -33,9 +33,6 @@ namespace
     // [Damage] explosion_hull_falloff. Off: full damage at any distance.
     bool s_ExplosionHullFalloff = false;
 
-    // [Damage] energy_damage_drains_power
-    bool s_EnergyDamageDrainsPower = true;
-
     // [Damage] player_equipment_fixed_damage. 0 keeps the damage of the hit.
     float s_PlayerEquipmentFixedDamage = 0.0f;
 
@@ -52,12 +49,8 @@ namespace
                            DecompExtended::SIDE_SERVER,
                            "true: hull damage of an explosion drops with distance in three "
                            "steps, as in the original. false: every object in range takes full "
-                           "hull damage. Damage to shields, equipment and power drops with "
-                           "distance in both cases."),
-        DecompExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
-                           true, DecompExtended::SIDE_SERVER,
-                           "Energy damage of shots and explosions reduces the power of the "
-                           "target. false: it does not."),
+                           "hull damage. Damage to shields and equipment drops with distance "
+                           "in both cases."),
     };
 
     DecompExtended::Registration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);
@@ -274,7 +267,7 @@ void CSrvEqObj::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
         DamageEquip(equip, hit.Damage, damage);
 }
 
-// A hit on the shield does no other damage. Other hits also drain power.
+// A hit on the shield does no other damage.
 // Retail: 0x06ce9350
 void CSrvEqObj::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
@@ -307,12 +300,6 @@ void CSrvEqObj::MunitionHit(const MunitionImpact& hit, DamageList& damage)
         }
         DamageEquip(equip, munition->HullDamage, damage);
     }
-    else
-    {
-        return;
-    }
-
-    DamagePower(munition->EnergyDamage, damage);
 }
 
 // The shield takes damage from a munition that repairs the hull, too.
@@ -325,7 +312,7 @@ void CSrvEqObj::MunitionHitShield(const CEShield* shield, const Archetype::CMuni
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);
 }
 
-// A working shield protects hull, equipment, groups and power.
+// A working shield protects hull, equipment and groups.
 // Retail: 0x06ce9500
 void CSrvEqObj::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
@@ -333,7 +320,6 @@ void CSrvEqObj::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& dama
         return;
     ExplosionHitHull(blast, damage);
     ExplosionHitSubobjs(blast, damage);
-    ExplosionHitPower(blast, damage);
 }
 
 namespace
@@ -412,29 +398,6 @@ void CSrvEqObj::ExplosionHitSubobjs(const ExplosionDamageEvent& blast, DamageLis
         DamageGroup(group, group->ExplosionResistance() * GetBandHullDamage(blast, band),
                     out);
     }
-}
-
-// The distance counts here even without explosion_hull_falloff.
-// Retail: 0x06ce9940
-void CSrvEqObj::ExplosionHitPower(const ExplosionDamageEvent& blast, DamageList& out)
-{
-    const CEqObj* const ce = Ceqobj();
-
-    if (ce->GetMaxPower() < 0.0f)
-        return;
-    if (blast.ExplosionArch->EnergyDamage == 0.0f)
-        return;
-
-    Vector center;
-    const float radius = ce->GetPhysicalRadiusR(center);
-
-    const int band = GetExplosionBand(blast, center, radius);
-    if (band == 0)
-        return;
-
-    const float resistance = ce->GetArchetype()->ExplosionResistance;
-    DamagePower((float)((double)band * EXPLOSION_DAMAGE_PER_BAND *
-                                    blast.ExplosionArch->EnergyDamage * resistance), out);
 }
 
 // true when the object has a working shield, even when the explosion does not reach it.
@@ -944,50 +907,6 @@ void CSrvEqObj::DestroyGroupContents(const ArchGroup* group, DamageList& out)
             continue;
         DestroyGroup(child, DamageEntry::SubObjFate::DESTROYED, out, false);
     }
-}
-
-// true when no power is left.
-// Retail: 0x06ceafc0
-bool CSrvEqObj::DamagePower(float damage, DamageList& out)
-{
-    if (!s_EnergyDamageDrainsPower)
-        return false;
-    if (damage == 0.0f)
-        return false;
-
-    // no power plant
-    const CEqObj* const ce = Ceqobj();
-    if (ce->GetMaxPower() <= 0.0f)
-        return false;
-
-    const float current = GetPendingHitPoints(out, SUBOBJ_ID_POWER, ce->GetPower());
-    float newHitPts = current;
-
-    if (damage > 0.0f)
-    {
-        newHitPts = SubtractDamage(current, ScaleByDifficulty(damage));
-    }
-    else if (damage < 0.0f)
-    {
-        newHitPts = 0.0f;
-    }
-
-    if (IsDamageBlocked(out))
-    {
-        const float maximum = ce->GetMaxPower();
-        const float floor = 1.0f - GetMaxHPLoss();
-        const double inverse = 1.0 / maximum;
-        if (current * inverse < floor)
-            newHitPts = current;
-        else if (newHitPts * inverse < floor)
-            newHitPts = floor * maximum;
-    }
-
-    if (newHitPts == current)
-        return false;
-
-    out.AddDamageEntry(SUBOBJ_ID_POWER, newHitPts, DamageEntry::SubObjFate::NONE);
-    return newHitPts <= 0.0f;
 }
 
 // Retail: 0x06cec8d0

@@ -65,7 +65,7 @@ Munitions accept the shared projectile keys. Their default object type is `BULLE
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `damage` or `hull_damage` | float | 0.0 | Hit points that the hull, a collision group or a piece of equipment loses when it is hit. A shield loses this value * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, multiplied by the shield factor of `weapon_type`. Both spellings set the same value. A negative value [repairs](../deviations.md#weapons-equipment-and-objects) what the munition hits; a shield takes damage by its size. |
-| `energy_damage` | float | 0.0 | Energy drained from the target's power on a hit that is not on a shield. On a shield it adds to the shield damage (see `damage`). |
+| `energy_damage` | float | 0.0 | Additional damage to a shield (see `damage`). No effect on a hit that is not on a shield. |
 | `weapon_type` | id (whole value) | 0 | Makes the munition stronger or weaker against types of shield: nickname of a `[WeaponType]` in `WeaponModDB.ini`. Its `shield_mod` for the `shield_type` of the target multiplies the shield damage. For several shield generators, the average counts. Without an entry the factor is 1.0. |
 | `motor` | id (whole value) | 0 | `[Motor]` nickname. Without a motor, the range is `lifetime * muzzle_velocity`. |
 | `seeker` | `dumb` \| `lock` | none (0) | Makes the munition guided. `lock`: it homes in on the target that the gun has locked. `dumb`: it does not home in, but counts as a guided munition. Any other value: unguided. Upper and lower case do not matter. |

@@ -131,7 +131,7 @@ void CSrvSolar::ReportHitWithoutDamage(const DamageList& damage)
     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_DAMAGE_TAKEN, &payload);
 }
 
-// A hit on the root of an indestructible solar only drains power.
+// A hit on the root of an indestructible solar does no damage.
 // Retail: 0x06d02d90
 void CSrvSolar::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
@@ -142,7 +142,6 @@ void CSrvSolar::MunitionHit(const MunitionImpact& hit, DamageList& damage)
     }
 
     ReportHitWithoutDamage(damage);
-    DamagePower(hit.Munition->EnergyDamage, damage);
 }
 
 // Retail: 0x06d02f20

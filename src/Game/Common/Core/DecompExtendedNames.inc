@@ -117,7 +117,6 @@
 {"Damage", "weapons_offline_recovery_time"},
 {"Damage", "player_equipment_fixed_damage"},
 {"Damage", "explosion_hull_falloff"},
-{"Damage", "energy_damage_drains_power"},
 {"Damage", "armor_reduces_zone_damage"},
 {"DamageIndicator", "fade_time"},
 {"DamageIndicator", "max_alpha"},

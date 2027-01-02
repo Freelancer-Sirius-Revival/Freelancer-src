@@ -42,7 +42,7 @@ This guide documents what happens when a ship, a collision group or a solar is d
 
 Two bugs of the original in this code are fixed. The `[impulse]` blasts of the fuses pushed no debris away ([CB-272](#/guide/ship-explosions-and-debris?section=cb-272-blasts-that-push-debris)). The weights of `debris_type` were read as integers, so 45 of the 47 stock explosions with `debris_type` entries gave their pieces the default debris record ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)).
 
-The `[Damage]` keys `explosion_hull_falloff` and `energy_damage_drains_power` of [decomp_extended.ini](../ini/decomp_extended.md#damage) change the blast damage. `explosion_hull_falloff` is off by default, which differs from the original ([deviations](../deviations.md#defaults-that-differ-from-the-original)).
+The `[Damage]` key `explosion_hull_falloff` of [decomp_extended.ini](../ini/decomp_extended.md#damage) changes the blast damage. It is off by default, which differs from the original ([deviations](../deviations.md#defaults-that-differ-from-the-original)).
 
 Weapon hits, shields and the damage to collision groups before they break are documented in [Hull and shield damage](#/guide/ship-anatomy?section=hull-and-shield-damage) and [Detachable collision groups](#/guide/ship-anatomy?section=detachable-collision-groups). [Multiplayer authority](#/guide/netcode-authority) documents which machine decides hits. How an effect nickname becomes particles is documented in [Alchemy effect lookup](#/guide/alchemy-effects?section=effect-lookup-from-ini-nickname-to-alchemy-effect).
 
@@ -257,12 +257,11 @@ The damage falls off in three bands. `d` is the distance from the blast point to
 caption: The distance band of each target
 :::
 
-[[CSrvEqObj::ExplosionHit]] tests the shields first. When the target has a working shield, only the shield takes damage, `hull_damage × HULL_DAMAGE_FACTOR + energy_damage` times the band share, and hull, equipment and power take none. Otherwise the hull, each mounted item and each collision group take `hull_damage` and the power takes `energy_damage`, each times its band share and its `explosion_resistance`. The [`[Explosion]` key table](../ini/archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files) lists every key.
+[[CSrvEqObj::ExplosionHit]] tests the shields first. When the target has a working shield, only the shield takes damage, `hull_damage × HULL_DAMAGE_FACTOR + energy_damage` times the band share, and hull and equipment take none. Otherwise the hull, each mounted item and each collision group take `hull_damage` times its band share and its `explosion_resistance`, and `energy_damage` has no effect ([deviations](../deviations.md#weapons-equipment-and-objects)). The [`[Explosion]` key table](../ini/archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files) lists every key.
 
 | Setting | Default | Effect |
 |---|---|---|
-| `[Damage] explosion_hull_falloff` | false | false: every object the blast reaches takes the full hull damage, and shields, equipment and power keep the falloff. true: hull damage falls off by band, as in the original. |
-| `[Damage] energy_damage_drains_power` | true | false: `energy_damage` does not drain power. |
+| `[Damage] explosion_hull_falloff` | false | false: every object the blast reaches takes the full hull damage, and shields and equipment keep the falloff. true: hull damage falls off by band, as in the original. |
 
 ## Loot dropped on death
 
