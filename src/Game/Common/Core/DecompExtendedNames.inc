@@ -398,7 +398,6 @@
 {"Reputation", "max_reputation"},
 {"Saves", "reuse_restart_file"},
 {"Saves", "restart_file_name"},
-{"Saves", "encrypt_saves"},
 {"Scanner", "always_scan"},
 {"Screenshots", "format"},
 {"Screenshots", "name_with_place"},

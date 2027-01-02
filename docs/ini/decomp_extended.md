@@ -958,13 +958,12 @@ Declared in [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [CombatReputa
 
 ## `[Saves]`
 
-Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp), [SaveGame.cpp](../../src/Game/Server/SaveGame.cpp).
+Declared in [PlayerData.cpp](../../src/Game/Server/PlayerData.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `reuse_restart_file` | bool | false | - | true, false | server | true: single player loads an existing Restart.fl at login, as in the original. false: Restart.fl is created anew from the new-game template at every login. |
 | `restart_file_name` | text | Restart | - | a file or folder name, no path, up to 63 characters | server | Name (without .fl) of the save that a new single player game starts from. There is one in each account folder. Game does not offer it for deletion. After a change of the name, the old file counts as an ordinary save. |
-| `encrypt_saves` | bool | false | - | true, false | server | true: character files (saves, Restart.fl, multiplayer characters) are encrypted (FLS1), as in the original. false: they are plain text. Both kinds can be loaded. |
 
 ## `[Scanner]`
 

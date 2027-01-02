@@ -2965,8 +2965,8 @@ def stage_mp_account(user_dir: Path | None = None, account: str = MP_FIXTURE_ACC
 
 
 def stage_mp_character(src: Path, user_dir: Path | None = None, account: str = MP_FIXTURE_ACCOUNT) -> Path:
-    """The account of stage_mp_account and the prepared character's file (plain text, which the
-    server reads as it reads its own FLS1 files) under its Server_HashedName file name."""
+    """The account of stage_mp_account and the prepared character's file under its
+    Server_HashedName file name."""
     text = src.read_text(encoding="latin1")
     char_name = mp_character_name(text)
     account_dir = stage_mp_account(user_dir, account)

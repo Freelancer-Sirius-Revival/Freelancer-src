@@ -39,7 +39,7 @@ The default of each key is the value of the mod's express installation, except f
 | Target name at once | `[TargetPanel] name_typewriter` |
 | No countermeasures with the fire weapons command | `[Countermeasure] fire_with_weapons` |
 | Full explosion damage to the hull at every distance (server) | `[Damage] explosion_hull_falloff` |
-| Saves without encryption (server) | `[Saves] encrypt_saves` |
+| Saves without encryption (server) | Always active |
 
 **`jflp.dll`**
 

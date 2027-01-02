@@ -1,5 +1,4 @@
-// CSaveGameWriter writes a save file, SaveFileBuffer reads one. A save is plain text or an FLS1
-// file.
+// CSaveGameWriter writes a save file, SaveFileBuffer reads one. A save is plain text.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
@@ -11,24 +10,7 @@
 
 #include "Server/ISave.h"
 
-// A file and its contents. The destructor does not close the file.
-struct SaveFile // retail: SaveGame
-{
-    SaveFile();
-
-    void CloseFile();
-
-    // Reads from offset to the end.
-    void ReadTail(long offset);
-
-    // Encodes or decodes.
-    void Encode();
-
-    FILE* File;
-    std::string Contents;
-};
-
-struct CSaveGameWriter : public SaveFile, public ISave // retail: SaveGame_Writer
+struct CSaveGameWriter : public ISave // retail: SaveGame_Writer
 {
 public:
     CSaveGameWriter();
@@ -39,7 +21,7 @@ public:
     // Replaces the file.
     bool Open(const char* path);
 
-    // Encodes the file when [Saves] encrypt_saves is set. false when a write failed.
+    // false when a write failed.
     bool Close();
 
     FILE* GetFile() const override;
@@ -50,35 +32,24 @@ public:
     void WriteString(const char* key, const char* value) override;
     void WriteLine(const char* text) override;
 
+    FILE* File;
+
 private:
-    bool ReadBackAndEncode();
-    bool RewriteEncoded();
-
-    std::string m_Path;
-
     CSaveGameWriter(const CSaveGameWriter&);
     CSaveGameWriter& operator=(const CSaveGameWriter&);
 };
 
-// An FLS1 file is these four bytes without a terminator and then the encoded text.
+// The form of a file is in its first four bytes.
 constexpr int SAVE_MAGIC_SIZE = 4;
-extern const char SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
 
-// Closes the file.
-struct SaveFileBuffer : public SaveFile
+struct SaveFileBuffer // retail: SaveGame
 {
-    // Reads the whole file into Contents and decodes it. false when it cannot be opened, and for a
-    // file of the form FLSG, which is not supported.
+    // Reads the whole file into Contents. false when it cannot be opened, and for a file of the form
+    // FLSG, which is not supported.
     bool Load(const char* path);
 
-    ~SaveFileBuffer()
-    {
-        CloseFile();
-    }
+    std::string Contents;
 };
-
-// data[i] ^= (key[i & 3] + i) | 0x80 in 8 bits. The same function encodes and decodes.
-void Server_FLS1Transform(char* data, int length);
 
 // File name of the restart save, with ".fl": [Saves] restart_file_name of decomp_extended.ini.
 std::string Server_RestartFileName();

@@ -1224,7 +1224,6 @@ bool PlayerData::SerializeToFile(const char* fileName, const wchar_t* descriptio
 
     const char* const writePath = SinglePlayer() ? savePath : tempPath;
 
-    // Close reads the file again in text mode, so an encoded file has LF and a plain one CRLF.
     CSaveGameWriter writer;
     if (!writer.Open(writePath))
     {

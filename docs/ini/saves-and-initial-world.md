@@ -1,6 +1,6 @@
 # Initial world, save games and new-character templates
 
-`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. All three are INI text; saves can be [encoded](#container-format-of-fl-files). The guide [Saved games and character files](../architecture/saves-and-character-files.md) describes when the game saves and loads and how to edit a file.
+`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. All three are [plain INI text](#container-format-of-fl-files). The guide [Saved games and character files](../architecture/saves-and-character-files.md) describes when the game saves and loads and how to edit a file.
 
 **File locations**
 
@@ -16,15 +16,15 @@ The default user directory is `<Documents>\My Games\Freelancer`. [`[Paths]`](dec
 
 ## Container format of `.fl` files
 
-All `.fl` loaders check the first four bytes to decide how to read the file.
+All `.fl` files are plain INI text. The first bytes show other forms.
 
 | First bytes | Meaning |
 |---|---|
-| `FLS1` | The rest of the file is the INI text, encoded with a fixed position-dependent XOR ([SaveGame.cpp](../../src/Game/Server/SaveGame.cpp)). The original writes all saves in this form, the decomp only with [`[Saves] encrypt_saves = true`](decomp_extended.md#saves). |
+| `FLS1` | An encrypted save of the original. The decomp cannot read it: the file has no `[Player]` section for it, so the save is not listed. |
 | `FLSG` | The file is rejected. |
-| anything else | Plain INI text. By default the game writes its saves in this form, and the templates such as `MPNewCharacter.fl` use it. |
+| anything else | Plain INI text, the form of all saves and templates. |
 
-After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It does not accept BINI. In `[Player]`, a line with only `/*` starts a comment and a line with only `*/` ends it. The reader skips the lines between them. Comments can be nested. Saves store names and descriptions in hexadecimal (see `name` below).
+`INIReader::OpenMemory` applies the [text parsing rules](parsers.md). It does not accept BINI. In `[Player]`, a line with only `/*` starts a comment and a line with only `*/` ends it. The reader skips the lines between them. Comments can be nested. Saves store names and descriptions in hexadecimal (see `name` below).
 
 ## `InitialWorld.ini`
 
@@ -166,7 +166,7 @@ house = 0.5, grp_a
 
 ## `Restart.fl` and `AutoSave.fl`
 
-* `PlayerDB::CreateRestartFile` appends the initial-world file (`initial_world`) to the decoded `NewPlayer.fl` template. By default, single player writes `Restart.fl` anew at every login.
+* `PlayerDB::CreateRestartFile` appends the initial-world file (`initial_world`) to the `NewPlayer.fl` template. By default, single player writes `Restart.fl` anew at every login.
 * Single player saves automatically to `AutoSave.fl`. Multiplayer updates the selected character's own file.
 * Under [`[Saves]`](decomp_extended.md#saves), set `reuse_restart_file = true` to keep an existing `Restart.fl`, as the original does. `restart_file_name` changes the reserved name without the `.fl` extension. The old name then counts as an ordinary save.
 

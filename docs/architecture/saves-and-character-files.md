@@ -33,7 +33,7 @@ This guide documents the `.fl` files in which `Server.dll` stores a saved game o
 
 | Part | Code | Decomp difference |
 |---|---|---|
-| Folders, names, encoding | [[Server_BuildAccountDir]], [[Server_HashedName]], [[SaveFileBuffer]], [[CSaveGameWriter]] in `Server.dll` | Plain text by default (`[Saves] encrypt_saves`) |
+| Folders, names, form | [[Server_BuildAccountDir]], [[Server_HashedName]], [[SaveFileBuffer]], [[CSaveGameWriter]] in `Server.dll` | Always plain text. Encrypted files of the original do not load |
 | Writing | [[PlayerData::SerializeToFile]] in `Server.dll`, the `PLAYER_SAVE` handlers in `Content.dll` | [GA-212](../retail_bugs_fixed.md#ga-212): the new file replaces the old one in one step. Plugins can add lines |
 | Reading | [[PlayerData::ReadCharacterFile]], [[PlayerData::StartSelectedCharacter]] | Unknown entries are left out or reported ([list](#/guide/saves-and-character-files?section=wrong-entries-in-a-file)) |
 | Load and save window | [[CNNLoadSave]] in `freelancer.exe` | none for the files |
@@ -60,16 +60,16 @@ All files are below the user data folder, `My Games\Freelancer` in the user's do
 caption: The name of an account folder and of a character file.
 :::
 
-### Plain and encoded files
+### Plain and encrypted files
 
-[[SaveFileBuffer::Load]] reads both forms. A file that starts with `FLS1` is decoded, any other file is read as INI text ([container format](../ini/saves-and-initial-world.md#container-format-of-fl-files)).
+[[SaveFileBuffer::Load]] reads a file as INI text. The original encrypts its saves, and such a file starts with `FLS1` ([container format](../ini/saves-and-initial-world.md#container-format-of-fl-files)).
 
 | Program | Writes | Reads |
 |---|---|---|
 | Original game and server | `FLS1` | both |
-| Decomp | plain text, `FLS1` with `[Saves] encrypt_saves = true` | both |
+| Decomp | plain text | plain text |
 
-Loading does not change a file. The next save writes the form of the program that runs, so the characters of an original server become plain text one after the other, and the original can load all of them again. A tool has to test the first four bytes of each file.
+The original can load the saves of the decomp. The decomp cannot load those of the original: they are missing in the list, and the log has `Failed to load saved game <file>`. Before an original server changes to the decomp, its character files and the templates next to the EXE have to be decrypted with a tool. Otherwise a new character with the name of an encrypted one replaces its file.
 
 ## Sections and their writers
 
@@ -137,7 +137,7 @@ flowchart TD
   Open --> Player["[Player]"]
   Player --> Content["PLAYER_SAVE:<br/>sections of Content.dll"]
   Content --> SP["single player:<br/>[Time], [Group], SAVE_GAME"]
-  SP --> Close["close, encode if FLS1"]
+  SP --> Close["close"]
   Close --> Move["multiplayer: temp.fl<br/>replaces the character file"]
   %% anchor Cheat -> PlayerData::CheckForCheats
   %% anchor Dead -> PlayerData::ReloadShipData
@@ -224,7 +224,7 @@ Both templates are in the folder of the program (`bin` in the decomp, `EXE` in t
 
 The stock template has the line `;initial_rep = %%FACTION%%` as a comment and a `house` line for each faction. `initial_rep` deletes all `house` lines before it.
 
-`NewPlayer.fl` is encoded in the original and in the decomp. A plain text file in its place works too.
+`NewPlayer.fl` is encrypted in the original. The decomp needs it as plain text, as it is in `bin`.
 
 ## Characters on a server
 
@@ -248,7 +248,7 @@ character names 1: time size name save
 
 1. Single player: leave the game. Multiplayer: the player must be logged out, or the server stopped.
 2. Copy the file.
-3. If the file starts with `FLS1`, decode it, or let the decomp save it once.
+3. If the file starts with `FLS1`, decrypt it with a tool.
 4. Change the text. Keep the encoding of the file: ANSI, without a byte order mark.
 5. Load the character and look for errors in the log: `FLSpew.txt` in single player, the console of FLServer in multiplayer.
 
@@ -305,7 +305,7 @@ The cheat detector compares ship, equipment and worth with those at the entry of
 
 | Entry | Effect | Log line |
 |---|---|---|
-| No `[Player]`, or a file that starts with `FLSG` | Not in the list | `Failed to load saved game <file>` |
+| No `[Player]`, or a file that starts with `FLS1` or `FLSG` | Not in the list | `Failed to load saved game <file>` |
 | Unknown `ship_archetype` | Not in the list | `[Player] ship_archetype = <name> names no ship; the character is not loaded` |
 | Unknown `base` | The character is docked at `last_base`. If this base is unknown too or missing, the character is docked at the home base of new characters, `Li01_01_Base` in the original data. The base decides the system. The file keeps the unknown name until the next save. | `[Player] base = <name> is no base of the game; the character is docked at <base>` |
 | Unknown `system` | No effect with a valid `base`. Without one the character is in the list but cannot be selected | `has invalid system name (<name>) in player file` |

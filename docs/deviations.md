@@ -2,7 +2,7 @@
 
 This page lists the known differences in behaviour between the decomp and Freelancer 1.1, except bug fixes. Bugs are on the pages [fixed bugs](retail_bugs_fixed.md) and [retained bugs](retail_bugs_kept.md).
 
-The economy, AI, save format and multiplayer protocol are the same as in the original. A decomp client can play on an original server, and an original client on a decomp server. Mods that change only game data work with the decomp. Plugins built for the original programs do not ([reasons](dll_inventory.md#plugins-and-mods-built-for-the-original)).
+The economy, AI and multiplayer protocol are the same as in the original. Saves have the same contents but [are not encrypted](#built-in-client-and-server-changes). A decomp client can play on an original server, and an original client on a decomp server. Mods that change only game data work with the decomp. Plugins built for the original programs do not ([reasons](dll_inventory.md#plugins-and-mods-built-for-the-original)).
 
 - [Display modes and gamma correction](#display-modes-and-gamma-correction)
 - [Defaults that differ from the original](#defaults-that-differ-from-the-original)
@@ -147,7 +147,6 @@ Newark Station from 700 m with the settings of the original (left) and of the de
 
 | Feature | Original | Decomp, and key for the original behaviour |
 |---|---|---|
-| Character files | Encrypted (`FLS1`). | Plain text. Both forms load. `[Saves] encrypt_saves = true` |
 | `Restart.fl` in single player | An existing file is used again. | Written anew from the new-game template at every login. `[Saves] reuse_restart_file = true` |
 | `FLSpew.txt` | Messages without a time. | With local date and time. `[Log] spew_timestamps = false` |
 | Console and log file of FLServer | Lines without a time. | With local date and time. `[FLServer] log_timestamps = false` |
@@ -228,6 +227,7 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Net worth.** The player information page also shows it in multiplayer.
 - **Group members.** The original can mark a member of the player's group as an enemy because of the reputation. In the decomp, group members are neutral for attack markers, battle music and nearest-enemy targeting, and the information window says `GROUP MEMBER`.
 - **Targeting cursor.** It has the pink or purple colour of the contact list for group members and for players who request a trade.
+- **Saves.** The original encrypts character files (`FLS1`) and reads both forms. The decomp writes and reads only plain text, which the original can load too. Encrypted saves, multiplayer characters and templates next to the EXE do not load until a tool has decrypted them ([plain and encrypted files](architecture/saves-and-character-files.md#plain-and-encrypted-files)).
 - **Server start.** The original opens every character file to read the name of the character. The decomp keeps the names in `Accts\MultiPlayer\character_names.txt` and opens only files that are new or have changed. The file can be deleted at any time. With `[Accounts] character_name_index = false` the server opens every file.
 - **Systems on the server.** The original server loads a system when its first player arrives, and logs the errors in its files then. The decomp loads all systems when a multiplayer server starts. That takes about a second and 80 MB of memory. All errors in system files, such as an unknown archetype, loadout or encounter, are in the server's console before players join. The original game data gives ten harmless warnings about the tractor beam `ge_s_tractor_01` in the loadouts of battleships and liners that work as stations. `[Server] preload_systems = false` loads the systems as the original does.
 - **Crash reports.** The original waits up to 60 seconds for a hardware report of `dxdiag.exe`. The decomp makes none.

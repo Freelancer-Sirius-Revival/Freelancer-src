@@ -1,118 +1,38 @@
-// Writes and reads save files. By default they are plain text; [Saves] encrypt_saves of
-// decomp_extended.ini encodes them as FLS1. Both forms load.
+// Writes and reads save files. They are plain text.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
 #include "SaveGame.h"
-#include "Common/DecompExtended.h"
 
-#include <windows.h>
 #include <cstring>
 
-const char SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1] = "FLS1";
-
-namespace
-{
-    constexpr int FLS1_KEY_INDEX_MASK = 3;
-    constexpr unsigned int FLS1_KEY_HIGH_BIT = 0x80u;
-    const char* const FLS1_KEY_STRING =
-        "Genesis - In the beginning Yahweh created the heavens and the ea";
-
-    // [Saves] encrypt_saves of decomp_extended.ini
-    bool s_EncryptSaves = false;
-
-    const DecompExtended::Key SAVE_GAME_KEYS[] = {
-        DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, false,
-                           DecompExtended::SIDE_SERVER,
-                           "true: character files (saves, Restart.fl, multiplayer characters) "
-                           "are encrypted (FLS1), as in the original. false: they are plain "
-                           "text. Both kinds can be loaded."),
-    };
-
-    DecompExtended::Registration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);
-} // namespace
-
-void Server_FLS1Transform(char* data, int length)
-{
-    if (length <= 0)
-        return;
-
-    for (int i = 0; i < length; ++i)
-    {
-        const unsigned char keyByte = (unsigned char)FLS1_KEY_STRING[i & FLS1_KEY_INDEX_MASK];
-        const unsigned char mask = (unsigned char)(
-            (unsigned char)(keyByte + (unsigned char)i) | FLS1_KEY_HIGH_BIT);
-        data[i] = (char)((unsigned char)data[i] ^ mask);
-    }
-}
-
-// Retail: 0x06d4eac0
-SaveFile::SaveFile()
-    : File(nullptr), Contents()
-{
-}
-
-// Retail: 0x06d4eae0
-void SaveFile::CloseFile()
-{
-    if (File != nullptr)
-    {
-        fclose(File);
-        File = nullptr;
-    }
-}
-
-// In text mode fewer bytes are read than the file has, because CRLF becomes LF.
 // Retail: 0x06d48960
-void SaveFile::ReadTail(long offset)
-{
-    fseek(File, 0, SEEK_END);
-    const long size = ftell(File) - offset;
-    fseek(File, offset, SEEK_SET);
-    Contents.resize((size_t)size);
-    const size_t read = fread(&Contents[0], 1, (size_t)size, File);
-    Contents.resize(read);
-}
-
-// Retail: 0x06d48b60
-void SaveFile::Encode()
-{
-    const int length = (int)Contents.size();
-    Server_FLS1Transform(&Contents[0], length);
-}
-
 bool SaveFileBuffer::Load(const char* path)
 {
-    File = fopen(path, "rt");
-    if (File == nullptr)
+    FILE* const file = fopen(path, "rt");
+    if (file == nullptr)
         return false;
     char magic[SAVE_MAGIC_SIZE] = { 0, 0, 0, 0 };
-    fread(magic, 1, sizeof(magic), File);
+    fread(magic, 1, sizeof(magic), file);
     if (memcmp(magic, "FLSG", sizeof(magic)) == 0)
     {
-        CloseFile();
+        fclose(file);
         return false;
     }
-    if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
-    {
-        // The encoded text is read without the conversion of line ends.
-        CloseFile();
-        File = fopen(path, "rb");
-        if (File == nullptr)
-            return false;
-        ReadTail(SAVE_MAGIC_SIZE);
-        Encode();
-    }
-    else
-    {
-        ReadTail(0);
-    }
-    CloseFile();
+
+    // In text mode fewer bytes are read than the file has, because CRLF becomes LF.
+    fseek(file, 0, SEEK_END);
+    const long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    Contents.resize((size_t)size);
+    const size_t read = fread(&Contents[0], 1, (size_t)size, file);
+    Contents.resize(read);
+    fclose(file);
     return true;
 }
 
 CSaveGameWriter::CSaveGameWriter()
-    : SaveFile(), ISave(), m_Path()
+    : ISave(), File(nullptr)
 {
 }
 
@@ -125,10 +45,7 @@ CSaveGameWriter::~CSaveGameWriter()
 
 bool CSaveGameWriter::Open(const char* path)
 {
-    m_Path = path;
-    // Close reads the file through the same handle. Text mode turns CRLF into LF, so an encoded
-    // save contains only LF.
-    File = fopen(path, "w+t");
+    File = fopen(path, "wt");
     return File != nullptr;
 }
 
@@ -139,41 +56,9 @@ bool CSaveGameWriter::Close()
     if (File == nullptr)
         return true;
 
-    const bool complete = !ferror(File) && (!s_EncryptSaves || ReadBackAndEncode());
+    const bool complete = !ferror(File);
     const int result = fclose(File);
     File = nullptr;
-    if (!complete || result != 0)
-        return false;
-    return !s_EncryptSaves || RewriteEncoded();
-}
-
-// Retail: 0x06d53b90
-bool CSaveGameWriter::ReadBackAndEncode()
-{
-    if (fflush(File) != 0 || fseek(File, 0, SEEK_END) != 0)
-        return false;
-    const long size = ftell(File);
-    if (size < 0 || fseek(File, 0, SEEK_SET) != 0)
-        return false;
-
-    Contents.resize((size_t)size);
-    const size_t got = fread(&Contents[0], 1, (size_t)size, File);
-    if (ferror(File))
-        return false;
-    Contents.resize(got);
-    Encode();
-    return true;
-}
-
-bool CSaveGameWriter::RewriteEncoded()
-{
-    FILE* const output = fopen(m_Path.c_str(), "wb");
-    if (output == nullptr)
-        return false;
-
-    const bool complete = fwrite(SERVER_FLS1_MAGIC, 1, SAVE_MAGIC_SIZE, output) == SAVE_MAGIC_SIZE &&
-                          fwrite(Contents.data(), 1, Contents.size(), output) == Contents.size();
-    const int result = fclose(output);
     return complete && result == 0;
 }
 

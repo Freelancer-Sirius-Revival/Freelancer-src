@@ -6,7 +6,7 @@ Freelancer reads `freelancer.ini`, game data and saves with Common.dll's `INIRea
 
 | Parser | Used for | Implemented in |
 |---|---|---|
-| `INIReader` (text and BINI) | `freelancer.ini`, game data, `InitialWorld.ini` and decoded `.fl` saves and templates (text only) | [INIReader.cpp](../../src/Game/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Game/Common/INI/TextFile.cpp), [INIReader.h](../../src/include/Common/INIReader.h) |
+| `INIReader` (text and BINI) | `freelancer.ini`, game data, `InitialWorld.ini` and `.fl` saves and templates (text only) | [INIReader.cpp](../../src/Game/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Game/Common/INI/TextFile.cpp), [INIReader.h](../../src/include/Common/INIReader.h) |
 | DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `INILexer` / `INIDatabase` in [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp) |
 
 The render pipeline uses a separate parser in [Mgsdb.cpp](../../src/Engine/RP9/Mgsdb.cpp) for the hardware compatibility rules in `flconfigdatabase.txt`. The `[RenderPipeline] MGSDB` setting in `DACOM.INI` supplies its path.
@@ -19,7 +19,7 @@ The client writes `PerfOptions.ini`, the server writes [.fl saves](saves-and-ini
 
 * `Open(path, fatal)` maps the file into memory. If the first 12 bytes form a valid `BINI` header (magic `BINI`, and `StringTableOffset` smaller than the file size) the reader decodes binary records. Otherwise it reads text. The file extension has no effect. The `Version` field is not validated (`1` in the stock files).
 * `Open` returns `false` on failure. With `fatal = true`, it first calls the host's fatal-error hook (error code 200).
-* `OpenMemory(buffer, bytes)` copies a block of text into the reader. The save and template loaders use this after [decoding a `.fl` file](saves-and-initial-world.md). It skips BINI detection and rejects a null buffer or zero length.
+* `OpenMemory(buffer, bytes)` copies a block of text into the reader. The save and template loaders use this after [reading a `.fl` file](saves-and-initial-world.md). It skips BINI detection and rejects a null buffer or zero length.
 * `Reset()` rewinds the reader. `FindHeader(name)` rewinds before searching. `GetState` and `SetState` let the server scan a save for `[Time]` and then resume at its previous position.
 * Of the 1,252 INI files in the stock `DATA` folder, 1,251 are BINI. Only `InitialWorld.ini` uses text.
 
