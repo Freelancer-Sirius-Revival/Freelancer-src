@@ -34,7 +34,6 @@ namespace
     constexpr double JOINT_SETTLED_ANGLE = 1.0e-4;
 
     bool s_NpcFireOnlyWhenAimed = true;
-    bool s_GunsFireInCruise = false;
 
     const DecompExtended::Key GUN_KEYS[] = {
         DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
@@ -42,9 +41,6 @@ namespace
                            "NPCs fire a weapon only if the target is inside its fire cone "
                            "(turrets: inside their turning range). false: they also fire weapons "
                            "that do not point at the target."),
-        DecompExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
-                           DecompExtended::SIDE_MUST_MATCH,
-                           "true: guns can fire in cruise."),
     };
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
@@ -265,8 +261,7 @@ FireResult CEGun::CanFire(const Vector& target) const
     if (!(coneCos < dot))
         return FIRE_MUZZLE_CONE;
 
-    if (!s_GunsFireInCruise && m_Owner != nullptr &&
-        IsObjectClass(m_Owner, CObject::CLASS_SHIP))
+    if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
         const CShip* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsCruiseActive())

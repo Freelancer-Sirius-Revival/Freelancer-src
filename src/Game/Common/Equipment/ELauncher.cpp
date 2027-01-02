@@ -3,7 +3,6 @@
 // Retail: Common.dll, Common\CELauncher.cpp.
 
 #include "Common/ELauncher.h"
-#include "Common/DecompExtended.h"
 #include "Common/Hierarchy.h"
 #include "Common/IObjInspect.h"
 #include "Common/Ship.h"
@@ -49,17 +48,6 @@ namespace
 
     // Connect writes the number of the barrel to the last digit.
     char s_LauncherHPFireName[9] = { 'H', 'P', 'F', 'i', 'r', 'e', '0', '\0', '\0' };
-
-    bool s_FireInTradeLane = false;
-
-    const DecompExtended::Key LAUNCHER_KEYS[] = {
-        DecompExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
-                           DecompExtended::SIDE_MUST_MATCH,
-                           "true: guns, missile launchers, mines and countermeasures can be used "
-                           "in a trade lane."),
-    };
-
-    DecompExtended::Registration s_LauncherKeysRegistration(LAUNCHER_KEYS);
 } // namespace
 
 // Retail: 0x062992b0
@@ -247,7 +235,7 @@ FireResult CELauncher::CanFire(const Vector& target) const
         return FIRE_NO_AMMO;
     if (m_Owner->GetCloakPercentage() >= 1.0f)
         return FIRE_CLOAK_ACTIVE;
-    if (!s_FireInTradeLane && m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
+    if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
         const CShip* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsUsingTradelane())
