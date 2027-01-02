@@ -35,7 +35,7 @@ This guide documents the multiplayer position updates of ships: when the owner's
 | Update packet | [[SPObjUpdateInfo]], [[CUpdateObjectPacket::Encode]], [[CommonUpdateObjectInfo]] | [CB-137](../retail_bugs_fixed.md#cb-137): the client sends the ship's throttle. |
 | Send timing of the owner's client | [[ClientObjDB_UpdateRemotePhysics]], [[CRemotePhysicsSimulation::CheckForSync]], [[PaceShipUpdate]] | [CB-202](../retail_bugs_fixed.md#cb-202): an update at least every 2 s, after a turn and on engine kill. |
 | Server checks and forwarding | [[Server::IServerImpl::SPObjUpdate]], [[CStarSystem::SPObjUpdate]] | [[AntiCheat::AcceptObjUpdate]] rejects invalid reports and logs speed. |
-| NPC updates per client | [[CObserver::Update]], [[CObserver::ShouldBeVisible]] | The view distances are `[Visibility]` keys in `decomp_extended.ini`. |
+| NPC updates per client | [[CObserver::Update]], [[CObserver::ShouldBeVisible]] | The view distance for NPCs, solars and loot is `[Visibility] npc_view_distance` in `decomp_extended.ini`. Those for players are constants in [[src/Game/Server/Space/Observer.cpp]]. |
 | Prediction on the receiver | [[CRemotePhysicsSimulation]], [[CDeadReckonedVector]] | none |
 | Start position of the server's copy at launch | [[Server::IServerImpl::PlayerLaunch]], [[LaunchPathStart]] | [GA-211](../retail_bugs_fixed.md#ga-211): the copy starts where the client starts the launch path. |
 
@@ -233,18 +233,18 @@ caption: QueuePositionUpdate sends DESTROYOBJECT for an object out of view, skip
 
 ### View distances in ShouldBeVisible
 
-[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The keys are in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii default to the original values. The radius for objects no player owns is 2,500 m in the original and 6,500 m in the decomp, as on the servers of [Freelancer: HD Edition](../hd_edition.md).
+[[CObserver::ShouldBeVisible]] compares the distance between the object and the player's ship with three radii. The radius for objects no player owns is a key in [`decomp_extended.ini`](../ini/decomp_extended.md#visibility); the two player radii are constants in [[src/Game/Server/Space/Observer.cpp]]. Both are 20,000 m; the original has 5,000 m for other players and 10,000 m for the group. The radius for objects no player owns is 2,500 m in the original and 6,500 m in the decomp, as on the servers of [Freelancer: HD Edition](../hd_edition.md).
 
-| Object | Visible within | Key |
+| Object | Visible within | Key or constant |
 |---|---|---|
 | An object no player owns: NPC ships, solars, loot | 6,500 m | `[Visibility] npc_view_distance` |
-| Another player's ship and objects | 5,000 m | `[Visibility] player_view_distance` |
-| A group mate's ship and objects | 10,000 m | `[Visibility] group_view_distance` |
+| Another player's ship and objects | 20,000 m | `PLAYER_VIEW_DISTANCE` |
+| A group mate's ship and objects | 20,000 m | `GROUP_VIEW_DISTANCE` |
 
 When an object leaves its radius, the server sends `DESTROYOBJECT` with the kind "vanish", and it creates the object again when it returns. A client receives damage, comm, explosion, jump and group notifications only for objects in range. Larger radii put more objects in view, so a client's send queue reaches the [bandwidth limit](#/guide/netcode-ship-updates?section=bandwidth-limit-per-client) sooner.
 
 :::media media/netcode-ship-updates/view_distances_overview.png
-caption: Ships within 6 km of the player's ship near Planet Manhattan, with the original's NPC view distance of 2,500 m. Green: the five ships the client has, all within 2,500 m (yellow). Grey: two NPC ships the server has and the client does not. Cyan: the 5,000 m player view distance.
+caption: Ships within 6 km of the player's ship near Planet Manhattan, with the original's NPC view distance of 2,500 m. Green: the five ships the client has, all within 2,500 m (yellow). Grey: two NPC ships the server has and the client does not. Cyan: the 5,000 m player view distance of the original.
 alt: Overhead view with a yellow circle of 2,500 m and a cyan circle of 5,000 m around the player. Green markers lie inside the yellow circle, grey markers on or outside it.
 recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_views.ini
 :::

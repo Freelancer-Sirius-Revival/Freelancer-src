@@ -166,6 +166,7 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 | Loot outside the range of the tractor beam | Armoured transports fly to it. | Armoured transports stay on their course; fighters and freighters still fly to it ([CO-076](retail_bugs_fixed.md#co-076)). No key. |
 | Weapons of a wingman whose leader has selected a crate or an asteroid | Guns, missiles, torpedoes and mines. | Guns only ([XS-011](retail_bugs_fixed.md#xs-011)). No key. |
 | Distance at which a multiplayer client sees NPC ships, solars and loot | 2,500 m. | 6,500 m. `[Visibility] npc_view_distance = 2500` |
+| Distance at which a multiplayer client sees other players | 5,000 m, members of the group 10,000 m. | 20,000 m for both. No key. |
 | Distance to a player within which NPC ships do not expire, in multiplayer | 2,500 m. | 6,500 m. `[NpcLife] persist_distance_mp = 2500` |
 | Call sign that NPCs give the player | Faction of the player, formation Alpha and a number from the player's ID. | Freelancer Alpha 1-1. `[Comm] player_faction =` (empty), `player_number = -1` |
 

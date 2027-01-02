@@ -662,15 +662,15 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 
 namespace
 {
-    // Squared distances from [Visibility] of decomp_extended.ini: for NPCs and solars, for other
-    // players and for the group.
-    constexpr float DEFAULT_NPC_VIEW_DISTANCE = 6500.0f;
-    constexpr float DEFAULT_PLAYER_VIEW_DISTANCE = 5000.0f;
-    constexpr float DEFAULT_GROUP_VIEW_DISTANCE = 10000.0f;
+    // In metres: how far a client sees the objects of other players and of its group. For the group
+    // the larger of the two counts.
+    constexpr float PLAYER_VIEW_DISTANCE = 20000.0f;
+    constexpr float GROUP_VIEW_DISTANCE = 20000.0f;
 
+    // For NPCs and solars. The variable is the squared distance from [Visibility] of
+    // decomp_extended.ini.
+    constexpr float DEFAULT_NPC_VIEW_DISTANCE = 6500.0f;
     float s_ViewRadiusSqUnowned = DEFAULT_NPC_VIEW_DISTANCE * DEFAULT_NPC_VIEW_DISTANCE;
-    float s_ViewRadiusSqStranger = DEFAULT_PLAYER_VIEW_DISTANCE * DEFAULT_PLAYER_VIEW_DISTANCE;
-    float s_ViewRadiusSqGroupMate = DEFAULT_GROUP_VIEW_DISTANCE * DEFAULT_GROUP_VIEW_DISTANCE;
 
     const DecompExtended::Key VISIBILITY_KEYS[] = {
         DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned,
@@ -678,19 +678,6 @@ namespace
                             DecompExtended::SIDE_SERVER, "m",
                             "Multiplayer: distance up to which a client sees objects that belong "
                             "to no player (NPC ships, solars, loot). Original: 2500.")
-            .AtLeast(0.0)
-            .Squared(),
-        DecompExtended::Float("Visibility", "player_view_distance", &s_ViewRadiusSqStranger,
-                            DEFAULT_PLAYER_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Multiplayer: distance up to which a client sees objects of other "
-                            "players.")
-            .AtLeast(0.0)
-            .Squared(),
-        DecompExtended::Float("Visibility", "group_view_distance", &s_ViewRadiusSqGroupMate,
-                            DEFAULT_GROUP_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Multiplayer: distance up to which a client sees objects of group "
-                            "members. If it is smaller than player_view_distance, that value "
-                            "applies.")
             .AtLeast(0.0)
             .Squared(),
     };
@@ -722,14 +709,14 @@ bool CObserver::ShouldBeVisible(const CSrvGameObject* obj) const
     if (ownerPlayer == NO_CLIENT_ID)
         return distSq <= s_ViewRadiusSqUnowned;
 
-    // A member of the group is visible farther away.
+    // A member of the group has its own distance.
     const CPlayerGroup* const myGroup = g_Players[m_PlayerID].Group;
     if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].Group)
     {
-        if (distSq <= s_ViewRadiusSqGroupMate)
+        if (distSq <= GROUP_VIEW_DISTANCE * GROUP_VIEW_DISTANCE)
             return true;
     }
-    return distSq <= s_ViewRadiusSqStranger;
+    return distSq <= PLAYER_VIEW_DISTANCE * PLAYER_VIEW_DISTANCE;
 }
 
 // true for an unknown object.

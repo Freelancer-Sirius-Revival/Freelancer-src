@@ -166,8 +166,7 @@ public:
     SystemTrackedObject* AddTrackedObject(CSrvGameObject* obj);
 
     // Whether the object is near enough for the client. Always true in single player, for null
-    // and for the player's own objects. The range comes from [Visibility]: by default 2500 for an
-    // object without a player, 5000 for another player and 10000 for a member of the group.
+    // and for the player's own objects.
     bool ShouldBeVisible(const CSrvGameObject* obj) const;
 
     // The player's own object is always visible, a followed one when the client knows it, any

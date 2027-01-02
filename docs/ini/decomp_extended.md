@@ -1232,8 +1232,6 @@ Declared in [Observer.cpp](../../src/Game/Server/Space/Observer.cpp).
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `npc_view_distance` | float | 6500 | m | at least 0 | server | Multiplayer: distance up to which a client sees objects that belong to no player (NPC ships, solars, loot). Original: 2500. |
-| `player_view_distance` | float | 5000 | m | at least 0 | server | Multiplayer: distance up to which a client sees objects of other players. |
-| `group_view_distance` | float | 10000 | m | at least 0 | server | Multiplayer: distance up to which a client sees objects of group members. If it is smaller than player_view_distance, that value applies. |
 
 ## `[Wander]`
 

@@ -491,8 +491,6 @@
 {"TurretView", "mouse_flies_ship"},
 {"TurretView", "suspend_auto_level"},
 {"Visibility", "npc_view_distance"},
-{"Visibility", "player_view_distance"},
-{"Visibility", "group_view_distance"},
 {"Wander", "min_waypoint_distance"},
 {"Wander", "max_waypoint_distance"},
 {"Wander", "random_directions"},
