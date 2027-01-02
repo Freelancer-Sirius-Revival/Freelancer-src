@@ -496,8 +496,5 @@
 {"Wander", "min_waypoint_distance"},
 {"Wander", "max_waypoint_distance"},
 {"Wander", "random_directions"},
-{"Waypoint", "player_waypoint_label_ids"},
-{"Waypoint", "reached_distance"},
-{"Waypoint", "inactive_reached_distance"},
 {"WeaponGroups", "ammo_guns_join_on_mount"},
 {"WeaponGroups", "explicit_assignment"},

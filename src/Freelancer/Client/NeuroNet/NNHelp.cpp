@@ -66,19 +66,12 @@ namespace
     const wchar_t ITEM_TAIL[] = L"\n     ";
     const wchar_t PRICE_LEAD[] = L" ";
 
-    // [Waypoint] player_waypoint_label_ids.
-    int s_PlayerWaypointLabelIDs = IDS_PLAYER_WAYPOINT;
     // [InfoCard] base_commodities, base_equipment and base_ships.
     bool s_InfoCardBaseCommodities = true;
     bool s_InfoCardBaseEquipment = true;
     bool s_InfoCardBaseShips = true;
 
     const DecompExtended::Key INFO_CARD_KEYS[] = {
-        DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIDs,
-                          IDS_PLAYER_WAYPOINT, DecompExtended::SIDE_CLIENT, "string id",
-                          "String ID of the text before the number of a player waypoint in its "
-                          "information text.")
-            .Range(0.0, 1048575.0),
         DecompExtended::Bool("InfoCard", "base_commodities", &s_InfoCardBaseCommodities, true,
                            DecompExtended::SIDE_CLIENT,
                            "Infocards in the information window and on the nav map list the "
@@ -479,8 +472,7 @@ namespace
             return std::wstring();
         if (userWaypoint)
         {
-            return GetIDsText((unsigned)s_PlayerWaypointLabelIDs) +
-                   PlayerWaypointNumberLine(waypointIndex);
+            return GetIDsText(IDS_PLAYER_WAYPOINT) + PlayerWaypointNumberLine(waypointIndex);
         }
         const BestPathWaypoint* const waypoint = MissionWaypointStop(waypointIndex);
         if (waypoint == nullptr)

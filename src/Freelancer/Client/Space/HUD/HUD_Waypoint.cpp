@@ -23,7 +23,6 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/FLIDMaker.h"
-#include "Common/DecompExtended.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
@@ -48,25 +47,10 @@ namespace
     const float BEST_PATH_MATCH_SQ = 4.0f * 4.0f;
     const float SPIN_DEG_PER_SECOND = 250.0f;
     const double SAME_SPOT_AXIS = 2.0;
-
-    float s_ReachedDistance = 150.0f;
-    float s_InactiveReachedDistance = 300.0f;
-
-    const DecompExtended::Key WAYPOINT_KEYS[] = {
-        DecompExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
-                            DecompExtended::SIDE_CLIENT, "m",
-                            "Waypoints count as reached within this distance. Then the voice "
-                            "plays and the next waypoint follows.")
-            .AtLeast(0.0),
-        DecompExtended::Float("Waypoint", "inactive_reached_distance", &s_InactiveReachedDistance,
-                            300.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Used while no waypoint is shown in space. First player waypoint "
-                            "within this distance counts as reached and is removed together with "
-                            "all waypoints before it.")
-            .AtLeast(0.0),
-    };
-
-    DecompExtended::Registration s_WaypointKeysRegistration(WAYPOINT_KEYS);
+    // In metres. Within this distance the waypoint in space counts as reached.
+    const float REACHED_DISTANCE = 150.0f;
+    // The same for the waypoints of the player while none is shown in space.
+    const float INACTIVE_REACHED_DISTANCE = 300.0f;
 
     void QueueWaypointVoice(VoiceLineID lineID)
     {
@@ -112,7 +96,7 @@ namespace
             RemovePlayerWaypoint(remove);
     }
 
-    // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
+    // Removes the first waypoint of the player within INACTIVE_REACHED_DISTANCE, with all before
     // it. Only in this system.
     void RemoveReachedPlayerWaypoints(const IObjRW* player)
     {
@@ -124,7 +108,7 @@ namespace
                 continue;
             if (record->SystemID != GetPlayerStarSystemID())
                 continue;
-            if (Distance(player->GetPosition(), record->Pos) >= s_InactiveReachedDistance)
+            if (Distance(player->GetPosition(), record->Pos) >= INACTIVE_REACHED_DISTANCE)
                 continue;
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
@@ -250,7 +234,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(const IObjRW* player)
         m_Scale = (float)(SCALE_PER_METER * dist);
     }
 
-    if (!m_Reached && dist < s_ReachedDistance)
+    if (!m_Reached && dist < REACHED_DISTANCE)
         OnWaypointReached();
     return true;
 }
