@@ -333,7 +333,6 @@ void CHUDTargetableObjects::FindTiles()
 void CHUDTargetableObjects::CreateLabels()
 {
     m_SmallFont = FindMenuFontImp("HudSmall");
-    m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
     m_WaypointLabel.SetFont(m_SmallFont);
     m_WaypointLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, HUD_PLANE_DEPTH);
@@ -415,7 +414,6 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     m_WaypointLabel.ClearContents();
     m_BestPathLabel.ClearContents();
     m_TargetNameText.ClearContents();
-    m_TargetInfoText.ClearContents();
     m_ToughnessText.ClearContents();
 
     for (std::pair<const WorldObjectID, HUDNameLabel>& label : m_NameLabels)

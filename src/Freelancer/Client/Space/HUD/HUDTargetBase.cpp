@@ -862,6 +862,13 @@ ColorRGBA8 HUDReputationColor(const IObjRW* player, const IObjRW* other)
         if (gameobj->IsPlayer() && IsInPlayerGroup(gameobj))
             return NN_PALETTE_PINK;
     }
+    return HUDAttitudeColor(player, other);
+}
+
+ColorRGBA8 HUDAttitudeColor(const IObjRW* player, const IObjRW* other)
+{
+    if (other == nullptr || player == nullptr)
+        return NN_PALETTE_WHITE;
 
     float attitude = 0.0f;
     if (other->GetAttitudeTowards(attitude, player) != 0)

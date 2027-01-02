@@ -107,6 +107,10 @@ const CShip* HUDShipOfObjRw(const IObjRW* objRw);
 // for a hostile and green for a friendly object.
 ColorRGBA8 HUDReputationColor(const IObjRW* player, const IObjRW* other);
 
+// The colour of a name: white, red for a hostile and green for a friendly object, for players as for
+// NPCs.
+ColorRGBA8 HUDAttitudeColor(const IObjRW* player, const IObjRW* other);
+
 HUDReputationBandValue HUDReputationBand(float attitude);
 
 // Also false for a solar that a mission has marked.

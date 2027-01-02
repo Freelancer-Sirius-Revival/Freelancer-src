@@ -131,7 +131,6 @@ private:
     int m_LastPanelMode;                 // mode of the target panel in the last frame
     CWinControl* m_FormationTitle;
     IFont* m_HUDSmallFont;
-    IFont* m_PlayerNameFont;
     // Labels of the objects, valid only during Draw. Null for a row that uses its own text.
     FontString* m_RowLabels[CONTACT_LIST_ROWS];
     float m_NameRefreshTimer;            // Seconds since the names of the trade lane rings were renewed.
@@ -159,13 +158,13 @@ private:
     void AddWatchListContacts(WorldObjectID excludeID);
     void AddUnlistedTarget(const CShip* playerShip);
     bool RebuildWhenDue();
-    void ColourRow(int row, ColorRGBA8 colour, bool target);
+    void ColourRow(int row, ColorRGBA8 iconColour, ColorRGBA8 textColour, bool target);
     bool RefreshRow(int row, const HUDContactEntry& entry, const IObjRW* player, WorldObjectID playerTargetID);
     bool LayOutRow(int row, const HUDContactEntry& entry, const IObjRW* player, WorldObjectID playerTargetID,
                    bool refreshNames);
     void SetRowIcon(int row, ContactKind kind, const IObjRW* obj);
     void PulseRowUnderCursor(int row, const Vector& ray, ColorRGBA8& colour);
-    void SetRowColour(int row, const ColorRGBA8& colour);
+    void SetRowColour(int row, const ColorRGBA8& iconColour, const ColorRGBA8& textColour);
     void SetRowRange(int row, const HUDContactEntry& entry);
     // outName stays empty when an object keeps its label.
     bool SetRowName(int row, const HUDContactEntry& entry, IObjRW* obj, const IObjRW* player, bool refreshNames,

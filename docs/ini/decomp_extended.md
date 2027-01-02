@@ -546,7 +546,6 @@ Declared in [KeyMap.cpp](../../src/Freelancer/Client/Interface/KeyMap.cpp), [Win
 | `jump_hole_voice` | bool | true | - | true, false | client | Ship's computer says "Anomaly detected" when the player discovers a jump hole. false: no voice, as in the original. |
 | `offscreen_arrow_fade_distance` | float | 1500 | m | at least 0 | client | Beyond this distance the arrow of a contact outside the screen fades out; 1,000 m farther away it is gone. Arrow of the target does not fade. Loot has its own fixed distance. |
 | `default_radar_range` | float | 2500 | m | at least 0 | client | Up to this distance a ship without a scanner has NPC ships in its contact list. With a scanner, the range of the scanner counts instead. If it is shorter than this value, it also limits other contacts and selection with the mouse. |
-| `player_name_drop` | double | 0.004 | interface units | any | client | How far lower player names are drawn than other names in the contact list and target panel. |
 
 ## `[InfoCard]`
 

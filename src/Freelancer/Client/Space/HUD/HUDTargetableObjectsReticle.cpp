@@ -187,7 +187,7 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(const CShip* ship, const Vector&
         it = m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
                                   std::forward_as_tuple()).first;
         FontString* const label = &it->second.Text;
-        label->SetFont(m_PlayerNameFont);
+        label->SetFont(m_SmallFont);
         label->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
         label->SetText((HUDFactionPrefix(ship) + GetShipPilotName(ship)).c_str());
     }
@@ -619,8 +619,6 @@ void CHUDTargetableObjects::DrawTargetCaption(const HUDContactRecord* record, co
                                               const Vector& p, float scale, bool waypointObject)
 {
     const CShip* const ship = ObjectCast<CShip>(simple, CObject::CLASS_SHIP);
-    const bool playerOwned = ship != nullptr && ship->GetOwnerPlayer() != NO_CLIENT_ID;
-    FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
     int lootUnits = 1;
     if (IsObjectClass(simple, CObject::CLASS_LOOT))
@@ -653,9 +651,9 @@ void CHUDTargetableObjects::DrawTargetCaption(const HUDContactRecord* record, co
             m_NameCacheSimpleID = simple->GetID();
             m_NameCacheLootUnits = lootUnits;
             m_NameCacheTimer = 0.0f;
-            captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);
-            captionText->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
-            captionText->SetText(caption.c_str());
+            m_TargetNameText.SetFont(m_SmallFont);
+            m_TargetNameText.SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
+            m_TargetNameText.SetText(caption.c_str());
         }
         else
         {
@@ -663,7 +661,7 @@ void CHUDTargetableObjects::DrawTargetCaption(const HUDContactRecord* record, co
             m_NameCacheVisited = NAME_CACHE_NONE;
             m_NameCacheSimpleID = NO_OBJECT_ID;
             m_NameCacheTimer = 0.0f;
-            captionText->ClearContents();
+            m_TargetNameText.ClearContents();
         }
     }
 
@@ -679,7 +677,7 @@ void CHUDTargetableObjects::DrawTargetCaption(const HUDContactRecord* record, co
     float captionY = p.y + reticleHeight * (0.05f + 0.5f) * scale;
     if (waypointObject)
         captionY += 0.03f;
-    DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
+    DrawReticleLabel(m_ReticleRangeText, &m_TargetNameText, WithY(p, captionY));
 
     if (record->OnBestPath)
     {

@@ -204,7 +204,6 @@
 {"Hud", "jump_hole_voice"},
 {"Hud", "offscreen_arrow_fade_distance"},
 {"Hud", "default_radar_range"},
-{"Hud", "player_name_drop"},
 {"InfoCard", "base_commodities"},
 {"InfoCard", "base_equipment"},
 {"InfoCard", "base_ships"},

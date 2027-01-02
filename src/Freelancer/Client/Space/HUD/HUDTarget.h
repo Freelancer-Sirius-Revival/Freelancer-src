@@ -166,7 +166,6 @@ private:
     bool m_ClearPlayerTarget;               // The target is hostile. When it is lost, the closest enemy
                                             // follows.
     IFont* m_SmallFont;
-    IFont* m_PlayerNameFont;
     bool m_FirstUpdate;
 
 private:

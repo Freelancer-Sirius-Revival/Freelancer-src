@@ -492,7 +492,6 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     , m_Rank(0.0f)
     , m_ClearPlayerTarget(false)
     , m_SmallFont(nullptr)
-    , m_PlayerNameFont(nullptr)
     , m_FirstUpdate(false)
 {
     g_HUDTargetPanel = this;
@@ -519,7 +518,6 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_Rank = 0.0f;
     m_FormationAvailable = false;
     m_SmallFont = FindMenuFontImp("HudSmall");
-    m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
     const unsigned EVENTS[] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
                                     USER_CONTACT_LIST, USER_SWITCH_TO_TARGET, USER_FORMATION_LIST,
@@ -838,20 +836,14 @@ void CHUDTarget::UpdateLabels()
     }
 
     const CShip* const ship = ObjectCast<CShip>(simple, CObject::CLASS_SHIP);
-    const bool playerShip = ship != nullptr && ship->IsPlayer();
 
-    // The name of a player has a font of its own and lies lower.
     CNNTextControl* const labels[2] = {m_ShipName,
                                       m_SubtargetName};
     for (int index = 0; index < 2; ++index)
     {
         CNNTextControl* const label = labels[index];
-        label->SetFont(playerShip ? m_PlayerNameFont : m_SmallFont);
+        label->SetFont(m_SmallFont);
         label->RestoreHomeOffset();
-        if (playerShip)
-        {
-            HUDLowerPlayerName(label);
-        }
         label->SetOwnOffset(label->Offset);
     }
 
@@ -911,12 +903,12 @@ void CHUDTarget::OnViewObjectChanged()
             static_cast<CNNHelp*>(help)->ShowObjectInfo(view);
         }
 
-        // The names have the color of the reputation.
+        // The names have the color of the attitude.
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
             const ColorRGBA8 colour =
-                HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
+                HUDAttitudeColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
         }
@@ -1604,7 +1596,7 @@ void CHUDTarget::UpdateButtons(bool full)
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
             const ColorRGBA8 colour =
-                HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
+                HUDAttitudeColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
         }

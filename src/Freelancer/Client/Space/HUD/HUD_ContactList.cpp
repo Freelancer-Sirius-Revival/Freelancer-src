@@ -72,8 +72,6 @@ namespace
     const int METRES_PER_KILOMETRE = 1000;
     const wchar_t* const UNKNOWN_NAME = L"???";
 
-    // Names of players are drawn this much lower than other names.
-    double s_PlayerNameDrop = 0.004;
     float s_RebuildSeconds = 1.5f;
     int s_RangeMetresLimit = 2000;
     int s_RangeDecimalLimit = 10000;
@@ -97,10 +95,6 @@ namespace
                             "instead. If it is shorter than this value, it also limits other "
                             "contacts and selection with the mouse.")
             .AtLeast(0.0),
-        DecompExtended::Double("Hud", "player_name_drop", &s_PlayerNameDrop, 0.004,
-                             DecompExtended::SIDE_CLIENT, "interface units",
-                             "How far lower player names are drawn than other names in the "
-                             "contact list and target panel."),
         DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 1.5f,
                             DecompExtended::SIDE_CLIENT, "s",
                             "Time between two updates of the contact list: which objects it "
@@ -331,11 +325,6 @@ void HUDContactListRequestRefresh()
     s_RefreshRequested = true;
 }
 
-void HUDLowerPlayerName(CNNTextControl* name)
-{
-    name->Offset.y = (float)(name->Offset.y - s_PlayerNameDrop);
-}
-
 // Retail: 0x004cf390
 CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 {
@@ -360,7 +349,6 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     }
 
     m_HUDSmallFont = FindMenuFontImp("HudSmall");
-    m_PlayerNameFont = FindMenuFontImp("PlayerName");
     m_NameRefreshTimer = 0.0f;
     s_RefreshRequested = false;
 }
@@ -761,19 +749,21 @@ void CHUD_ContactList::Draw()
 }
 
 // The target is amber.
-void CHUD_ContactList::ColourRow(int row, ColorRGBA8 colour, bool target)
+void CHUD_ContactList::ColourRow(int row, ColorRGBA8 iconColour, ColorRGBA8 textColour, bool target)
 {
     if (target)
     {
-        colour = g_NNPaletteAmber;
+        iconColour = g_NNPaletteAmber;
+        textColour = g_NNPaletteAmber;
     }
     else
     {
         Vector ray;
         Win3DCursorRay(&ray);
-        PulseRowUnderCursor(row, ray, colour);
+        PulseRowUnderCursor(row, ray, iconColour);
+        PulseRowUnderCursor(row, ray, textColour);
     }
-    SetRowColour(row, colour);
+    SetRowColour(row, iconColour, textColour);
 }
 
 // True when the list was built again.
@@ -806,6 +796,13 @@ namespace
     ColorRGBA8 EntryColour(const HUDContactEntry& entry, const IObjRW* player)
     {
         return IsWaypointEntry(entry) ? NN_PALETTE_VIOLET : HUDReputationColor(player, entry.Object());
+    }
+
+    // Names of players have the same colours as names of NPCs. Only the icon shows the group and a
+    // trade request.
+    ColorRGBA8 EntryTextColour(const HUDContactEntry& entry, const IObjRW* player)
+    {
+        return IsWaypointEntry(entry) ? NN_PALETTE_VIOLET : HUDAttitudeColor(player, entry.Object());
     }
 
     // Players have no faction and do not count.
@@ -854,7 +851,7 @@ bool CHUD_ContactList::RefreshRow(int row, const HUDContactEntry& entry, const I
         m_Dirty = true;
         return false;
     }
-    ColourRow(row, colour, target);
+    ColourRow(row, colour, EntryTextColour(entry, player), target);
     return true;
 }
 
@@ -882,35 +879,19 @@ bool CHUD_ContactList::LayOutRow(int row, const HUDContactEntry& entry, const IO
         return false;
     }
 
-    // Names of players have a font of their own and sit a little lower.
     CNNTextControl* const nameText = m_NameTexts[row];
-    if (entry.Kind == CONTACT_OTHER_PLAYER || entry.Kind == CONTACT_GROUP_MEMBER)
-    {
-        if (m_RowLabels[row] == nullptr)
-        {
-            nameText->SetFont(m_PlayerNameFont);
-        }
-        nameText->RestoreHomeOffset();
-        HUDLowerPlayerName(nameText);
-    }
-    else
-    {
-        if (m_RowLabels[row] == nullptr)
-        {
-            nameText->SetFont(m_HUDSmallFont);
-        }
-        nameText->RestoreHomeOffset();
-    }
+    nameText->RestoreHomeOffset();
     nameText->SetOwnOffset(nameText->Offset);
     if (m_RowLabels[row] == nullptr)
     {
-        m_NameTexts[row]->SetText(name.c_str());
+        nameText->SetFont(m_HUDSmallFont);
+        nameText->SetText(name.c_str());
     }
 
     const bool target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    ColourRow(row, EntryColour(entry, player), target);
+    ColourRow(row, EntryColour(entry, player), EntryTextColour(entry, player), target);
     m_Icons[row]->SetToolTipIDs(CONTACT_TOOLTIP_IDS[entry.Kind]);
     return true;
 }
@@ -945,11 +926,11 @@ void CHUD_ContactList::PulseRowUnderCursor(int row, const Vector& ray, ColorRGBA
     }
 }
 
-void CHUD_ContactList::SetRowColour(int row, const ColorRGBA8& colour)
+void CHUD_ContactList::SetRowColour(int row, const ColorRGBA8& iconColour, const ColorRGBA8& textColour)
 {
-    m_Icons[row]->SetColourOverride(colour, true);
-    m_RangeTexts[row]->SetColourOverride(colour, true);
-    m_NameTexts[row]->SetColourOverride(colour, true);
+    m_Icons[row]->SetColourOverride(iconColour, true);
+    m_RangeTexts[row]->SetColourOverride(textColour, true);
+    m_NameTexts[row]->SetColourOverride(textColour, true);
 }
 
 // Meters, then kilometers with one decimal place, then whole kilometers.
@@ -1008,8 +989,7 @@ bool CHUD_ContactList::SetRowName(int row, const HUDContactEntry& entry, IObjRW*
                                : GetPlayerShipName(ship, entry, player, outName);
         if (named)
         {
-            m_RowLabels[row] = ApplyRowLabel(gameobj, ship->IsPlayer() ? m_PlayerNameFont : m_HUDSmallFont,
-                                             outName);
+            m_RowLabels[row] = ApplyRowLabel(gameobj, m_HUDSmallFont, outName);
             return true;
         }
     }

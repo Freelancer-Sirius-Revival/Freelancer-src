@@ -281,11 +281,9 @@ private:
     int m_NameCacheVisited;
     float m_NameCacheTimer = 0.0f;
     FontString m_TargetNameText;
-    FontString m_TargetInfoText;
     int m_CachedToughness;
     FontString m_ToughnessText;
     IFont* m_SmallFont;
-    IFont* m_PlayerNameFont;
     std::map<WorldObjectID, HUDNameLabel> m_NameLabels;
     std::list<HUDLeadMarker> m_LeadMarkers;
     Vector m_AimPoint{};
