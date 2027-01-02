@@ -37,7 +37,7 @@ namespace
     const WorldObjectID LAUNCH_NO_SHIP_ID = NO_OBJECT_ID;
 
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
-    // HpMount is put on the hardpoint; unless it is moored, it faces outward.
+    // HpMount is put on the hardpoint; unless it is moored or on a pad, it faces outward.
     // Retail: 0x06f603d0
     void PlaceLaunchedShip(ContentNpcShipParams* params, unsigned int targetType,
                            unsigned int terminalType, const Vector& hardpointPosition,
@@ -55,7 +55,7 @@ namespace
         }
 
         params->Orientation = hardpointOrientation;
-        if (!IsMooringTerminal(terminalType))
+        if (terminalType != TERM_PAD && !IsMooringTerminal(terminalType))
         {
             Vector axis = {params->Orientation.e[0][1], params->Orientation.e[1][1],
                            params->Orientation.e[2][1]};

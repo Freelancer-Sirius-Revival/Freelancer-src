@@ -42,7 +42,7 @@ namespace Archetype
             {"moor_medium", TERM_MOOR_MEDIUM},
             {"moor_large", TERM_MOOR_LARGE},
             {"ring", TERM_RING},
-            {"pad", TERM_RING}, // there is no type of its own
+            {"pad", TERM_PAD},
             {"jump", TERM_JUMP},
             {"airlock", TERM_AIRLOCK},
         };
@@ -386,7 +386,7 @@ namespace Archetype
             DockingSphere sphere;
 
             const NamedValue* const type = FindNamedValue(DOCK_TYPES, reader.GetValueString(0));
-            sphere.Type = type != nullptr ? type->Value : TERM_NONE;
+            sphere.Type = type != nullptr ? (TerminalType)type->Value : TERM_NONE;
 
             char* hardpointAlloc = StringAlloc(reader.GetValueString(1), false);
             _strlwr(hardpointAlloc);

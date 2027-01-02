@@ -40,7 +40,7 @@ enum TerminalType  // retail: TERMINAL_TYPE
 {
     TERM_NONE = 0,
     TERM_BERTH = 1,
-    TERM_PAD = 2,           // Launch keyword PAD; docking_sphere "pad" is TERM_RING
+    TERM_PAD = 2,
     TERM_MOOR_SMALL = 3,
     TERM_MOOR_MEDIUM = 4,
     TERM_MOOR_LARGE = 5,

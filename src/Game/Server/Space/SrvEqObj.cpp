@@ -606,7 +606,8 @@ void CSrvEqObj::ProcessDockQueue()
         }
         else
         {
-            const bool land = !IsMooringTerminal(ce->Eqobjarch()->DockingSpheres[request.Port].Type);
+            const TerminalType type = ce->Eqobjarch()->DockingSpheres[request.Port].Type;
+            const bool land = type != TERM_PAD && !IsMooringTerminal(type);
             GetOwnerSystem()->QueueDock(shipObj, this, ce->GetDockTarget(), land);
         }
     }
@@ -653,7 +654,8 @@ bool CSrvEqObj::InDockingSphere(const CSrvGameObject* shipObj, int port) const
     return (double)sphere.Radius * sphere.Radius > distSq;
 }
 
-// Mooring counts only for a player's ship. In the original it counts for no ship.
+// A mooring point or a pad counts only for a player's ship. In the original a mooring point counts
+// for no ship.
 bool CSrvEqObj::IsShipReadyToLand(WorldObjectID shipID) const
 {
     const CEqObj* const ce = Ceqobj();
@@ -662,12 +664,13 @@ bool CSrvEqObj::IsShipReadyToLand(WorldObjectID shipID) const
     const CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
     if (shipObj == nullptr)
         return false;
-    const bool landsAtMoors = shipObj->OwnerPlayer() != NO_CLIENT_ID;
+    const bool isPlayer = shipObj->OwnerPlayer() != NO_CLIENT_ID;
     for (const DockRequest& request : m_DockQueue)
     {
         if (request.ShipID != shipID)
             continue;
-        if (!landsAtMoors && IsMooringTerminal(ce->Eqobjarch()->DockingSpheres[request.Port].Type))
+        const TerminalType type = ce->Eqobjarch()->DockingSpheres[request.Port].Type;
+        if (!isPlayer && (type == TERM_PAD || IsMooringTerminal(type)))
             continue;
         if (InDockingSphere(shipObj, request.Port))
             return true;

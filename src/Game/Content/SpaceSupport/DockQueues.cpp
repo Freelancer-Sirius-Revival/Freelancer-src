@@ -754,6 +754,7 @@ bool __cdecl IsShipAtDockPoint(StarSystemID systemID, WorldObjectID shipID,
     switch (info.Type)
     {
     case TERM_BERTH:
+    case TERM_PAD:
     case TERM_MOOR_SMALL:
     case TERM_MOOR_MEDIUM:
     case TERM_MOOR_LARGE:

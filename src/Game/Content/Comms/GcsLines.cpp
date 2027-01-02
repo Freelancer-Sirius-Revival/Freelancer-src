@@ -347,6 +347,7 @@ FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, const char
     case TERM_MOOR_LARGE:
         FormatTString64(&result, "gcs_dockrequest_tomoor%s", suffix);
         break;
+    case TERM_PAD:
     case TERM_RING:
         FormatTString64(&result, "gcs_dockrequest_toland%s", suffix);
         break;
@@ -742,6 +743,7 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, WorldObjec
     switch (terminalType)
     {
     case TERM_BERTH:
+    case TERM_PAD:
         clearance = "gcs_docklaunch_clear_berth";
         break;
     case TERM_MOOR_SMALL:
@@ -804,7 +806,7 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, WorldObjectID spea
     constexpr int MAX_ONE_NAME_TERMINAL_INDEX = 20;
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
-    if (dockType == TERM_RING)
+    if (dockType == TERM_RING || dockType == TERM_PAD)
     {
         BeginText(6);
         PushVoiceLine("gcs_misc_ack", "-");

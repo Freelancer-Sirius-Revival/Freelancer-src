@@ -1278,7 +1278,7 @@ SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjec
         return INSTANT_DOCK_RESULT;
     }
     const unsigned int kind = arch->DockingSpheres[dockPort].Type;
-    const bool land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
+    const bool land = !(kind == TERM_PAD || kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, hostCeq->GetDockTarget(), land);
     return INSTANT_DOCK_RESULT;
 }

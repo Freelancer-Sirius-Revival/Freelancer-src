@@ -235,13 +235,14 @@ The behaviour aborts after 15 s for a player's ship and after 60 s for an NPC, a
 :::excerpt CLaunchBehavior::StartLaunchSequence
 from: switch \(\(int\)type\)
 to: default:
-caption: A berth exit faces out of the bay and ends at half throttle. A mooring exit turns an NPC around at the outer point.
+caption: A berth exit faces out of the bay and ends at half throttle. A pad exit turns the ship around at the outer point, a mooring exit only an NPC.
 :::
 
 | `docking_sphere` type | Orientation of the three points | At the outer point |
 |---|---|---|
 | `berth` | turned 180 degrees about their Y axis, so the ship faces out of the bay | throttle `[Launch] berth_exit_throttle` (default 0.5) |
-| `ring`, `pad`, `jump`, `airlock` | turned 180 degrees about their Y axis | throttle unchanged |
+| `ring`, `jump`, `airlock` | turned 180 degrees about their Y axis | throttle unchanged |
+| `pad` | as in the model; never a straight path | turns the ship around |
 | `moor_small`, `moor_medium`, `moor_large` | as in the model; never a straight path | turns an NPC around; a player's ship keeps its heading |
 
 When the behaviour ends, [[CLaunchBehavior::OnDisengage]] switches the shield and avoidance on and reports the Launch directive as completed, also after an abort. The manager calls [[CLaunchAction::OnDirectiveComplete]], which clears the control exclusion and reports the launch completion.
@@ -317,7 +318,7 @@ Content creates a ship that launches from an object through the launch queue of 
 | Access denied (a gate lock) | the ship is created with the port data left from the previous ship of the pass |
 | Proceed | the ship is created at the port |
 
-`PlaceLaunchedShip` places the ship with its `HpMount` on the port's hardpoint, turned 180 degrees about the hardpoint's Y axis except at a mooring. At a docking ring it places the ship 10–20 km above the hardpoint until the launch action moves it. Content puts a Launch directive first in the ship's directive list, except for a ship that never expires at a mooring, adds the ship to the docking list so that the port stays taken, and queues the launch radio line of the launch object.
+`PlaceLaunchedShip` places the ship with its `HpMount` on the port's hardpoint, turned 180 degrees about the hardpoint's Y axis except at a mooring or a pad. At a docking ring it places the ship 10–20 km above the hardpoint until the launch action moves it. Content puts a Launch directive first in the ship's directive list, except for a ship that never expires at a mooring or a pad, adds the ship to the docking list so that the port stays taken, and queues the launch radio line of the launch object.
 
 :::excerpt StartLaunch
 from: if \(\(targetType & OBJ_STATION\) == 0\)
@@ -331,7 +332,7 @@ caption: Only a launch object that is not a station gets a server launch with CL
 | Station, including battleships | none | the Launch directive ([[CLaunchBehavior]]) | no |
 | Object of type `CAPITAL` (none in stock) | [[CStarSystem::Launch]] -> [[CShip::Launch]] | [[CLaunchBehavior]] | yes |
 
-The ship's entry in Content's docking list ends on `LAUNCH_COMPLETE` or, at the next update of the docking list, when the ship is no longer at the port. At a berth or mooring that condition is a distance of 200 m from the hardpoint.
+The ship's entry in Content's docking list ends on `LAUNCH_COMPLETE` or, at the next update of the docking list, when the ship is no longer at the port. At a berth, pad or mooring that condition is a distance of 200 m from the hardpoint.
 
 [[CStarSystem::Launch]] refuses a player's ship with an error in `FLSpew.txt`. In multiplayer the server runs the NPC's launch and clients draw the ship from its position updates.
 

@@ -1057,7 +1057,7 @@ bool IObjInspectImpl::HasDockHardpoints() const
     for (const Archetype::CEqObjArchetype::DockingSphere& sphere : spheres)
     {
         const unsigned type = sphere.Type;
-        if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP || IsMooringTerminal(type))
+        if (type == TERM_BERTH || type == TERM_PAD || type == TERM_RING || type == TERM_JUMP || IsMooringTerminal(type))
             return true;
     }
     return false;

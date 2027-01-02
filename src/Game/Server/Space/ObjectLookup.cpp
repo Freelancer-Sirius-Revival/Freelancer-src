@@ -424,12 +424,13 @@ namespace
         return *solars.front();
     }
 
-    // CEqObj::LaunchPos turns the ship away from the dock. A moored ship faces the moor and backs
-    // out (CLaunchBehavior), so its orientation is turned back about its own Y axis, to that of the
+    // CEqObj::LaunchPos turns the ship away from the dock. A ship at a moor or a pad faces the dock and
+    // backs out (CLaunchBehavior), so its orientation is turned back about its own Y axis, to that of the
     // hardpoint, which NPCs launch with too.
-    void FaceMoor(const CEqObj& dock, int port, Matrix& orientation)
+    void FaceDock(const CEqObj& dock, int port, Matrix& orientation)
     {
-        if (!IsMooringTerminal(dock.Eqobjarch()->DockingSpheres[port].Type))
+        const TerminalType type = dock.Eqobjarch()->DockingSpheres[port].Type;
+        if (type != TERM_PAD && !IsMooringTerminal(type))
             return;
         for (int row = 0; row < 3; ++row)
         {
@@ -445,7 +446,7 @@ namespace
         point.Port = port;
         Matrix orientation;
         if (object.LaunchPos(point.Position, orientation, port))
-            FaceMoor(object, port, orientation);
+            FaceDock(object, port, orientation);
         point.Orientation = MatrixToQuaternion(orientation);
         return point;
     }

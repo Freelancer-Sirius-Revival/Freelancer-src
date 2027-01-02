@@ -1071,7 +1071,7 @@ void CDockBehavior::UpdateDockPointState()
 
     if (moveResult != IDEA_RESULT_DONE)
         return;
-    if (m_TerminalType != TERM_MOOR_SMALL && m_TerminalType != TERM_MOOR_MEDIUM && m_TerminalType != TERM_MOOR_LARGE)
+    if (m_TerminalType != TERM_PAD && m_TerminalType != TERM_MOOR_SMALL && m_TerminalType != TERM_MOOR_MEDIUM && m_TerminalType != TERM_MOOR_LARGE)
     {
         EnterState(DOCK_STATE_WAIT_FOR_DOCK);
         return;

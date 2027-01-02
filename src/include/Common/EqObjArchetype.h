@@ -55,7 +55,7 @@ namespace Archetype
             float Radius = 0.0f;
             std::string HardpointName;
             std::string AnimName;
-            unsigned Type = TERM_NONE;
+            TerminalType Type = TERM_NONE;
         };
         std::vector<DockingSphere> DockingSpheres;
     };

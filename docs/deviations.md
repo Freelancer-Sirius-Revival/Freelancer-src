@@ -360,6 +360,10 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 
 These features are not in the original nor in the decomp this version is based on. Those without a key are always active.
 
+### Landing pads
+
+The original reads `docking_sphere = pad` as `ring`, and no stock object uses it. Now it is a docking point of its own for ships with `can_use_berths`: a player's ship lands at the base, and an NPC parks there as at a moor and stays in space. Both launch facing the pad, back out and then turn around. The original ends a player's launch after 15 s. That is enough for a way out of about 120 m, as at depots and mining bases. At large stations (more than 200 m) the player gets control back while the ship still faces the station. In multiplayer, the client and the server both need this version.
+
 ### Mooring points for players
 
 Stations and mooring fixtures have mooring points for transports and capital ships, but in the original only NPCs can use them. A player's ship that moors stays in space.
