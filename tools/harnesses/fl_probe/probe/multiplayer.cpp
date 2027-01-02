@@ -382,6 +382,8 @@ unsigned int PacketObjectId(const unsigned char* bytes, unsigned long size) {
 constexpr unsigned int kPacketChatMsg = 0x0105;
 
 constexpr unsigned int kPacketMarkObj = 0x0246;
+// FLPACKET_SERVER_SENDCOMM: a radio message; the speaker (bytes 2 to 5) and the listener (6 to 9).
+constexpr unsigned int kPacketSendComm = 0x024f;
 constexpr LONG kChatPacketsLogged = 50;
 
 // The text of a chat message: every run of at least three printable ASCII characters stored as
@@ -464,6 +466,20 @@ void NoteMarkPacket(int receiver, const unsigned char* bytes, unsigned long size
                  ",\"object\":" + std::to_string(object) + ",\"frame\":" + std::to_string(g_TotalFrames));
 }
 
+void NoteCommPacket(int receiver, const unsigned char* bytes, unsigned long size) {
+    if (size < 10) {
+        return;
+    }
+    unsigned int sender = 0;
+    unsigned int target = 0;
+    std::memcpy(&sender, bytes + 2, sizeof(sender));
+    std::memcpy(&target, bytes + 6, sizeof(target));
+    CountGameEvent("comm_packet");
+    WriteLogLine("\"event\":\"comm_packet\",\"to\":" + std::to_string(receiver) +
+                 ",\"sender\":" + std::to_string(sender) + ",\"target\":" + std::to_string(target) +
+                 ",\"frame\":" + std::to_string(g_TotalFrames));
+}
+
 void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
     InterlockedIncrement(&g_PacketCount);
     const auto* bytes = static_cast<const unsigned char*>(data);
@@ -473,6 +489,8 @@ void TracePacket(const char* side, int receiver, const void* data, unsigned long
         NoteGroupMessage(side, receiver, bytes, size);
     } else if (id == kPacketMarkObj) {
         NoteMarkPacket(receiver, bytes, size);
+    } else if (id == kPacketSendComm) {
+        NoteCommPacket(receiver, bytes, size);
     }
     char body[320];
     int n = std::snprintf(body, sizeof(body),

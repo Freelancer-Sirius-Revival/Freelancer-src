@@ -570,11 +570,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     if (!SinglePlayer() || copy.OwnerPlayer == NO_CLIENT_ID)
         cs->EnableCollisionsR(true);
 
-    // not to the owner
     for (CObserver& view : m_Players)
     {
-        if (view.GetPlayerID() == copy.OwnerPlayer)
-            continue;
         copy.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID());
         view.CreateShipForPlayer(&copy, wrapper);
     }

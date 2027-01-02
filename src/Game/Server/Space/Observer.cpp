@@ -349,9 +349,13 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 {
     const GameClientID ownerPlayer = obj->OwnerPlayer();
 
-    // the client has its own ship already
+    // The client has its own ship already. The comms of the launch are sent before the first Update,
+    // and without the position they would be measured from the origin of the system.
     if (ownerPlayer == m_PlayerID)
+    {
+        m_Position = obj->GetPosition();
         return;
+    }
 
     if (m_ShipGone)
         return;

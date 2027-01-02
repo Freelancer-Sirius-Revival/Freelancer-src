@@ -381,6 +381,7 @@ Data that controls a launch:
 | ID | Subject | Decomp |
 |---|---|---|
 | [GA-211](../retail_bugs_fixed.md#ga-211) | The server's copy of a ship that launches from a docking ring starts at the launch point and slides backwards. | The copy starts at the start of the client's path ([section](#/guide/netcode-ship-updates?section=ga-211-fix)). |
+| [GA-286](../retail_bugs_fixed.md#ga-286) | In multiplayer the launch clearance of the station or docking ring does not reach the player. | The server knows the position of the player before it sends the message. |
 | [CB-136](../retail_bugs_fixed.md#cb-136) | [[SpawnPlayerShip]] starts the ship with the default auto-level and level camera while the HUD toggles keep the last flight's states. | The ship takes the toggles' states. |
 | [CB-167](../retail_bugs_fixed.md#cb-167) | The maneuver panel is drawn unset for a few frames after a launch. | Its buttons are set up when it is shown. |
 | [CB-072](../retail_bugs_fixed.md#cb-072) | After a launch the status panel activates weapon group 1 but can keep the group of the last flight as the current one. | Group 1 is also the current group. |
