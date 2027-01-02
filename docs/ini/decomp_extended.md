@@ -351,8 +351,6 @@ Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.c
 | `ignore_freighters` | bool | true | - | true, false | client | Docking is not offered if a freighter is targeted. false: it is offered for a freighter with dock hardpoints. |
 | `ignore_capital_ships` | bool | true | - | true, false | client | Docking is not offered if a capital ship is targeted. false: it is offered for a capital ship with dock hardpoints. |
 | `hostile_attitude` | float | -0.6 | attitude | -1 to 1 | server | Docking is refused if the attitude of the target towards the ship is at or below this value. Applies to players and NPCs. |
-| `jump_gates_ignore_reputation` | bool | true | - | true, false | server | Jump gates let every ship through. false: a gate refuses ships that its faction is hostile to, like a base. |
-| `jump_holes_ignore_reputation` | bool | true | - | true, false | server | Jump holes let every ship through. false: a jump hole refuses ships that its faction is hostile to, like a base. |
 
 ## `[Economy]`
 

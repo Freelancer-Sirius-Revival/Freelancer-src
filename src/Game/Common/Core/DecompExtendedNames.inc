@@ -128,8 +128,6 @@
 {"Docking", "ignore_freighters"},
 {"Docking", "ignore_capital_ships"},
 {"Docking", "hostile_attitude"},
-{"Docking", "jump_gates_ignore_reputation"},
-{"Docking", "jump_holes_ignore_reputation"},
 {"Economy", "max_cash"},
 {"Effects", "gun_light_every_camera"},
 {"Effects", "fuse_impulse_scale"},

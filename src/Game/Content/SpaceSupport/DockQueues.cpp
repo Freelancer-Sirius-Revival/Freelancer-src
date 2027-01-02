@@ -76,9 +76,6 @@ namespace
     std::vector<DockTerminal> s_DockTerminalsApplied;
 
     float s_DockHostileAttitude = -0.6f;
-    // Else the ship's reputation counts. Airlocks never ask for it.
-    bool s_JumpGatesIgnoreReputation = true;
-    bool s_JumpHolesIgnoreReputation = true;
 
     const DecompExtended::Key DOCKING_KEYS[] = {
         DecompExtended::Float("Docking", "hostile_attitude", &s_DockHostileAttitude, -0.6f,
@@ -86,14 +83,6 @@ namespace
                             "Docking is refused if the attitude of the target towards the ship is "
                             "at or below this value. Applies to players and NPCs.")
             .Range(-1.0, 1.0),
-        DecompExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
-                           true, DecompExtended::SIDE_SERVER,
-                           "Jump gates let every ship through. false: a gate refuses ships that "
-                           "its faction is hostile to, like a base."),
-        DecompExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
-                           true, DecompExtended::SIDE_SERVER,
-                           "Jump holes let every ship through. false: a jump hole refuses ships "
-                           "that its faction is hostile to, like a base."),
     };
 
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);
@@ -581,14 +570,10 @@ DockHostResponse __cdecl CheckDockPermission(const std::vector<unsigned int>& cl
         return DOCK_HOST_RESPONSE_ACCESS_DENIED;
     }
 
-    unsigned int anyAttitudeTypes = OBJ_AIRLOCK_GATE;
-    if (s_JumpGatesIgnoreReputation)
-        anyAttitudeTypes |= OBJ_JUMP_GATE;
-    if (s_JumpHolesIgnoreReputation)
-        anyAttitudeTypes |= OBJ_JUMP_HOLE;
+    // Airlocks and jump holes let every ship through.
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(dockTargetID, targetType);
-    if ((targetType & anyAttitudeTypes) == 0)
+    if ((targetType & (OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
     {
         float attitude = 1.0f;
         if (shipRep != -1)
