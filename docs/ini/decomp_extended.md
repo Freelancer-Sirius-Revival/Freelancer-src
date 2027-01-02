@@ -302,12 +302,11 @@ Declared in [HUD_CruiseProgress.cpp](../../src/Freelancer/Client/Space/HUD/HUD_C
 
 ## `[Damage]`
 
-Declared in [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp), [SrvEqObj.cpp](../../src/Game/Server/Space/SrvEqObj.cpp), [SrvEqObjDamage.cpp](../../src/Game/Server/Space/SrvEqObjDamage.cpp).
+Declared in [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp), [SrvEqObjDamage.cpp](../../src/Game/Server/Space/SrvEqObjDamage.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `cloak_counts_in_total_hit_points` | bool | true | - | true, false | server | Hit points of a cloaking device count towards the total hit points of its ship. Damage of hazard zones depends on that total. |
-| `weapons_offline_recovery_time` | double | 60 | s | at least 0 | server | On an object whose weapons are offline, a hull at zero health and disabled launchers are repaired to full this long after their last damage. |
 | `explosion_hull_falloff` | bool | false | - | true, false | server | true: hull damage of an explosion drops with distance in three steps, as in the original. false: every object in range takes full hull damage. Damage to shields and equipment drops with distance in both cases. |
 
 ## `[DamageIndicator]`

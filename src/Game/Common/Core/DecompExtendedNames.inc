@@ -112,7 +112,6 @@
 {"Cruise", "compensates_zone_drag"},
 {"CruiseProgress", "show_charge_text"},
 {"Damage", "cloak_counts_in_total_hit_points"},
-{"Damage", "weapons_offline_recovery_time"},
 {"Damage", "explosion_hull_falloff"},
 {"DamageIndicator", "fade_time"},
 {"DamageIndicator", "max_alpha"},

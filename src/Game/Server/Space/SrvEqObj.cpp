@@ -92,20 +92,15 @@ CSolar* CSrvEqObj::AsSolar() const
 
 namespace
 {
-    // [Damage] weapons_offline_recovery_time of decomp_extended.ini, in seconds
-    double s_WeaponsOfflineRecoveryTime = 60.0;
+    // In seconds. On an object whose weapons are offline, a hull at 0 and disabled launchers are
+    // repaired this long after their last damage.
+    constexpr double WEAPONS_OFFLINE_RECOVERY_TIME = 600.0;
 
     // [Equipment] heal_item_round_up_fraction: another item is used when the part still needed is
     // larger.
     float s_HealItemRoundUpFraction = 0.05f;
 
-    const DecompExtended::Key DAMAGE_KEYS[] = {
-        DecompExtended::Double("Damage", "weapons_offline_recovery_time",
-                             &s_WeaponsOfflineRecoveryTime, 60.0, DecompExtended::SIDE_SERVER, "s",
-                             "On an object whose weapons are offline, a hull at zero health and "
-                             "disabled launchers are repaired to full this long after their last "
-                             "damage.")
-            .AtLeast(0.0),
+    const DecompExtended::Key EQUIPMENT_KEYS[] = {
         DecompExtended::Float("Equipment", "heal_item_round_up_fraction",
                             &s_HealItemRoundUpFraction, 0.05f, DecompExtended::SIDE_SERVER,
                             "fraction of one item",
@@ -115,7 +110,7 @@ namespace
             .Range(0.0, 1.0),
     };
 
-    DecompExtended::Registration s_DamageKeysRegistration(DAMAGE_KEYS);
+    DecompExtended::Registration s_EquipmentKeysRegistration(EQUIPMENT_KEYS);
 
     CServerEquip* EqObj_FindServerEquip(const std::list<CServerEquip*>& serverEquips, const CEquip* equip)
     {
@@ -743,7 +738,7 @@ bool CSrvEqObj::Update(float dt)
 
         // The hull is repaired some time after the last damage.
         if (Ceqobj()->GetRelativeHealth() <= 0.0 &&
-            (now - m_LastDamageTime) > s_WeaponsOfflineRecoveryTime)
+            (now - m_LastDamageTime) > WEAPONS_OFFLINE_RECOVERY_TIME)
         {
             repair.AddDamageEntry(SUBOBJ_ID_ROOT, Ceqobj()->GetMaxHitPts(),
                                     DamageEntry::SubObjFate::NONE);
@@ -758,7 +753,7 @@ bool CSrvEqObj::Update(float dt)
             if (!equip->IsDisabled())
                 continue;
             const double since = now - static_cast<CSrvLauncher*>(serverEquip)->LastDamageTime;
-            if (since <= s_WeaponsOfflineRecoveryTime)
+            if (since <= WEAPONS_OFFLINE_RECOVERY_TIME)
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
         }

@@ -20,7 +20,8 @@
 
 namespace SolarShieldWatch
 {
-    // The rebuild time of the shields is 3 s, the repair of the hull comes after 20 s.
+    // The rebuild time of the shields is 3 s, the repair of the hull comes after 20 s
+    // (REPAIR_CLOCK_AHEAD in solar_shield_server.cpp).
     const double CHECK_TIME = 10.0;
     const double REPAIRED_CHECK_TIME = 25.0;
 
