@@ -59,7 +59,6 @@ enum RequestEventType : int
 // The client ignores the two GOTO notices and CRUISE_BLOCKED.
 enum ShipVoiceNotice
 {
-    SHIP_VOICE_DOCK_TOO_FAR = 0,
     SHIP_VOICE_TRADE_LANE_DISRUPTED = 1,
     SHIP_VOICE_GOTO_TARGET_MOVING = 2,
     SHIP_VOICE_GOTO_TARGET_LOST = 3,

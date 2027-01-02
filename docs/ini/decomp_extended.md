@@ -345,7 +345,6 @@ Declared in [DockBehavior.cpp](../../src/Game/Common/AI/Behaviors/DockBehavior.c
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `max_request_distance` | float | 0 | m | at least 0 | client | Dock request of a player from farther away fails at once with the voice message that the dock is too far. 0: no limit. Original: 10000. |
 | `approach_range` | float | 1000 | m | at least 1 | client and server | Final approach starts at this distance from the docking target. It continues while the ship is within 1.05 times this distance. |
 | `bay_approach_speed` | float | 18 | m/s | at least 1 | client and server | Speed limit of a docking ship on the last part of the way into the bay of a station, base or ship. |
 | `ignore_freighters` | bool | true | - | true, false | client | Docking is not offered if a freighter is targeted. false: it is offered for a freighter with dock hardpoints. |

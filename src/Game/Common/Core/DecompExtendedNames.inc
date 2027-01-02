@@ -122,7 +122,6 @@
 {"Display", "window_frame"},
 {"Display", "mode"},
 {"Display", "draw_when_inactive"},
-{"Docking", "max_request_distance"},
 {"Docking", "approach_range"},
 {"Docking", "bay_approach_speed"},
 {"Docking", "ignore_freighters"},

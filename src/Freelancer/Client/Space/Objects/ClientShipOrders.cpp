@@ -30,7 +30,6 @@ namespace
         (VoiceLineID)CreateNicknameID("dock_denied_locked");
     const VoiceLineID SHIP_VOICE_CANNOT_DOCK_ID = (VoiceLineID)CreateNicknameID("cannot_dock");
     const VoiceLineID SHIP_VOICE_WAITING_TO_DOCK_ID = (VoiceLineID)CreateNicknameID("waiting_to_dock");
-    const VoiceLineID SHIP_VOICE_DOCK_TOO_FAR_ID = (VoiceLineID)CreateNicknameID("nnv_dock_too_far");
     const VoiceLineID SHIP_VOICE_FORMATION_LOST_ID = (VoiceLineID)CreateNicknameID("nnv_formation_lost");
 } // namespace
 
@@ -339,9 +338,6 @@ int CClientShipGameobj::PlayShipVoice(ShipVoiceNotice notice)
     VoiceLineID lineID = NO_LINE_ID;
     switch (notice)
     {
-    case SHIP_VOICE_DOCK_TOO_FAR:
-        lineID = SHIP_VOICE_DOCK_TOO_FAR_ID;
-        break;
     case SHIP_VOICE_TRADE_LANE_DISRUPTED:
         lineID = SHIP_VOICE_TRADE_LANE_DISRUPTED_ID;
         break;

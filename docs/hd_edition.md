@@ -56,7 +56,7 @@ The default of each key is the value of the mod's express installation, except f
 | Level of detail and draw distance | `[Graphics] lod_range_scale`, `[Space] default_draw_range`, `object_query_range` |
 | Draw distance of effects, characters and asteroid fields | `[Effects] distance_scale`, `[Graphics] character_detail_scale`, `[Asteroids] distance_scale` |
 | Frame rate | `[Graphics] max_fps`, `vsync` |
-| Dock distance | `[Docking] max_request_distance` |
+| Dock distance | Always without a limit, no key |
 | [Lights per object](deviations.md#per-object-light-limit) | `[Lighting] object_light_count` |
 | Folders of saves and settings | `[Paths] user_folder`, `documents_folder`, `folders_beside_game = true` |
 | Screenshots | `[Paths] screenshot_folder`, `screenshot_root`, `[Screenshots] format`, `name_with_place = true` |

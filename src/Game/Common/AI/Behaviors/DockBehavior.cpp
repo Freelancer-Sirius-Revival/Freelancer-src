@@ -66,8 +66,6 @@ namespace
     constexpr double SPLINE_LEAD_IN_SCALE = 0.5;
     constexpr double SPLINE_LEAD_OUT_SCALE = 2.5;
 
-    // In square metres. 0 for no limit.
-    float s_DockRequestRangeSq = 0.0f;
     // In metres.
     float s_DockApproachRange = 1000.0f;
     // In m/s.
@@ -76,12 +74,6 @@ namespace
     bool s_DockIgnoresCapitalShips = true;
 
     const DecompExtended::Key DOCK_KEYS[] = {
-        DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 0.0f,
-                            DecompExtended::SIDE_CLIENT, "m",
-                            "Dock request of a player from farther away fails at once with the "
-                            "voice message that the dock is too far. 0: no limit. Original: 10000.")
-            .AtLeast(0.0)
-            .Squared(),
         DecompExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
                             DecompExtended::SIDE_BOTH, "m",
                             "Final approach starts at this distance from the docking target. It "
@@ -359,26 +351,7 @@ void CDockBehavior::OnEngage()
         RefreshApproachState();
     }
 
-    // [Docking] max_request_distance is only for players.
-    DockState nextState = DOCK_STATE_GOTO;
-    const IObjInspect* const owner = m_OwnerContext;
-    if (owner->IsPlayer())
-    {
-        const IObjRW* const dockTarget = WatchedObject(m_TargetWatcher);
-        const Vector& ownerPos = owner->GetPosition();
-        const Vector& dockPos = dockTarget->GetPosition();
-
-        const double dx = (double)dockPos.x - ownerPos.x;
-        const double dy = (double)dockPos.y - ownerPos.y;
-        const double dz = (double)dockPos.z - ownerPos.z;
-        const double distSq = dx * dx + dy * dy + dz * dz;
-        if (s_DockRequestRangeSq > 0.0f && distSq >= s_DockRequestRangeSq)
-        {
-            ObjAffectOf(m_OwnerContext)->PlayShipVoice(SHIP_VOICE_DOCK_TOO_FAR);
-            nextState = DOCK_STATE_FAILED;
-        }
-    }
-    EnterState(nextState);
+    EnterState(DOCK_STATE_GOTO);
 
     Vector zero = {0.0f, 0.0f, 0.0f};
     m_Move.SetOffset(zero);

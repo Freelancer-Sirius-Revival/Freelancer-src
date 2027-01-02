@@ -80,7 +80,7 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Target name | Appears letter by letter. | Appears at once. `[TargetPanel] name_typewriter = true` |
 | RADIO key (P) | No effect. | Hails the target, like the button of the target panel, whose tooltip names the key. No key. |
 | Weapon list | Refreshed once per second. | Ten times per second. `[StatusPanel] refresh_interval = 1` |
-| Dock request | Refused beyond 10,000 m. | Accepted from any distance. `[Docking] max_request_distance = 10000` |
+| Dock request | Refused beyond 10,000 m. | Accepted from any distance. No key. |
 | [Weapon groups](#weapon-group-controls) | Toggling a weapon also changes the active group. | Only Assign Weapon Group changes a group. `[WeaponGroups] explicit_assignment = false` |
 | Digit for the weapon group in the weapon list | None. | Shown. `[StatusPanel] show_weapon_groups = false` |
 | Voice line for a new jump hole | None: the game asks for a line that the stock files do not have. | "Anomaly detected". `[Hud] jump_hole_voice = false` |
