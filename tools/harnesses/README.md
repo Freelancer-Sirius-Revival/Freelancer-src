@@ -149,7 +149,7 @@ The comments at the top of the source files in `fl_probe/probe/` describe the ho
 - `fl_probe.dll` is in the `[Libraries]` lists.
 - `DACOM.INI` has `LOCKABLE_BACKBUFFER = true`, which captures need. RP9 creates no multisampled device then, so edges are rougher than in normal play (`lockable_backbuffer`).
 - No startup movies (`intro_movies`).
-- `[Developer] run_when_inactive = true` and `allow_multiple_instances = true`.
+- `[Developer] run_when_inactive = true`.
 - `[ListServer]` names `127.0.0.1`. The runner refuses staged `.ini` and `.cfg` files with an address outside this machine, also in comments.
 - `[Login]` names the character of `save_file`.
 

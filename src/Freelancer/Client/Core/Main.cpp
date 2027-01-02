@@ -12,7 +12,6 @@
 #include "DeveloperSwitches.h"
 #include "Network/IntroConnect.h"
 
-#include "Common/INIReader.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
 #include "Common/DataConfig.h"
@@ -602,30 +601,6 @@ void SetFpuExceptionTrap(bool enable)
 
 namespace
 {
-    // allow_multiple_instances of [Developer] in freelancer.ini. The other keys are read by
-    // LoadDeveloperSwitches.
-    bool ClientAllowsMultipleInstances(const char* iniPath)
-    {
-        bool allowed = false;
-        INIReader reader;
-        if (!reader.Open(iniPath, false))
-            return false;
-        if (!reader.ReadHeader())
-            return false;
-        do
-        {
-            if (reader.IsHeader("Developer"))
-            {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("allow_multiple_instances"))
-                        allowed = reader.GetValueBool(0);
-                }
-            }
-        } while (reader.ReadHeader());
-        return allowed;
-    }
-
     void SetCurrentDirectoryToFolderOf(const char* filePath)
     {
         char drive[_MAX_DRIVE];
@@ -750,22 +725,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     // The filter releases the render device and shows the cursor, then lets the exception go on.
     __try
     {
-        // Another client is only noted here. The decision comes after the change of the folder,
-        // when freelancer.ini can be read (allow_multiple_instances, docs/developer_switches.md).
-        HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
-        const bool otherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
+        // Decomp-only: several clients can run at the same time. Retail creates the mutex
+        // "FreelancerClient" here and ends a second client.
 
         char modulePath[MAX_PATH];
         GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
         SetCurrentDirectoryToFolderOf(modulePath);
-
-        // Decomp-only: a second client ends here unless freelancer.ini allows it.
-        if (otherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
-        {
-            if (mutex != nullptr)
-                CloseHandle(mutex);
-            return 1;
-        }
 
         // Without this file the game's own server is started instead.
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", ACCESS_EXISTS) != 0)
@@ -817,6 +782,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         // Never reached: the filter lets every exception go on.
     }
 
-    // The process end frees the mutex; ClientAtExitTeardown does the rest.
+    // ClientAtExitTeardown cleans up at the process end.
     return exitCode;
 }

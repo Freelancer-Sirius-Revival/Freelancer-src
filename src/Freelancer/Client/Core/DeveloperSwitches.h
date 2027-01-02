@@ -1,6 +1,5 @@
 // The [Developer] section of freelancer.ini: switches for features that Freelancer 1.1 contains but
-// never switches on. allow_multiple_instances is read in Main.cpp, missions_cannot_fail in
-// Content.dll.
+// never switches on. missions_cannot_fail is read in Content.dll.
 //
 // Decomp-only: no retail counterpart.
 

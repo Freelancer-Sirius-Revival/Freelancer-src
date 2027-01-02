@@ -97,7 +97,6 @@ def capture(name, save, steps, extra=""):
 tier = guide
 title = Defender equipment upgrades
 max_seconds = 120
-freelancer_ini = [Developer] allow_multiple_instances = true
 freelancer_ini = [Login] name = SinglePlayer
 freelancer_ini = [Login] char = fl_probe_pilot
 decomp_extended = [Paths] folders_beside_game = true

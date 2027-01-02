@@ -221,13 +221,12 @@ class PatchStagedIniTest(unittest.TestCase):
             "[ListServer]", "hostname = 127.0.0.1", "port = 2300",
             "[Data]", "universe = x",
             "", "[Login]", "name = SinglePlayer", "char = fl_probe_pilot",
-            "", "[Developer]", "run_when_inactive = true", "allow_multiple_instances = true", ""])
+            "", "[Developer]", "run_when_inactive = true", ""])
 
     def test_freelancer_ini_keeps_intro_movies_and_sets_developer_key(self):
         text = "[Startup]\nmovie_file = intro1.wmv\n[Developer]\nrun_when_inactive = false\n"
         out = runner.patch_freelancer_ini(text, None, intro_movies=True).split("\r\n")
-        self.assertEqual(out, ["[Startup]", "movie_file = intro1.wmv", "[Developer]", "run_when_inactive = true",
-                               "allow_multiple_instances = true", ""])
+        self.assertEqual(out, ["[Startup]", "movie_file = intro1.wmv", "[Developer]", "run_when_inactive = true", ""])
 
     def test_freelancer_ini_keeps_first_intro_movie(self):
         text = "[Startup]\n;movie_file = old.wmv\nmovie_file = intro1.wmv\nmovie_file = intro2.wmv\n"

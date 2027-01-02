@@ -218,36 +218,6 @@ class RunnerLocksTest(LockTestBase):
         self.assertEqual(run.call_count, 1)
         self.assertIn("1 not run of 2", printed.getvalue())
 
-    def test_run_waits_for_another_game_instance_and_runs_again(self):
-        tree = probe_lock.ProbeLock(self.dir / "tree.lock", "tree", out=self.out)
-        machine = probe_lock.ProbeLock(self.dir / "machine.lock", "machine", out=self.out)
-        runs = [runner.OtherGameInstance([4242]), {"passed": True}]
-
-        def run_once(*args, **kwargs):
-            result = runs.pop(0)
-            if isinstance(result, Exception):
-                raise result
-            return result
-
-        clients = [[4242], [4242], []]
-        with mock.patch.object(runner, "TREE_LOCK", tree), mock.patch.object(runner, "MACHINE_LOCK", machine), \
-                mock.patch.object(runner, "unlocked_run_processes", return_value=[]), \
-                mock.patch.object(runner, "_run_scenario", side_effect=run_once) as run, \
-                mock.patch.object(runner, "other_game_clients", side_effect=lambda *a: clients.pop(0)), \
-                mock.patch.object(runner.time, "sleep"), \
-                mock.patch("sys.stderr", io.StringIO()) as err:
-            summary = runner.run_scenario(Path("x.ini"))
-        self.assertEqual(run.call_count, 2)
-        self.assertTrue(summary["passed"])
-        self.assertIn("another game instance is running (freelancer.exe 4242)", err.getvalue())
-        self.assertFalse(tree.held or machine.held)
-
-    def test_another_game_instance_that_stays_ends_the_wait(self):
-        with mock.patch.object(runner, "other_game_clients", return_value=[4242]), \
-                mock.patch("sys.stderr", io.StringIO()):
-            with self.assertRaises(probe_lock.ProbeLockTimeout):
-                runner.wait_for_other_game([4242], 0.0)
-
     def test_unlocked_runs_are_game_processes_of_a_staging_folder(self):
         images = {1: r"F:\wt\tools\harnesses\.staging\bin\FLServer.exe",
                   2: r"F:\games\Freelancer\EXE\FLServer.exe",
@@ -373,10 +343,6 @@ class RunProfileTest(unittest.TestCase):
         profile = runner.run_profile(lines, False)
         self.assertEqual(profile["redirect"], runner.SP_USER_DIR)
         self.assertTrue(profile["user_dir"].is_relative_to(runner.STAGING_DIR))
-
-    def test_staged_freelancer_ini_allows_a_second_instance(self):
-        text = runner.patch_freelancer_ini("[Developer]\r\nrun_when_inactive = false\r\n", None)
-        self.assertIn("allow_multiple_instances = true", text)
 
 
 if __name__ == "__main__":

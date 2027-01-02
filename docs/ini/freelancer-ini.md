@@ -23,7 +23,7 @@ See [INI parsing](parsers.md) for the text format.
 | `[Resources]` | client `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)), FLServer `ReadFreelancerINI` | resource DLLs |
 | `[Data]` | client and server `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)), client `LoadClientINIData` and `DisplaySettings::LoadStartupConfig` | game data files |
 | `[Error]` | client `ErrorHandler::Activate` ([ErrorHandler.cpp](../../src/Game/Common/Core/ErrorHandler.cpp)) | log channels |
-| `[Developer]` | client `ClientAllowsMultipleInstances` ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp)) and `LoadDeveloperSwitches` ([DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp)), Content `ContentMissionsCannotFail` ([Developer.cpp](../../src/Game/Content/Core/Developer.cpp)), FLServer `ReadServerTrafficPanesSwitch` ([MainFrame.cpp](../../src/FLServer/MainFrame.cpp)) | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
+| `[Developer]` | client `LoadDeveloperSwitches` ([DeveloperSwitches.cpp](../../src/Freelancer/Client/Core/DeveloperSwitches.cpp)), Content `ContentMissionsCannotFail` ([Developer.cpp](../../src/Game/Content/Core/Developer.cpp)), FLServer `ReadServerTrafficPanesSwitch` ([MainFrame.cpp](../../src/FLServer/MainFrame.cpp)) | decomp-only switches, see [developer_switches.md](../developer_switches.md) |
 
 The client opens the file more than once: in `DisplaySettings::LoadStartupConfig`, in `CLoginMgr::LoadConfig`, then in `LoadClientINIData` during engine initialisation. `FLServer.exe` reads its keys from `freelancer.ini` first and then from `SrvLocal-freelancer.ini`, so the second file overrides the first.
 
@@ -176,7 +176,7 @@ initial_world = InitialWorld.ini      ;relative to Data path
 AppGUID = {A690F026-26F0-4e57-ACA0-ECF868E48D21}
 
 [Developer]
-;allow_multiple_instances = true
+;run_when_inactive = true
 
 [Startup]
 movie_file = movies\MGS_Logo_Final.wmv

@@ -12,7 +12,7 @@ option = INVERSE MOUSE, 1
 option = HUD, 0
 ```
 
-The client writes each enabled switch to `%LOCALAPPDATA%\Freelancer\FLSpew.txt`, for example `Developer: nav_map_teleport is on`. The exception is `allow_multiple_instances`, which is read before the log is opened. FLServer logs only `missions_cannot_fail`, in its console.
+The client writes each enabled switch to `%LOCALAPPDATA%\Freelancer\FLSpew.txt`, for example `Developer: nav_map_teleport is on`. FLServer logs only `missions_cannot_fail`, in its console.
 
 ## Keys
 
@@ -20,7 +20,6 @@ All keys except `option` are bools (`true`, `false`, `1` or `0`) with the defaul
 
 | Key | Read by | Effect |
 |---|---|---|
-| `allow_multiple_instances` | Client | `true`: several clients can run on one machine. They use the same user folder, so they share saves and settings. `false`: second client ends at once |
 | `nav_map_teleport` | Client | `true`: [button on nav map](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) moves the ship to the selected place |
 | `nav_map_zone_outlines` | Client | `true`: system map shows [outlines of all zones](architecture/dormant-features.md#zone-outlines-on-the-system-map-nav_map_zone_outlines) |
 | `run_when_inactive` | Client | `true`: [game continues](architecture/dormant-features.md#background-execution-run_when_inactive) while its window is inactive |

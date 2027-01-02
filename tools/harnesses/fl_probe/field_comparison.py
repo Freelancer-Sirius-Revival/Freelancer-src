@@ -29,7 +29,6 @@ tier = guide
 title = Asteroid fields, billboards and nebulae
 purpose = Compare distant billboards with nearby field geometry.
 max_seconds = 160
-freelancer_ini = [Developer] allow_multiple_instances = true
 freelancer_ini = [Login] name = SinglePlayer
 freelancer_ini = [Login] char = fl_probe_pilot
 decomp_extended = [Paths] folders_beside_game = true

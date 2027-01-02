@@ -1461,8 +1461,7 @@ def patch_freelancer_ini(src_text: str, login_char: str | None, intro_movies: bo
         out.append("name = SinglePlayer")
         out.append(f"char = {login_char}")
 
-    return apply_ini_lines("\r\n".join(out), ["[Developer] run_when_inactive = true",
-                                               "[Developer] allow_multiple_instances = true"])
+    return apply_ini_lines("\r\n".join(out), ["[Developer] run_when_inactive = true"])
 
 
 class _SocketAddress(ctypes.Structure):
@@ -3047,60 +3046,14 @@ def remove_mp_user_dirs(keep_in: Path | None) -> None:
 def run_scenario(scenario_path: Path, *args: Any, **kwargs: Any) -> dict[str, Any]:
     """Runs a scenario (see _run_scenario) while holding the tree lock and, when the run needs it,
     the machine lock; `lock_wait_s` in the summary is the time spent waiting for them."""
-    global LAST_LOCK_WAIT_S
     try:
         what = f"run {Path(scenario_path).resolve().relative_to(REPO_ROOT).as_posix()}"
     except ValueError:
         what = f"run {Path(scenario_path).name}"
     with probe_locks(what):
-        while True:
-            try:
-                summary = _run_scenario(scenario_path, *args, lock_what=what, **kwargs)
-                break
-            except OtherGameInstance as exc:
-                # A game that refuses a second instance (one staged by a runner from before
-                # allow_multiple_instances, or a build without the key) runs: wait for it, then
-                # run again.
-                LAST_LOCK_WAIT_S += wait_for_other_game(
-                    exc.pids, max(0.0, LOCK_WAIT_SECONDS - LAST_LOCK_WAIT_S))
+        summary = _run_scenario(scenario_path, *args, lock_what=what, **kwargs)
     summary["lock_wait_s"] = round(LAST_LOCK_WAIT_S, 1)
     return summary
-
-
-# freelancer.exe refuses a second instance on the machine (the named mutex "FreelancerClient" of
-# Client/Core/Main.cpp) and exits at once with code 1, unless its freelancer.ini has [Developer]
-# allow_multiple_instances = true, which the runner writes into every staged freelancer.ini.
-OTHER_INSTANCE_SECONDS = 5.0
-
-
-class OtherGameInstance(RuntimeError):
-    """The client exited with code 1 at its start while another freelancer.exe ran (a game of a
-    runner or build without allow_multiple_instances)."""
-
-    def __init__(self, pids: list[int]):
-        self.pids = pids
-        super().__init__(f"another game instance is running (freelancer.exe {', '.join(map(str, pids))})")
-
-
-def other_game_clients(own_pid: int | None = None) -> list[int]:
-    return [pid for _, pid in running_processes({"freelancer.exe"}) if pid != own_pid]
-
-
-def wait_for_other_game(pids: list[int], wait_seconds: float) -> float:
-    """Waits until no other freelancer.exe runs (one line says so); returns the seconds waited,
-    raises ProbeLockTimeout after `wait_seconds`."""
-    t0 = time.monotonic()
-    print(f"another game instance is running (freelancer.exe {', '.join(map(str, pids))}) and the "
-          f"game refused to start (that game's freelancer.ini has no [Developer] "
-          f"allow_multiple_instances = true, or the build lacks the key); waiting for it to end, up "
-          f"to {wait_seconds / 60:.0f} min, then running again", file=sys.stderr, flush=True)
-    while other_game_clients():
-        if time.monotonic() - t0 >= wait_seconds:
-            raise probe_lock.ProbeLockTimeout(
-                f"Another game instance (freelancer.exe {', '.join(map(str, other_game_clients()))}) "
-                f"still runs after {wait_seconds / 60:.1f} min; the game refuses a second instance.")
-        time.sleep(1.0)
-    return time.monotonic() - t0
 
 
 def original_folder(value: str) -> Path:
@@ -3690,11 +3643,6 @@ def _run_scenario(
                  "probe (events original_client, original_module)" if use_original_client
                  else "The network guard could not be installed")
         raise RuntimeError(f"{cause}; the probe ended the game. Log: {log_path}")
-    if (returncode == 1 and expected_exit != 1 and client_seconds is not None
-            and client_seconds < OTHER_INSTANCE_SECONDS):
-        others = other_game_clients(proc.pid)
-        if others:
-            raise OtherGameInstance(others)
     if returncode != expected_exit:
         raise RuntimeError(
             f"freelancer.exe exited with non-zero code {returncode}."

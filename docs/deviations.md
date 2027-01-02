@@ -293,7 +293,7 @@ These changes are always active.
 - **Repeated messages.** `FLSpew.txt` gives equal messages in a row once, with the number of repetitions. Errors are always written in full. `[Log] spew_collapse_repeats = false` writes every message.
 - **Warnings that are off.** The original warns when a base uses its default room and when a loadout names a hardpoint for internal equipment. Both are harmless, so the decomp writes these warnings only with `[Log] warn_missing_start_location = true` and `[Log] warn_internal_on_hardpoint = true`.
 - **String pool.** The game keeps nicknames in a pool of 1,536 KB. When it is full, the original logs `StringCache overflow! (1536 KB)` for each further name. The decomp also logs once how much of the pool the game data and the clients use, with the three clients that use most (`StringCache full: ...`).
-- **Several clients on one computer.** The original allows one. The decomp allows more with `allow_multiple_instances = true`, one of the [developer switches](developer_switches.md) in `freelancer.ini`.
+- **Several clients on one computer.** The original allows one. The decomp always allows more. They use the same user folder, so they share saves and settings.
 
 ## Checks on game data
 
